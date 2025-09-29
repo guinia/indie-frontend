@@ -1,5 +1,4 @@
-<app-popup-message [message]="popupMessage" [visible]="popupVisible"></app-popup-message>
-<div class="modal-container">
+﻿<div class="modal-container">
   <header class="modal-header">
     <h2>Publicar Evento</h2>
     <div class="header-actions">
@@ -36,8 +35,83 @@
       </div>
 
       <div>
-        <label for="colaborador">Invitar un usuario a colaborar</label>
-        <input id="colaborador" formControlName="colaborador" placeholder="Ingrese el nombre del colaborador" />
+        <label>Invitar un usuario a colaborar</label>
+        <div class="search-container">
+          <input type="text" formControlName="usuarioSearch" placeholder="Buscar usuario por nombre o username..." 
+                 (focus)="mostrarResultados = true"
+                 (blur)="cerrarResultados()" />
+          
+          <!-- Estado de búsqueda y resultados -->
+          <div class="search-status" *ngIf="isSearchTermTooShort">
+            <small>Escribe al menos 2 caracteres para buscar</small>
+          </div>
+          
+          <!-- Resultados de la búsqueda -->
+          @if (mostrarResultados) {
+            <div class="search-results" (mousedown)="mantenerAbierto($event)">
+              @if (cargandoUsuarios) {
+                <!-- Cargando con spinner -->
+                <div class="loading-message">
+                  <div class="spinner"></div>
+                  <span>Buscando usuarios...</span>
+                </div>
+              } @else if (usuariosBuscados.length === 0) {
+                <!-- Mensaje sin resultados -->
+                <div class="no-results">
+                  No se encontraron usuarios que coincidan con la búsqueda
+                </div>
+              } @else {
+                <!-- Lista de resultados -->
+                @for (usuario of usuariosBuscados; track usuario?.id) {
+                  <div class="user-item" (mousedown)="$event.preventDefault()">
+                    <div class="user-info">
+                      <div class="user-avatar">
+                        <span class="user-initial">{{usuario?.username?.charAt(0)?.toUpperCase() || 'U'}}</span>
+                      </div>
+                      <div class="user-details">
+                        <span class="user-name">{{usuario?.nombreUsuario || ''}} {{usuario?.apellidoUsuario || ''}}</span>
+                        <small class="user-username">@{{usuario?.username || ''}}</small>
+                      </div>
+                    </div>
+                    <button type="button" class="btn-invite" (mousedown)="$event.preventDefault()" (click)="agregarColaborador(usuario)">Invitar</button>
+                  </div>
+                }
+              }
+            </div>
+          }
+        </div>
+        
+        <!-- Lista de colaboradores -->
+        <div class="colaboradores-list">
+          <h4>Colaboradores ({{colaboradoresCount}})</h4>
+          
+          @if (colaboradores.length === 0) {
+            <!-- Estado vacío -->
+            <div class="empty-state">
+              No hay colaboradores agregados
+            </div>
+          } @else {
+            <!-- Lista de colaboradores -->
+            <ul class="colaboradores-items">
+              @for (colaborador of colaboradores; track $index) {
+                <li class="colaborador-item">
+                  <div class="colaborador-info">
+                    <div class="user-avatar">
+                      <span class="user-initial">{{colaborador?.username?.charAt(0)?.toUpperCase() || 'U'}}</span>
+                    </div>
+                    <span class="user-name">{{colaborador?.nombreUsuario || ''}} {{colaborador?.apellidoUsuario || ''}}</span>
+                  </div>
+                  <button type="button" class="btn-delete" (click)="quitarColaborador(colaborador)">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                      <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5Zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5Zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6Z"/>
+                      <path d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1ZM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118ZM2.5 3h11V2h-11v1Z"/>
+                    </svg>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
       </div>
 
       <div class="col-span-2">
@@ -47,10 +121,13 @@
     </div>
 
     <footer class="modal-footer">
-      <button type="button" class="btn-dark" (click)="guardarComoBorrador()">Guardar borrador</button>
+      <button type="button" class="btn-dark" [disabled]="isSaving" (click)="guardarComoBorrador()">
+        <span *ngIf="isSaving">Guardando...</span>
+        <span *ngIf="!isSaving">Guardar borrador</span>
+      </button>
       <div class="footer-actions">
-        <button type="button" class="btn-secondary" (click)="closeModal()">Cancelar</button>
-        <button type="submit" class="btn-primary">Publicar</button>
+        <button type="button" class="btn-secondary" [disabled]="isSaving" (click)="closeModal()">Cancelar</button>
+        <button type="submit" class="btn-primary" [disabled]="isSaving">Publicar</button>
       </div>
     </footer>
   </form>

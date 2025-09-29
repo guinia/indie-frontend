@@ -149,3 +149,244 @@
     color: white;
   }
 }
+
+/* Animación para el dropdown */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Estilos para la búsqueda de usuarios */
+.search-container {
+  position: relative;
+  width: 100%;
+  
+  .search-status {
+    font-size: 0.8rem;
+    color: #aaa;
+    margin-top: 0.25rem;
+    padding-left: 0.5rem;
+  }
+  
+  .search-results {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    max-height: 250px;
+    overflow-y: auto;
+    background: #2a1446;
+    border-radius: 10px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+    z-index: 100;
+    margin-top: 5px;
+    animation: fadeIn 0.2s ease;
+    margin-top: 5px;
+    
+    .loading-message, .no-results {
+      padding: 1rem;
+      text-align: center;
+      color: #aaa;
+    }
+    
+    .user-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      
+      &:hover {
+        background: rgba(255, 255, 255, 0.05);
+      }
+      
+      .user-info {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        
+        .user-avatar {
+          width: 36px;
+          height: 36px;
+          background: #a34bff;
+          border-radius: 50%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-weight: bold;
+        }
+        
+        .user-details {
+          display: flex;
+          flex-direction: column;
+          
+          .user-name {
+            font-weight: 500;
+          }
+          
+          .user-username {
+            font-size: 0.8rem;
+            color: #aaa;
+          }
+        }
+      }
+      
+      .btn-invite {
+        background: #a34bff;
+        border: none;
+        color: white;
+        padding: 0.4rem 0.8rem;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 0.9rem;
+        
+        &:hover {
+          background: #b06dff;
+        }
+      }
+    }
+  }
+}
+
+/* User search and collaborators styles */
+.search-container {
+  position: relative;
+  margin-bottom: 10px;
+}
+
+.search-results {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  max-height: 200px;
+  overflow-y: auto;
+  background: #2a1446;
+  border-radius: 10px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+  z-index: 10;
+}
+
+.loading-message, .no-results {
+  padding: 12px;
+  text-align: center;
+  color: #aaa;
+  font-size: 0.9rem;
+}
+
+.user-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  cursor: pointer;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  
+  &:hover {
+    background: rgba(255, 255, 255, 0.05);
+  }
+  
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.user-info, .colaborador-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.user-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(163, 75, 255, 0.7);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.user-initial {
+  font-weight: bold;
+  color: #fff;
+  font-size: 0.9rem;
+}
+
+.user-name {
+  font-size: 0.9rem;
+}
+
+.btn-invite {
+  background: rgba(163, 75, 255, 0.7);
+  border: none;
+  color: white;
+  font-size: 0.8rem;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  
+  &:hover {
+    background: #a34bff;
+  }
+}
+
+/* Collaborators list */
+.colaboradores-list {
+  margin-top: 15px;
+  
+  h4 {
+    font-size: 0.95rem;
+    margin-bottom: 10px;
+    font-weight: 500;
+  }
+}
+
+.empty-state {
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 8px;
+  text-align: center;
+  font-size: 0.9rem;
+  color: #aaa;
+}
+
+.colaboradores-items {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.colaborador-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 8px;
+}
+
+.btn-delete {
+  background: transparent;
+  border: none;
+  color: #ff6b6b;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border-radius: 4px;
+  
+  &:hover {
+    background: rgba(255, 99, 99, 0.1);
+  }
+}
