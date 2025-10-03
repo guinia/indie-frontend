@@ -1,4 +1,4 @@
-<table class="data-table">
+﻿<table class="data-table">
      <colgroup>
         @for (col of columns; track col.key) {
             <col [style.width]="col.width || null">
@@ -56,6 +56,14 @@
                             }
                         </div>
 
+                    }
+                    @case ('checkbox') {
+                        <app-form-checkbox
+                          label=""
+                          [checked]="!!row[col.key]"
+                          [disabled]="isCheckboxDisabled(col, row)"
+                          (checkedChange)="onCheckboxChange(row, col, $event)">
+                        </app-form-checkbox>
                     }
                     @default{
                         <span>{{ row[col.key] }}</span>

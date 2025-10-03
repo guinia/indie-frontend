@@ -1,11 +1,13 @@
-import { Component, Input, Output, EventEmitter, signal } from '@angular/core';
+﻿import { Component, Input, Output, EventEmitter, signal } from '@angular/core';
 
+import { FormCheckboxComponent } from '../form/form-components.component';
 
 export interface TableColumn {
   key: string;
   label: string;
-  type?: 'text' | 'badge' | 'actions' | 'list';
+  type?: 'text' | 'badge' | 'actions' | 'list' | 'checkbox';
   width?: string; // e.g., '150px', '20%'
+  checkboxDisabled?: boolean | ((row: any) => boolean);
 }
 
 export interface TableAction {
@@ -18,7 +20,7 @@ export interface TableAction {
 @Component({
   selector: 'app-data-table',
   standalone: true,
-  imports: [],
+  imports: [FormCheckboxComponent],
   templateUrl: './data-table.component.html',
   styleUrls: ['./data-table.component.css']
 })
@@ -27,20 +29,22 @@ export class DataTableComponent {
   @Input() columns: TableColumn[] = [];
   @Input() actions: TableAction[] = [];
   @Input() idKey?: string;
-  @Output() actionClicked = new EventEmitter<{action: string, item: any}>();
+  @Output() actionClicked = new EventEmitter<{ action: string; item: any }>();
+  @Output() checkboxChange = new EventEmitter<{ column: TableColumn; row: any; value: boolean }>();
 
-
-  private expanded = signal<Set<string|number>>(new Set());
+  private expanded = signal<Set<string | number>>(new Set());
   private maxCollapsed = 4;
-  
-  isArray(v: any): v is any[] { return Array.isArray(v); }
+
+  isArray(v: any): v is any[] {
+    return Array.isArray(v);
+  }
 
   getRowKey(row: any, index: number): string | number {
     return this.idKey ? row?.[this.idKey] ?? index : index;
   }
 
   isExpanded(row: any, index: number): boolean {
-  return this.expanded().has(this.getRowKey(row, index));
+    return this.expanded().has(this.getRowKey(row, index));
   }
 
   toggleExpand(row: any, index: number) {
@@ -60,4 +64,21 @@ export class DataTableComponent {
     return Math.max(0, arr.length - this.maxCollapsed);
   }
 
+  isCheckboxDisabled(col: TableColumn, row: any): boolean {
+    if (typeof col.checkboxDisabled === 'function') {
+      try {
+        return !!col.checkboxDisabled(row);
+      } catch {
+        return false;
+      }
+    }
+    return !!col.checkboxDisabled;
+  }
+
+  onCheckboxChange(row: any, col: TableColumn, value: boolean) {
+    if (row && col?.key) {
+      row[col.key] = value;
+    }
+    this.checkboxChange.emit({ column: col, row, value });
+  }
 }
