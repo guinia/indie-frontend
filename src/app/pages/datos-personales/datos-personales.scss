@@ -84,6 +84,63 @@ $danger-color: #ff4757;
   flex-direction: column;
   gap: 2rem;
 
+  // Grupo para campos Angular Material
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+
+    .full-width { width: 100%; }
+
+    .icon {
+      color: $text-muted;
+    }
+
+    .error-message {
+      background-color: color.change($danger-color, $alpha: 0.12);
+      border-radius: 6px;
+      border: 1px solid color.change($danger-color, $alpha: 0.35);
+      padding: 0.4rem 0.6rem;
+      color: $danger-color;
+      margin-top: 4px;
+      font-size: 0.9rem;
+    }
+
+    // Ajustes visuales para mat-form-field (MDC)
+    .mat-mdc-form-field {
+      // ancho y espaciado
+      width: 100%;
+
+      // color de label y prefijo
+      .mdc-floating-label { color: $text-muted; }
+      .mdc-text-field--focused .mdc-floating-label { color: $purple-light; }
+
+      // borde outline
+      .mdc-notched-outline__leading,
+      .mdc-notched-outline__notch,
+      .mdc-notched-outline__trailing { border-color: #444; }
+
+      .mdc-text-field:hover .mdc-notched-outline__leading,
+      .mdc-text-field:hover .mdc-notched-outline__notch,
+      .mdc-text-field:hover .mdc-notched-outline__trailing { border-color: #666; }
+
+      .mdc-text-field--focused .mdc-notched-outline__leading,
+      .mdc-text-field--focused .mdc-notched-outline__notch,
+      .mdc-text-field--focused .mdc-notched-outline__trailing { border-color: $purple-primary; }
+
+      // fondo y texto para que combine con inputs nativos
+      .mdc-text-field { background-color: #312f3b; color: $text-light; }
+      .mdc-text-field__input { color: $text-light; }
+
+      // select colors
+      .mat-mdc-select-value, .mat-mdc-select-placeholder { color: $text-light; }
+      .mat-mdc-select-arrow { color: $text-muted; }
+
+      // mensajes de ayuda / error
+      .mat-mdc-form-field-subscript-wrapper { margin-top: 2px; }
+    }
+  }
+
   .form-section {
     display: flex;
     flex-direction: column;
@@ -152,7 +209,8 @@ $danger-color: #ff4757;
         }
       }
       
-      input {
+      input,
+      select {
         padding-left: 2.5rem;
       }
     }
