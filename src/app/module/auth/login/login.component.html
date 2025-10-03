@@ -65,12 +65,13 @@
 
       <button 
         type="submit" 
-        [disabled]="!loginForm.valid" 
+        [disabled]="loading ||!loginForm.valid" 
         class="submit-btn"
         mat-raised-button
         color="primary"
       >
-        Ingresar
+                  @if (loading) { Iniciando sesión… } @else { Iniciar sesión }
+
       </button>
 
       <div class="form-footer">

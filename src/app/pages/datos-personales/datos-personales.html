@@ -49,36 +49,39 @@
           />
         </div>
 
-        <div class="form-field">
-          <label for="emailUsuario">Correo electronico</label>
-          <input
-            id="emailUsuario"
-            type="email"
-            formControlName="emailUsuario"
-            class="form-control"
-            [class.is-invalid]="f['emailUsuario'].invalid && (submitted || f['emailUsuario'].touched)"
-          />
-          @if (f['emailUsuario'].invalid && (submitted || f['emailUsuario'].touched)) {
-            <div class="invalid-feedback">
-              @if (f['emailUsuario'].errors?.['required']) {
-                <p>El correo electronico es obligatorio.</p>
-              }
-              @if (f['emailUsuario'].errors?.['email']) {
-                <p>Ingresa un correo electronico valido.</p>
-              }
-            </div>
-          }
-        </div>
 
         <div class="form-field">
-          <label for="subTipoUsuario">Tipo</label>
-          <input
-            id="subTipoUsuario"
-            type="text"
-            formControlName="subTipoUsuario"
-            class="form-control"
-            placeholder="Productor, musico, etc."
-          />
+          <label for="tipoUsuario">Tipo de usuario</label>
+          <div class="input-with-icon">
+            <i class="bi bi-people social-icon"></i>
+            <select id="tipoUsuario" formControlName="tipoUsuario" class="form-control full-width" [compareWith]="compareCanon">
+              @for (tipo of tiposUsuario; track tipo) {
+                  <option [ngValue]="tipo">{{ tipo }}</option>
+              }
+            </select>
+          </div>
+          @if((profileForm.get('tipoUsuario')?.touched || profileForm.get('tipoUsuario')?.dirty) && profileForm.get('tipoUsuario')?.hasError('required')) {
+            <div class="invalid-feedback">Debe seleccionar un tipo de usuario.</div>
+          }
+        </div>
+        
+
+        <!-- Subtipo de usuario (solo si es artista) - ancho completo -->
+        <div class="form-field">
+          <label for="subtipoUsuario">Subtipo de usuario</label>
+          <div class="input-with-icon">
+            <i class="bi bi-tags social-icon"></i>
+              <select id="subtipoUsuario" formControlName="subTipoUsuario" class="form-control full-width" [disabled]="(profileForm.get('tipoUsuario')?.value || '').toLowerCase() !== 'artista'" [compareWith]="compareCanon">
+                @for (subtipo of subTiposUsuario; track subtipo) {
+                  @if (isSubtipoVisible(subtipo)) {
+                    <option [ngValue]="subtipo.nombreSubTipoUsuario">{{ subtipo.nombreSubTipoUsuario }}</option>
+                  }
+                }
+              </select>
+          </div>
+            @if(profileForm.get('tipoUsuario')?.value === 'artista' && (profileForm.get('subTipoUsuario')?.touched || profileForm.get('subTipoUsuario')?.dirty) && profileForm.get('subTipoUsuario')?.hasError('required')) {
+            <div class="invalid-feedback">Debe seleccionar un subtipo de usuario.</div>
+          }
         </div>
 
         <div class="form-field form-field--full">
