@@ -1,0 +1,16 @@
+<div class="comentarios-container">
+  <div class="table-wrapper">
+    <app-data-table
+      [data]="paginatedDenuncias()"
+      [columns]="columns"
+      [actions]="actions"
+      (actionClicked)="onAction($event)">
+    </app-data-table>
+  </div>
+
+  <app-pagination
+    [page]="page()"
+    [totalPages]="totalPages()"
+    (pageChange)="onPageChange($event)">
+  </app-pagination>
+</div>

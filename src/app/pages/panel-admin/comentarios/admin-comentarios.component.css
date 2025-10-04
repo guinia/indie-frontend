@@ -1,0 +1,59 @@
+:host {
+  display: block;
+}
+
+.comentarios-container {
+  padding: 24px;
+}
+
+.table-wrapper {
+  background: #261C38;
+  border-radius: 12px;
+  box-shadow: 0 12px 30px rgba(12, 7, 22, 0.35);
+}
+
+app-data-table {
+  display: block;
+}
+
+app-pagination {
+  display: block;
+  margin-top: 16px;
+}
+
+::ng-deep .data-table th {
+  padding: 16px 18px;
+  text-align: center !important;
+}
+
+:host ::ng-deep .data-table td {
+  padding: 16px 18px;
+}
+
+:host ::ng-deep .data-table .actions {
+  justify-content: center;
+}
+
+:host ::ng-deep .data-table .actions .icon-btn {
+  background: #C567FF !important;
+  color: #ffffff !important;
+  border-radius: 999px !important;
+  padding: 8px 22px !important;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  border: none !important;
+  transition: background-color 0.2s ease, transform 0.1s ease;
+}
+
+:host ::ng-deep .data-table .actions .icon-btn:hover {
+  background: #a855f7 !important;
+}
+
+:host ::ng-deep .data-table .actions .icon-btn:active {
+  transform: translateY(1px);
+}
+
+:host ::ng-deep app-pagination .pagination {
+  justify-content: flex-end;
+}
