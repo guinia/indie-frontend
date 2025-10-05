@@ -6,6 +6,7 @@ import { Subscription } from 'rxjs';
 import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { MensajeDto } from '../../core/models/chat.models';
+import { UserService } from '../../services/user.service';
 
 @Component({
   selector: 'app-chat',
@@ -27,16 +28,39 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy {
   private uiSub?: Subscription;
   private activeSub?: Subscription;
   private lastFirstId?: string;
+  private chatsSub?: Subscription;
+
+  // Avatares por otherUserId
+  avatarMap: Record<string, string> = {};
+  private _avatarObjs: string[] = [];
 
   constructor(
     public facade: ChatServiceFacade,
     private route: ActivatedRoute,
-    private auth: AuthService
+    private auth: AuthService,
+    private userService: UserService
   ) {}
 
   ngOnInit(): void {
     this.myId = this.auth.getCurrentUserId();
     this.facade.loadChats();
+    // Cargar avatares al recibir lista de chats
+    this.chatsSub = this.facade.chats$.subscribe(list => {
+      const chats = list || [];
+      chats.forEach(c => {
+        const otherId = c.otherUserId || '';
+        if (!otherId || this.avatarMap[otherId]) return;
+        this.userService.getFotoPerfilBlobById(otherId).subscribe({
+          next: (blob: Blob) => {
+            if (!blob || blob.size === 0) return;
+            const url = URL.createObjectURL(blob);
+            this.avatarMap[otherId] = url;
+            this._avatarObjs.push(url);
+          },
+          error: () => { /* sin avatar */ }
+        });
+      });
+    });
     const chatToOpen = this.route.snapshot.queryParamMap.get('open');
     if (chatToOpen) {
       this.facade.openChat(chatToOpen);
@@ -65,6 +89,9 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy {
   ngOnDestroy(): void {
     this.uiSub?.unsubscribe?.();
     this.activeSub?.unsubscribe?.();
+    this.chatsSub?.unsubscribe?.();
+    try { this._avatarObjs.forEach(u => URL.revokeObjectURL(u)); } catch {}
+    this._avatarObjs = [];
   }
 
   reload(){ this.facade.loadChats(); }

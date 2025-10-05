@@ -97,6 +97,15 @@ header h3 {
     text-transform: uppercase;
     font-size: 14px;
     box-shadow: 0 4px 12px rgba(156, 39, 176, 0.3);
+    overflow: hidden;
+    
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+      display: block;
+    }
 }
 
 .info{ 
