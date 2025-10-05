@@ -71,7 +71,7 @@
           <label for="subtipoUsuario">Subtipo de usuario</label>
           <div class="input-with-icon">
             <i class="bi bi-tags social-icon"></i>
-              <select id="subtipoUsuario" formControlName="subTipoUsuario" class="form-control full-width" [compareWith]="compareCanon">
+              <select id="subtipoUsuario" formControlName="subTipoUsuario" class="form-control full-width" [disabled]="(profileForm.get('tipoUsuario')?.value || '').toLowerCase() !== 'artista'" [compareWith]="compareCanon">
                 @for (subtipo of subTiposUsuario; track subtipo) {
                   @if (isSubtipoVisible(subtipo)) {
                     <option [ngValue]="subtipo.nombreSubTipoUsuario">{{ subtipo.nombreSubTipoUsuario }}</option>
