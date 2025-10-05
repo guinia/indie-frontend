@@ -189,17 +189,19 @@ export class ChatSocketService implements OnDestroy {
     return out$.asObservable();
   }
 
-  subscribeTyping(chatId: string): Observable<{ userId: string; typing: boolean }> {
-    const out$ = new Subject<{ userId: string; typing: boolean }>();
-    const dest = `/topic/chat/${chatId}/typing`;
-    this.waitUntilConnected().then(() => {
-      const sub = this.client!.subscribe(dest, (msg: IMessage) => {
-        try { out$.next(JSON.parse(msg.body)); } catch {}
-      });
-      this.subscriptions.set(dest, sub);
-    }).catch(() => {/* ignore timeout */});
-    return out$.asObservable();
-  }
+  // typing deshabilitado: no suscribirse a eventos de typing
+  // subscribeTyping(chatId: string): Observable<{ userId: string; typing: boolean }> {
+  //   const out$ = new Subject<{ userId: string; typing: boolean }>();
+  //   const dest = `/topic/chat/${chatId}/typing`;
+  //   this.waitUntilConnected().then(() => {
+  //     const sub = this.client!.subscribe(dest, (msg: IMessage) => {
+  //       try { out$.next(JSON.parse(msg.body)); } catch {}
+  //     });
+  //     this.subscriptions.set(dest, sub);
+  //   }).catch(() => {/* ignore timeout */});
+  //   return out$.asObservable();
+  // }
+
 
   subscribeRead(chatId: string): Observable<string> {
     const out$ = new Subject<string>();
@@ -219,11 +221,12 @@ export class ChatSocketService implements OnDestroy {
     }).catch(() => {/* ignore timeout */});
   }
 
-  sendTyping(chatId: string, typing: boolean): void {
-    this.waitUntilConnected().then(() => {
-      this.client!.publish({ destination: `/app/chat/${chatId}/typing`, body: JSON.stringify({ typing }) });
-    }).catch(() => {/* ignore timeout */});
-  }
+  // typing deshabilitado: no enviar eventos de typing
+  // sendTyping(chatId: string, typing: boolean): void {
+  //   this.waitUntilConnected().then(() => {
+  //     this.client!.publish({ destination: `/app/chat/${chatId}/typing`, body: JSON.stringify({ typing }) });
+  //   }).catch(() => {/* ignore timeout */});
+  // }
 
   private ensureConnected() {
     if (!this.connected$.value) this.connect();
