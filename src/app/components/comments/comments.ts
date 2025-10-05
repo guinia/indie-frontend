@@ -1,4 +1,4 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, OnDestroy } from '@angular/core';
 import { FormBuilder, Validators, ReactiveFormsModule } from '@angular/forms';
 import { CommentsService, ComentarioDTO } from '../../services/comments.service';
 import { CommonModule } from '@angular/common';
@@ -15,7 +15,7 @@ import { UserService } from '../../services/user.service';
   imports: [CommonModule, ReactiveFormsModule],
 })
 
-export class CommentsComponent implements OnInit {
+export class CommentsComponent implements OnInit, OnDestroy {
   @Input() idUsuarioComentado?: string;
 
   comentarios: ComentarioDTO[] = [];
@@ -25,6 +25,9 @@ export class CommentsComponent implements OnInit {
 
   usuarioActualId?: string; // para mostrar form y botón eliminar
   form: ReturnType<FormBuilder['group']>;
+  // Avatares cacheados por id de usuario
+  avatarMap: Record<string, string> = {};
+  private _avatarObjs: string[] = [];
 
   constructor(
     private fb: FormBuilder,
@@ -52,6 +55,20 @@ export class CommentsComponent implements OnInit {
           new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
         );
         this.loadingList = false;
+        // Cargar avatares de autores
+        const ids = Array.from(new Set(this.comentarios.map(c => c.idUsuarioComentador).filter(Boolean)));
+        ids.forEach(id => {
+          if (this.avatarMap[id]) return;
+          this.userService.getFotoPerfilBlobById(id).subscribe({
+            next: (blob: Blob) => {
+              if (!blob || blob.size === 0) return;
+              const url = URL.createObjectURL(blob);
+              this.avatarMap[id] = url;
+              this._avatarObjs.push(url);
+            },
+            error: () => { /* sin avatar */ }
+          });
+        });
       },
       error: () => {
         this.errorMsg = 'No se pudieron cargar los comentarios.';
@@ -110,5 +127,10 @@ export class CommentsComponent implements OnInit {
     } catch {
       await Swal.fire({ icon: 'error', title: 'No se pudo enviar la denuncia' });
     }
+  }
+
+  ngOnDestroy(): void {
+    try { this._avatarObjs.forEach(u => URL.revokeObjectURL(u)); } catch {}
+    this._avatarObjs = [];
   }
 }
