@@ -40,7 +40,11 @@
         <div class="followed-user-card">
           <div class="user-info">
             <div class="avatar">
-              {{ (usuario.nombreUsuario?.[0] || usuario.username?.[0] || 'U') }}
+              @if (avatarMap[usuario.id]) {
+                <img [src]="avatarMap[usuario.id]" alt="avatar" />
+              } @else {
+                {{ (usuario.nombreUsuario?.[0] || usuario.username?.[0] || 'U') }}
+              }
             </div>
             <div class="info">
               <div class="name">{{ usuario.nombreUsuario }} {{ usuario.apellidoUsuario }}</div>

@@ -1,5 +1,5 @@
 import { Component, inject, ViewChild, ElementRef, OnInit } from '@angular/core';
-import { ReactiveFormsModule, FormGroup, FormBuilder, Validators, AbstractControl, ValidationErrors } from '@angular/forms';
+import { ReactiveFormsModule, FormGroup, FormBuilder, Validators, AbstractControl, ValidationErrors, FormsModule } from '@angular/forms';
 import { DialogRef } from '@angular/cdk/dialog';
 import { PopupService } from '../../services/popup.service';
 import { UserService } from '../../services/user.service';
@@ -9,6 +9,9 @@ import { MatIconModule } from "@angular/material/icon";
 import { MatOption } from '@angular/material/select';
 import { AuthService } from '../../core/services/auth.service';
 import { SubTipoUsuario } from '../../core/models/subTipoUsuario.model';
+import { Ubicacion } from '../../core/models/ubicacion.model';
+import { UbicacionesService } from '../../services/ubicaciones.service';
+import { LocationAutocompleteService, SugerenciaUbicacion } from '../../services/location-autocomplete.service';
 
 // Custom validator para comparar contraseñas
 export function matchingPasswords(controlName: string, matchingControlName: string) {
@@ -36,7 +39,7 @@ export function matchingPasswords(controlName: string, matchingControlName: stri
 
 @Component({
   selector: 'app-datos-personales',
-  imports: [ReactiveFormsModule, MatInputModule, MatIconModule, MatOption],
+  imports: [ReactiveFormsModule, FormsModule, MatInputModule, MatIconModule, MatOption],
   templateUrl: './datos-personales.html',
   styleUrl: './datos-personales.scss',
   standalone: true
@@ -58,12 +61,24 @@ export class DatosPersonales implements OnInit {
   showDeleteModal = false;
   subTiposUsuario: SubTipoUsuario[] = [];
   tiposUsuario: string[] = []
+  private _pfObjUrl?: string;
+
+  // Ubicaciones
+  ubicaciones: Ubicacion[] = [];
+  sugerencias: SugerenciaUbicacion[] = [];
+  sugerenciaSeleccionada?: SugerenciaUbicacion;
+  editandoId: string | null = null;
+  edicionTexto: string = '';
+  edicionSugerencias: SugerenciaUbicacion[] = [];
+  edicionSeleccion?: SugerenciaUbicacion;
 
   constructor(
     private popupService: PopupService,
     private userService: UserService,
     private formBuilder: FormBuilder,
-    private auth: AuthService
+    private auth: AuthService,
+    private ubicacionesService: UbicacionesService,
+    private autoService: LocationAutocompleteService
   ) {}
 
   private dialogRef = inject(DialogRef, {optional: true});
@@ -102,6 +117,12 @@ export class DatosPersonales implements OnInit {
       }
     });
 
+    // Cargar ubicaciones guardadas
+    this.cargarUbicaciones();
+  }
+
+  ngOnDestroy() {
+    if (this._pfObjUrl) URL.revokeObjectURL(this._pfObjUrl);
   }
 
   get f() { 
@@ -140,8 +161,25 @@ export class DatosPersonales implements OnInit {
   loadUserData() {
     if (!this.currentUser) return;
 
-    // If there is a mock profile image, use it
-    this.profileImageUrl = 'assets/logo/images/artist1.jpg';
+    // Consultar si el usuario tiene foto en el backend y bajarla como blob
+    this.userService.tieneFotoPerfil().subscribe({
+      next: (has) => {
+        if (has) {
+          this.userService.getMiFotoPerfilBlob().subscribe({
+            next: (blob) => {
+              if (!blob || blob.size === 0) { this.profileImageUrl = null; return; }
+              if (this._pfObjUrl) URL.revokeObjectURL(this._pfObjUrl);
+              this._pfObjUrl = URL.createObjectURL(blob);
+              this.profileImageUrl = this._pfObjUrl;
+            },
+            error: () => this.profileImageUrl = null
+          });
+        } else {
+          this.profileImageUrl = null;
+        }
+      },
+      error: () => this.profileImageUrl = null
+    });
 
     const defaultDescription = 'Artista y productor musical con mas de 5 anos de experiencia en la escena indie.';
 
@@ -156,7 +194,7 @@ export class DatosPersonales implements OnInit {
       subTipoUsuario: subDesdeUser,
       tipoUsuario: tipoDesdeUser,
       descripcionUsuario: this.currentUser.descripcionUsuario || defaultDescription,
-      ubicacion: this.currentUser.ubicacion || 'Buenos Aires, Argentina',
+      ubicacion: this.currentUser.ubicacion || '',
       sitioWeb: this.currentUser.sitioWeb || 'https://www.ejemplo.com',
       youtubeUsuario: this.currentUser.youtubeUsuario || '',
       spotifyUsuario: this.currentUser.spotifyUsuario || '',
@@ -178,19 +216,41 @@ export class DatosPersonales implements OnInit {
   onImageSelected(event: any) {
     const file = event.target.files[0];
     if (file) {
-      // For demo purposes we'll just create a local URL
+      // Previsualizar localmente y subir al backend
       const reader = new FileReader();
       reader.onload = (e: any) => {
         this.profileImageUrl = e.target.result;
-        this.popupService.show('Foto de perfil actualizada');
       };
       reader.readAsDataURL(file);
+
+      this.userService.uploadFotoPerfil(file).subscribe({
+        next: () => {
+          // Volver a descargar desde el backend (blob) y mostrar
+          this.userService.getMiFotoPerfilBlob().subscribe({
+            next: (blob) => {
+              if (this._pfObjUrl) URL.revokeObjectURL(this._pfObjUrl);
+              this._pfObjUrl = URL.createObjectURL(blob);
+              this.profileImageUrl = this._pfObjUrl;
+              this.popupService.show('Foto de perfil actualizada');
+            },
+            error: () => this.popupService.show('Foto subida, pero no se pudo refrescar la vista')
+          });
+        },
+        error: () => {
+          this.popupService.show('No se pudo subir la foto');
+        }
+      });
     }
   }
 
   removeProfilePic() {
-    this.profileImageUrl = null;
-    this.popupService.show('Foto de perfil eliminada');
+    this.userService.deleteFotoPerfil().subscribe({
+      next: () => {
+        this.profileImageUrl = null;
+        this.popupService.show('Foto de perfil eliminada');
+      },
+      error: () => this.popupService.show('No se pudo eliminar la foto')
+    });
   }
 
   togglePasswordVisibility(field: 'current' | 'new' | 'confirm') {
@@ -330,7 +390,19 @@ export class DatosPersonales implements OnInit {
     const tipoCtrl = this.profileForm.get('tipoUsuario');
     const subCtrl = this.profileForm.get('subTipoUsuario');
     if (!tipoCtrl || !subCtrl) return;
+    const applyEnabled = (val: string) => {
+      const isArtista = this.sanitize(val) === 'artista';
+      if (isArtista) {
+        subCtrl.enable({ emitEvent: false });
+      } else {
+        subCtrl.disable({ emitEvent: false });
+      }
+    };
+    // Aplicar estado inicial
+    applyEnabled(tipoCtrl.value as any);
+
     tipoCtrl.valueChanges.subscribe((val: string) => {
+      applyEnabled(val);
       const value = this.sanitize(val);
       // Si el subtipo actual no pertenece al tipo seleccionado, resetear
       const valid = this.subTiposUsuario.some(st => this.eqCanon(st.nombreTipoUsuario, value) && this.eqCanon(st.nombreSubTipoUsuario, subCtrl.value));
@@ -357,7 +429,141 @@ export class DatosPersonales implements OnInit {
     return this.sanitize(a) === this.sanitize(b);
   }
 
+  // ==================== Ubicaciones (CRUD + Autocomplete) ====================
+  onUbicacionInputChange() {
+    const q = (this.profileForm.get('ubicacion')?.value || '').toString().trim();
+    this.sugerenciaSeleccionada = undefined;
+    clearTimeout((this as any)._ubicacionDebounce);
+    (this as any)._ubicacionDebounce = setTimeout(() => {
+      if (!q || q.length < 2) {
+        this.sugerencias = [];
+        return;
+      }
+      this.autoService.buscar(q, 8, 'ar').subscribe(list => {
+        this.sugerencias = list;
+      });
+    }, 220);
+  }
 
+  seleccionarSugerencia(s: SugerenciaUbicacion) {
+    this.sugerenciaSeleccionada = s;
+    this.profileForm.get('ubicacion')?.setValue(s.displayName);
+    this.sugerencias = [];
+  }
+
+  agregarUbicacion() {
+    const seleccion = this.sugerenciaSeleccionada;
+    const texto = (this.profileForm.get('ubicacion')?.value || '').toString().trim();
+    if (!seleccion || !texto) {
+      this.popupService.show('Selecciona una ubicacion de las sugerencias');
+      return;
+    }
+    const hacerCreate = (lat?: number, lon?: number) => {
+      this.ubicacionesService.crear({
+        direccion: seleccion.displayName,
+        latitud: lat,
+        longitud: lon
+      }).subscribe({
+        next: (u) => {
+          this.ubicaciones.unshift(u);
+          this.profileForm.get('ubicacion')?.reset('');
+          this.sugerenciaSeleccionada = undefined;
+          this.popupService.show('Ubicacion agregada');
+        },
+        error: () => this.popupService.show('No se pudo agregar la ubicacion')
+      });
+    };
+    if ((seleccion.lat == null || seleccion.lon == null) && seleccion.placeId) {
+      this.autoService.resolverLatLonDePlace(seleccion.placeId).then((pos) => {
+        hacerCreate(pos?.lat, pos?.lon);
+      }).catch(() => hacerCreate());
+    } else {
+      hacerCreate(seleccion.lat, seleccion.lon);
+    }
+  }
+
+  cargarUbicaciones() {
+    this.ubicacionesService.listarMias().subscribe({
+      next: (list) => this.ubicaciones = list || [],
+      error: () => { /* silencioso */ }
+    });
+  }
+
+  iniciarEdicion(u: Ubicacion) {
+    this.editandoId = u.id;
+    this.edicionTexto = u.direccion;
+    this.edicionSugerencias = [];
+    this.edicionSeleccion = undefined;
+  }
+
+  cancelarEdicion() {
+    this.editandoId = null;
+    this.edicionTexto = '';
+    this.edicionSugerencias = [];
+    this.edicionSeleccion = undefined;
+  }
+
+  onEdicionInputChange() {
+    const q = (this.edicionTexto || '').trim();
+    this.edicionSeleccion = undefined;
+    clearTimeout((this as any)._edicionDebounce);
+    (this as any)._edicionDebounce = setTimeout(() => {
+      if (!q || q.length < 2) {
+        this.edicionSugerencias = [];
+        return;
+      }
+      this.autoService.buscar(q, 8, 'ar').subscribe(list => this.edicionSugerencias = list);
+    }, 220);
+  }
+
+  seleccionarSugerenciaEdicion(s: SugerenciaUbicacion) {
+    this.edicionSeleccion = s;
+    this.edicionTexto = s.displayName;
+    this.edicionSugerencias = [];
+  }
+
+  guardarEdicion(u: Ubicacion) {
+    if (!this.editandoId || u.id !== this.editandoId) return;
+    const sel = this.edicionSeleccion;
+    const text = (this.edicionTexto || '').trim();
+    if (!sel || !text) {
+      this.popupService.show('Selecciona una ubicacion valida');
+      return;
+    }
+    const realizarUpdate = (lat?: number, lon?: number) => {
+      this.ubicacionesService.actualizar(this.editandoId!, {
+        direccion: sel.displayName,
+        latitud: lat,
+        longitud: lon
+      }).subscribe({
+        next: (updated) => {
+          const idx = this.ubicaciones.findIndex(x => x.id === updated.id);
+          if (idx >= 0) this.ubicaciones[idx] = updated;
+          this.cancelarEdicion();
+          this.popupService.show('Ubicacion actualizada');
+        },
+        error: () => this.popupService.show('No se pudo actualizar la ubicacion')
+      });
+    };
+    if ((sel.lat == null || sel.lon == null) && sel.placeId) {
+      this.autoService.resolverLatLonDePlace(sel.placeId).then((pos) => {
+        realizarUpdate(pos?.lat, pos?.lon);
+      }).catch(() => realizarUpdate());
+    } else {
+      realizarUpdate(sel.lat, sel.lon);
+    }
+  }
+
+  eliminarUbicacion(u: Ubicacion) {
+    if (!u?.id) return;
+    this.ubicacionesService.eliminar(u.id).subscribe({
+      next: () => {
+        this.ubicaciones = this.ubicaciones.filter(x => x.id !== u.id);
+        this.popupService.show('Ubicacion eliminada');
+      },
+      error: () => this.popupService.show('No se pudo eliminar la ubicacion')
+    });
+  }
 }
 
 

@@ -1,7 +1,8 @@
-import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { SeguimientoService, UsuarioBasico } from '../../services/seguimiento.service';
 import { Observable } from 'rxjs';
+import { UserService } from '../../services/user.service';
 
 
 @Component({
@@ -12,7 +13,7 @@ templateUrl: './seguimiento-list.html',
 styleUrls: ['./seguimiento-list.scss'],
 })
 
-export class SeguimientoListComponent implements OnChanges {
+export class SeguimientoListComponent implements OnChanges, OnDestroy {
 /** username del perfil que estoy viendo */
   @Input() username!: string;
   @Input() tipo!: 'seguidores'|'seguidos';
@@ -26,8 +27,11 @@ total = 0;
 loading = false;
 errorMsg = '';
 
+avatarMap: Record<string, string> = {};
+private _avatarObjs: string[] = [];
 
-constructor(private segSrv: SeguimientoService) {}
+
+constructor(private segSrv: SeguimientoService, private userService: UserService) {}
 
 
 ngOnChanges(): void { this.cargar(); }
@@ -47,6 +51,21 @@ private cargar() {
       if (this.tipo === 'seguidores') { this.usuarios = r.seguidores || []; this.total = r.totalSeguidores || 0; }
       else { this.usuarios = r.seguidos || []; this.total = r.totalSeguidos || 0; }
       this.loading = false;
+
+      // cargar avatares
+      const ids = Array.from(new Set(this.usuarios.map(u => u.id).filter(Boolean)));
+      ids.forEach(id => {
+        if (this.avatarMap[id]) return;
+        this.userService.getFotoPerfilBlobById(id).subscribe({
+          next: (blob: Blob) => {
+            if (!blob || blob.size === 0) return;
+            const url = URL.createObjectURL(blob);
+            this.avatarMap[id] = url;
+            this._avatarObjs.push(url);
+          },
+          error: () => { /* no avatar */ }
+        });
+      });
     },
     error: (e) => { this.errorMsg = e?.error?.error || 'No se pudo cargar la lista'; this.loading = false; }
     });
@@ -74,5 +93,10 @@ private cargar() {
       next: () => {this.cargar(); this.changed.emit('block');},
       error: (e) => this.errorMsg = e?.error?.error || 'No se pudo bloquear'
     });
+  }
+
+  ngOnDestroy(): void {
+    try { this._avatarObjs.forEach(u => URL.revokeObjectURL(u)); } catch {}
+    this._avatarObjs = [];
   }
 }
