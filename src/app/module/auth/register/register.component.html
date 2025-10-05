@@ -18,6 +18,12 @@
     </div>
 
     <div class="right-panel">
+      @if (loading) {
+        <div class="loading-overlay">
+          <div class="spinner"></div>
+          <div class="loading-text">Creando cuenta…</div>
+        </div>
+      }
       <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="register-form">
         <div class="form-header">
           <h2>Crear cuenta</h2>
@@ -194,12 +200,12 @@
         <!-- Botón de envío -->
         <button
           type="submit"
-          [disabled]="!registerForm.valid"
+          [disabled]="loading || !registerForm.valid"
           class="submit-btn"
           mat-raised-button
           color="primary"
         >
-          Crear cuenta
+          @if (loading) { Creando cuenta… } @else { Crear cuenta }
         </button>
 
         <div class="form-footer">

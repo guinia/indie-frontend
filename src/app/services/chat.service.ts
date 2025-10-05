@@ -13,7 +13,8 @@ export class ChatServiceFacade {
   unreadTotal$ = this.chats$.pipe(
     map(list => (list || []).reduce((acc, c) => acc + (c.unreadCount || 0), 0))
   );
-  typing$ = new BehaviorSubject<boolean>(false);
+  // typing deshabilitado para ahorrar recursos
+  // typing$ = new BehaviorSubject<boolean>(false);
 
   private pages = new Map<string, number>();
   private subs: Subscription[] = [];
@@ -41,12 +42,13 @@ export class ChatServiceFacade {
     this.subs.push(subMsg);
     const subRead = this.ws.subscribeRead(chatId).subscribe(() => this.loadChats());
     this.subs.push(subRead);
-    const me = this.auth.getCurrentUserId();
-    const subTyping = this.ws.subscribeTyping(chatId).subscribe((e) => {
-      if (!e) return;
-      this.typing$.next(e.userId !== me && !!e.typing);
-    });
-    this.subs.push(subTyping);
+    // Tiping deshabilitado: no suscribirse a eventos de typing
+    // const me = this.auth.getCurrentUserId();
+    // const subTyping = this.ws.subscribeTyping(chatId).subscribe((e) => {
+    //   if (!e) return;
+    //   this.typing$.next(e.userId !== me && !!e.typing);
+    // });
+    // this.subs.push(subTyping);
     // marcar leído
     this.api.markAsRead(chatId).subscribe();
   }
@@ -55,9 +57,10 @@ export class ChatServiceFacade {
     this.ws.sendMessage(chatId, texto);
   }
 
-  typing(chatId: string, isTyping: boolean) {
-    this.ws.sendTyping(chatId, isTyping);
-  }
+  // Tiping deshabilitado: no enviar eventos de typing
+  // typing(chatId: string, isTyping: boolean) {
+  //   this.ws.sendTyping(chatId, isTyping);
+  // }
 
   loadMore(chatId: string) {
     const current = this.pages.get(chatId) ?? 0;

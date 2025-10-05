@@ -21,6 +21,7 @@ export class LoginComponent {
 
   loginForm: FormGroup;
   showPassword: boolean = false;
+  loading: boolean = false;
 
   constructor(
     private fb: FormBuilder,
@@ -42,6 +43,7 @@ export class LoginComponent {
 
   onSubmit() {
     if (this.loginForm.valid) {
+      this.loading = true;
       const formData = {
         emailUsuario: this.loginForm.value.emailUsuario,
         password: this.loginForm.value.password
@@ -65,7 +67,7 @@ export class LoginComponent {
           } else {
             console.warn('Login OK pero no se encontró token en resp ni en localStorage');
           }
-
+          this.loading = false;
           this.router.navigate(['/home']);
         },
         error: (err) => {
@@ -76,10 +78,11 @@ export class LoginComponent {
                               err.error?.error || 
                               err.error ||
                               'Credenciales incorrectas. Por favor, verifica tu email y contraseña.';
-          
+          this.loading = false;
           this.notify.error(errorMessage, 'Error de Autenticación', 5000);
         }
-      });
+      }
+    );
     } else {
       // Marcar todos los campos como tocados para mostrar errores
       Object.keys(this.loginForm.controls).forEach(key => {

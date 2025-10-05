@@ -25,6 +25,7 @@ export class RegisterComponent implements OnInit {
   showConfirmPassword: boolean = false;
   subTiposUsuario: SubTipoUsuario[] = [];
   tiposUsuario: string[] = [];
+  loading: boolean = false;
 
   constructor(
     private fb: FormBuilder,
@@ -101,8 +102,10 @@ export class RegisterComponent implements OnInit {
         password: this.registerForm.value.password
       };
 
+      this.loading = true;
       this.auth.register(formData).subscribe({
         next: () => {
+          this.loading = false;
           this.router.navigate(['/post-register']);
         },
         error: err => {
@@ -115,6 +118,7 @@ export class RegisterComponent implements OnInit {
                               'Ocurrió un error durante el registro. Por favor, inténtalo de nuevo.';
           
           this.notify.error(errorMessage, 'Error en el Registro', 6000);
+          this.loading = false;
         }
       });
     } else {

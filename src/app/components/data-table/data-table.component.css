@@ -1,4 +1,4 @@
-.table-container {
+﻿.table-container {
   background: #261C38;
   border-radius: 8px;
   padding: 20px;
@@ -85,16 +85,17 @@ thead {
 }
 
 th, td {
-  vertical-align: top;
+  vertical-align: middle;
   overflow: hidden;
-  text-overflow: ellipsis;      /* opcional para textos largos */
+  text-overflow: ellipsis;
   word-break: break-word;
 }
+
 
 td > * { min-width: 0; }
 
 .data-table th {
-  vertical-align: top;
+  vertical-align: middle;
   padding: 12px;
   text-align: left;
   font-weight: 500;
@@ -102,6 +103,7 @@ td > * { min-width: 0; }
   font-size: 14px;
   word-break: break-word;
 }
+
 
 .data-table th.sortable {
   cursor: pointer;
@@ -118,11 +120,15 @@ td > * { min-width: 0; }
   font-size: 12px;
 }
 
+
 .data-table td {
   padding: 12px;
   border-bottom: 1px solid #3a3d5c;
   font-size: 14px;
+  vertical-align: middle;
 }
+
+
 
 .status-badge {
   padding: 4px 8px;
@@ -297,4 +303,8 @@ tbody{
 .show-more, .show-less {
   background: transparent; border: 0; color: #C567FF; cursor: pointer; font-size: 12px;
   padding: 0 4px; text-decoration: underline;
+}
+
+.data-table .checkbox-group {
+  margin-bottom: 0;
 }
