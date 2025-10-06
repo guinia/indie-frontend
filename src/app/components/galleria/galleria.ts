@@ -15,7 +15,8 @@ export class Galleria implements OnInit, OnDestroy {
   @Input() canEdit: boolean = false;
 
   images: { id: string; url: string; name: string }[] = [];
-  metas: Record<string, { titulo?: string; descripcion?: string }> = {};
+  // Permitir claves faltantes para que el template pueda usar "?."
+  metas: Partial<Record<string, { titulo?: string; descripcion?: string }>> = {};
   private _urls: string[] = [];
 
   // carousel state

@@ -6,7 +6,6 @@ import { UserService } from '../../services/user.service';
 import { Usuario } from '../../core/models/usuario.model';
 import { MatInputModule } from "@angular/material/input";
 import { MatIconModule } from "@angular/material/icon";
-import { MatOption } from '@angular/material/select';
 import { AuthService } from '../../core/services/auth.service';
 import { SubTipoUsuario } from '../../core/models/subTipoUsuario.model';
 import { Ubicacion } from '../../core/models/ubicacion.model';
@@ -39,7 +38,7 @@ export function matchingPasswords(controlName: string, matchingControlName: stri
 
 @Component({
   selector: 'app-datos-personales',
-  imports: [ReactiveFormsModule, FormsModule, MatInputModule, MatIconModule, MatOption],
+  imports: [ReactiveFormsModule, FormsModule, MatInputModule, MatIconModule],
   templateUrl: './datos-personales.html',
   styleUrl: './datos-personales.scss',
   standalone: true

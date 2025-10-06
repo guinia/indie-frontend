@@ -10,7 +10,8 @@
 
 .right-panel {
   @include auth.right-panel;
-  position: relative;
+  // Opt-in to new Sass behavior when declarations follow nested rules
+  & { position: relative; }
 }
 
 .register-form {
