@@ -108,7 +108,7 @@
           </div>
           <button type="button" class="btn btn-secondary btn-add" (click)="agregarUbicacion()">Agregar</button>
 
-          @if (ubicaciones?.length) {
+          @if (ubicaciones.length) {
             <div class="ubicaciones-list">
               @for (u of ubicaciones; track u.id) {
                 <div class="ubicacion-item">
