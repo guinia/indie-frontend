@@ -61,9 +61,13 @@
     <!-- Renderiza cada comentario -->
     @for (c of comentarios; track c.idUsuarioComentador) {
       <article class="comment">
-        <!-- Avatar: primera letra del nombre del autor -->
+        <!-- Avatar del autor con fallback a inicial -->
         <div class="comment__avatar" aria-hidden="true">
-          {{ (c.nombreAutorComentario || 'U')[0] | uppercase }}
+          @if (avatarMap[c.idUsuarioComentador]) {
+            <img [src]="avatarMap[c.idUsuarioComentador]" alt="avatar" />
+          } @else {
+            {{ (c.nombreAutorComentario || 'U')[0] | uppercase }}
+          }
         </div>
 
         <!-- Cuerpo del comentario -->

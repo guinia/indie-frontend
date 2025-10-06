@@ -12,7 +12,13 @@
   <ul class="list">
     @for (u of usuarios; track u.id || u.username || u.emailUsuario) {
       <li class="item">
-        <div class="avatar">{{ (u.nombreUsuario?.[0] || u.username?.[0] || 'U') }}</div>
+        <div class="avatar">
+          @if (avatarMap[u.id]) {
+            <img [src]="avatarMap[u.id]" alt="avatar" />
+          } @else {
+            {{ (u.nombreUsuario?.[0] || u.username?.[0] || 'U') }}
+          }
+        </div>
         <div class="info">
           <div class="name">{{ u.nombreUsuario }} {{ u.apellidoUsuario }}</div>
           <div class="username">@{{ u.username || u.emailUsuario }}</div>

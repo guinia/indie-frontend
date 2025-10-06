@@ -24,6 +24,8 @@ export class UsuariosSeguidos implements OnInit {
   filteredUsuarios: UsuarioSeguidoExtendido[] = [];
   errorMsg = '';
   currentUsername = '';
+  avatarMap: Record<string, string> = {};
+  private _avatarObjs: string[] = [];
 
   constructor(
     private seguimientoService: SeguimientoService,
@@ -53,6 +55,21 @@ export class UsuariosSeguidos implements OnInit {
         
         this.filteredUsuarios = [...this.usuariosSeguidos];
         this.loading = false;
+
+        // Cargar avatares por id
+        const ids = Array.from(new Set(this.usuariosSeguidos.map(u => u.id).filter(Boolean)));
+        ids.forEach(id => {
+          if (this.avatarMap[id]) return;
+          this.userService.getFotoPerfilBlobById(id).subscribe({
+            next: (blob: Blob) => {
+              if (!blob || blob.size === 0) return;
+              const url = URL.createObjectURL(blob);
+              this.avatarMap[id] = url;
+              this._avatarObjs.push(url);
+            },
+            error: () => { /* sin avatar */ }
+          });
+        });
       },
       error: (error) => {
         console.error('Error al cargar usuarios seguidos:', error);
@@ -141,5 +158,10 @@ export class UsuariosSeguidos implements OnInit {
         usuario.cargando = false;
       }
     });
+  }
+
+  ngOnDestroy(): void {
+    try { this._avatarObjs.forEach(u => URL.revokeObjectURL(u)); } catch {}
+    this._avatarObjs = [];
   }
 }

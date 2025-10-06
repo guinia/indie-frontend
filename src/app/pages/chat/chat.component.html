@@ -10,7 +10,10 @@
         <ul>
           @for (c of chats; track c.chatId) {
             <li (click)="open(c.chatId)" [class.active]="(facade.activeChatId$.value) === c.chatId">
-              <div>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <img [src]="c.otherUserId && avatarMap[c.otherUserId] ? avatarMap[c.otherUserId] : 'assets/avatar-placeholder.svg'"
+                     alt="avatar"
+                     style="width:28px; height:28px; border-radius:50%; object-fit:cover;" />
                 <b>{{ c.otherUsername || c.otherUserId || 'Chat' }}</b>
                 @if ((c.unreadCount || 0) > 0) {
                   (<span>{{ c.unreadCount }}</span>)

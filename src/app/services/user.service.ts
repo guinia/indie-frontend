@@ -96,4 +96,36 @@ export class UserService {
     return this.http.post(`${this.apiUrl}/change-password`, { email, ...passwordData }, { responseType: 'text' as const });
   }
 
+  // ============= Foto de perfil =============
+  uploadFotoPerfil(file: File): Observable<any> {
+    const form = new FormData();
+    form.append('file', file);
+    return this.http.post(`${this.apiUrl}/foto-perfil`, form);
+  }
+
+  deleteFotoPerfil(): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/foto-perfil`);
+  }
+
+  tieneFotoPerfil(): Observable<boolean> {
+    return this.http.get<boolean>(`${this.apiUrl}/me/tiene-foto`);
+  }
+
+  getFotoPerfilUrlById(id: string): string {
+    return `${this.apiUrl}/${id}/foto-perfil`;
+  }
+
+  getMiFotoPerfilUrl(): string {
+    return `${this.apiUrl}/me/foto-perfil`;
+  }
+
+  // Descargar foto de perfil como Blob (con Authorization del interceptor)
+  getFotoPerfilBlobById(id: string) {
+    return this.http.get(this.getFotoPerfilUrlById(id), { responseType: 'blob' });
+  }
+
+  getMiFotoPerfilBlob() {
+    return this.http.get(this.getMiFotoPerfilUrl(), { responseType: 'blob' });
+  }
+
 }

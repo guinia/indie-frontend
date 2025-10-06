@@ -85,14 +85,67 @@
         </div>
 
         <div class="form-field form-field--full">
-          <label for="ubicacion">Ubicacion</label>
-          <input
-            id="ubicacion"
-            type="text"
-            formControlName="ubicacion"
-            class="form-control"
-            placeholder="Ciudad, pais"
-          />
+          <label for="ubicacion">Ubicaciones</label>
+          <div class="autocomplete-wrapper">
+            <input
+              id="ubicacion"
+              type="text"
+              formControlName="ubicacion"
+              class="form-control"
+              placeholder="Busca una ciudad o direccion"
+              (input)="onUbicacionInputChange()"
+            />
+            @if (sugerencias.length) {
+              <ul class="suggestions">
+                @for (s of sugerencias; track s.displayName) {
+                  <li (click)="seleccionarSugerencia(s)">
+                    <i class="bi bi-geo-alt"></i>
+                    <span>{{ s.displayName }}</span>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+          <button type="button" class="btn btn-secondary btn-add" (click)="agregarUbicacion()">Agregar</button>
+
+          @if (ubicaciones?.length) {
+            <div class="ubicaciones-list">
+              @for (u of ubicaciones; track u.id) {
+                <div class="ubicacion-item">
+                  @if (editandoId === u.id) {
+                    <div class="autocomplete-wrapper">
+                      <input type="text" [(ngModel)]="edicionTexto" class="form-control" (input)="onEdicionInputChange()"/>
+                      @if (edicionSugerencias.length) {
+                        <ul class="suggestions">
+                          @for (s of edicionSugerencias; track s.displayName) {
+                            <li (click)="seleccionarSugerenciaEdicion(s)">
+                              <i class="bi bi-geo-alt"></i>
+                              <span>{{ s.displayName }}</span>
+                            </li>
+                          }
+                        </ul>
+                      }
+                    </div>
+                    <div class="item-actions">
+                      <button type="button" class="btn btn-primary" (click)="guardarEdicion(u)"><i class="bi bi-check"></i> Guardar</button>
+                      <button type="button" class="btn btn-outline" (click)="cancelarEdicion()"><i class="bi bi-x"></i> Cancelar</button>
+                    </div>
+                  } @else {
+                    <div class="item-text">
+                      <i class="bi bi-geo"></i>
+                      <span>{{ u.direccion }}</span>
+                    </div>
+                    <div class="item-actions">
+                      <button type="button" class="btn-icon" title="Editar" (click)="iniciarEdicion(u)"><i class="bi bi-pencil"></i></button>
+                      <button type="button" class="btn-icon danger" title="Eliminar" (click)="eliminarUbicacion(u)"><i class="bi bi-trash"></i></button>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="helper-text">Anade una o mas ubicaciones para que otros puedan encontrarte.</p>
+          }
         </div>
       </div>
     </section>
