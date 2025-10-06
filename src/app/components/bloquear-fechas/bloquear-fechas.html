@@ -1,0 +1,132 @@
+<div class="bloquear-fechas-modal">
+  <div class="modal-header">
+    <h2>Bloquear Fechas</h2>
+    <button type="button" class="btn-close" (click)="onCancelar()">
+      <i class="bi bi-x"></i>
+    </button>
+  </div>
+
+  <div class="modal-body">
+    <p class="modal-description">
+      Selecciona el rango de fechas que deseas bloquear en tu calendario.
+    </p>
+
+    <form [formGroup]="rangoForm" class="date-form">
+      <div class="form-group">
+        <label for="fechaDesde">Fecha desde:</label>
+        <input 
+          type="date" 
+          id="fechaDesde" 
+          formControlName="fechaDesde"
+          [min]="today"
+          class="form-control">
+        @if (rangoForm.get('fechaDesde')?.invalid && rangoForm.get('fechaDesde')?.touched) {
+          <div class="error-message">
+            La fecha desde es requerida y debe ser igual o posterior a hoy.
+          </div>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="fechaHasta">Fecha hasta:</label>
+        <input 
+          type="date" 
+          id="fechaHasta" 
+          formControlName="fechaHasta"
+          [min]="rangoForm.get('fechaDesde')?.value || today"
+          class="form-control">
+        @if (rangoForm.get('fechaHasta')?.invalid && rangoForm.get('fechaHasta')?.touched) {
+          <div class="error-message">
+            @if (rangoForm.get('fechaHasta')?.errors?.['required']) {
+              La fecha hasta es requerida.
+            }
+            @if (rangoForm.get('fechaHasta')?.errors?.['invalidRange']) {
+              La fecha hasta debe ser posterior a la fecha desde.
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Sección de horarios -->
+      <div class="time-section">
+        <div class="form-group checkbox-group">
+          <label class="checkbox-label">
+            <input 
+              type="checkbox" 
+              formControlName="todoElDia"
+              class="checkbox-input">
+            <span class="checkmark"></span>
+            Todo el día
+          </label>
+        </div>
+
+        @if (!rangoForm.get('todoElDia')?.value) {
+          <div class="time-inputs">
+            <div class="form-group time-group">
+              <label for="horaInicio">Hora de inicio:</label>
+              <input 
+                type="time" 
+                id="horaInicio" 
+                formControlName="horaInicio"
+                class="form-control time-input">
+              @if (rangoForm.get('horaInicio')?.invalid && rangoForm.get('horaInicio')?.touched) {
+                <div class="error-message">
+                  La hora de inicio es requerida cuando no es todo el día.
+                </div>
+              }
+            </div>
+
+            <div class="form-group time-group">
+              <label for="horaFin">Hora de fin:</label>
+              <input 
+                type="time" 
+                id="horaFin" 
+                formControlName="horaFin"
+                class="form-control time-input">
+              @if (rangoForm.get('horaFin')?.invalid && rangoForm.get('horaFin')?.touched) {
+                <div class="error-message">
+                  @if (rangoForm.get('horaFin')?.errors?.['required']) {
+                    La hora de fin es requerida cuando no es todo el día.
+                  }
+                  @if (rangoForm.get('horaFin')?.errors?.['invalidTimeRange']) {
+                    La hora de fin debe ser posterior a la hora de inicio.
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="motivo">Motivo (opcional):</label>
+        <input 
+          type="text" 
+          id="motivo" 
+          formControlName="motivo"
+          placeholder="Ej: Vacaciones, Mantenimiento, etc."
+          class="form-control">
+      </div>
+
+    </form>
+  </div>
+
+  <div class="modal-footer">
+    <button type="button" class="btn-secondary" (click)="onCancelar()">
+      Cancelar
+    </button>
+    <button 
+      type="button" 
+      class="btn-primary" 
+      [disabled]="!isFormValid || isLoading"
+      (click)="onBloquearFechas()">
+      @if (isLoading) {
+        <i class="bi bi-arrow-clockwise spin"></i>
+        Bloqueando...
+      } @else {
+        <i class="bi bi-calendar-x"></i>
+        Bloquear fechas
+      }
+    </button>
+  </div>
+</div>

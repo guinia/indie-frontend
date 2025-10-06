@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, EventEmitter, Output } from '@angular/core';
 
 @Component({
   selector: 'app-filter',
@@ -7,5 +7,10 @@ import { Component } from '@angular/core';
   styleUrl: './filter.scss'
 })
 export class Filter {
+  @Output() filterChange = new EventEmitter<string>();
 
+  onFilterSelect(filterType: string) {
+    this.filterChange.emit(filterType);
+    console.log('Filtro seleccionado:', filterType);
+  }
 }

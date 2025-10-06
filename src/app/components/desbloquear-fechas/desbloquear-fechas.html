@@ -1,0 +1,135 @@
+<div class="modal-overlay">
+  <div class="modal-container">
+    <div class="modal-header">
+      <h2>
+        <i class="bi bi-unlock"></i>
+        Desbloquear fechas
+      </h2>
+      <button class="btn-close" (click)="onCerrar()">
+        <i class="bi bi-x"></i>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <!-- Loading state -->
+      @if (loading) {
+        <div class="loading-container">
+          <div class="spinner">
+            <i class="bi bi-arrow-clockwise spinning"></i>
+          </div>
+          <p>Cargando fechas bloqueadas...</p>
+        </div>
+      }
+
+      <!-- Error state -->
+      @if (error && !loading) {
+        <div class="error-container">
+          <i class="bi bi-exclamation-triangle"></i>
+          <p>{{ error }}</p>
+          <button class="btn-retry" (click)="loadFechasBloqueadas()">
+            <i class="bi bi-arrow-clockwise"></i>
+            Reintentar
+          </button>
+        </div>
+      }
+
+      <!-- Content state -->
+      @if (!loading && !error) {
+        <div class="content-container">
+          
+          <!-- Info header -->
+          @if (fechasBloqueadas.length > 0) {
+            <div class="info-header">
+              <p class="info-text">
+                <i class="bi bi-info-circle"></i>
+                Selecciona las fechas que deseas desbloquear. Se encontraron {{ fechasBloqueadas.length }} fecha(s) bloqueada(s).
+              </p>
+              @if (selectedCount > 0) {
+                <div class="selected-counter">
+                  <span class="counter-badge">{{ selectedCount }} seleccionada(s)</span>
+                </div>
+              }
+            </div>
+          }
+
+          <!-- Empty state -->
+          @if (fechasBloqueadas.length === 0) {
+            <div class="empty-state">
+              <i class="bi bi-calendar-check"></i>
+              <h3>No hay fechas bloqueadas</h3>
+              <p>Actualmente no tienes fechas bloqueadas en tu calendario.</p>
+            </div>
+          }
+
+          <!-- Cards grid -->
+          @if (fechasBloqueadas.length > 0) {
+            <div class="cards-grid">
+              @for (fecha of fechasBloqueadas; track fecha.id) {
+                <div 
+                  class="fecha-card"
+                  [class.selected]="fecha.selected"
+                >
+                  <div class="card-header">
+                    <input 
+                      type="checkbox" 
+                      [checked]="fecha.selected"
+                      (change)="onCheckboxChange(fecha)"
+                      class="fecha-checkbox"
+                      [id]="'checkbox-' + fecha.id"
+                    >
+                    <label [for]="'checkbox-' + fecha.id" class="checkbox-label">
+                      <span class="fecha-range">
+                        {{ formatearRangoFechas(fecha.fechaInicio, fecha.fechaFin) }}
+                      </span>
+                    </label>
+                  </div>
+
+                  <div class="card-body">
+                    <div class="fecha-info">
+                      <div class="info-item">
+                        <span class="label">Tipo:</span>
+                        <span class="value">
+                          <i class="bi" [class]="fecha.todoElDia ? 'bi-calendar-x' : 'bi-clock'"></i>
+                          {{ fecha.todoElDia ? 'Todo el día' : 'Horario específico' }}
+                        </span>
+                      </div>
+
+                      @if (!fecha.todoElDia && fecha.rangoHorario) {
+                        <div class="info-item">
+                          <span class="label">Horario:</span>
+                          <span class="value">{{ fecha.rangoHorario }}</span>
+                        </div>
+                      }
+
+                      <div class="info-item">
+                        <span class="label">Motivo:</span>
+                        <span class="value">{{ fecha.motivo }}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    @if (fechasBloqueadas.length > 0 && !loading && !error) {
+      <div class="modal-footer">
+        <button class="btn-secondary" (click)="onCerrar()">
+          Cancelar
+        </button>
+        
+        <button 
+          class="btn-danger" 
+          (click)="onDesbloquear()"
+          [disabled]="selectedCount === 0"
+        >
+          <i class="bi bi-unlock"></i>
+          Desbloquear ({{ selectedCount }})
+        </button>
+      </div>
+    }
+  </div>
+</div>

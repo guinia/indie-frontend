@@ -1,5 +1,5 @@
 import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { PopupService } from '../../services/popup.service';
 import { UserService } from '../../services/user.service';
@@ -19,7 +19,7 @@ import Swal from 'sweetalert2';
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [CommonModule, Carousel, Calendar, Galleria, PopupMessageComponent, CommentsComponent, FollowButtonComponent, SeguimientoListComponent],
+  imports: [CommonModule, Carousel, Calendar, Galleria, PopupMessageComponent, CommentsComponent, FollowButtonComponent, SeguimientoListComponent, RouterLink],
   templateUrl: './profile.html',
   styleUrls: ['./profile.scss']
 })
