@@ -18,6 +18,11 @@ export const routes: Routes = [
     children: [
       { path: 'profile', component: ProfileComponent },          
       { path: 'profile/:username', component: ProfileComponent },
+      { 
+        path: 'search-results', 
+        loadComponent: () => import('./pages/search-results/search-results.component').then(m => m.SearchResultsComponent),
+        title: 'Resultados de Búsqueda'
+      },
       { path: '', redirectTo: 'home', pathMatch: 'full' },
       { 
         path: 'home', 

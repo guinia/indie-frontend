@@ -3,11 +3,90 @@
   font-family: 'Poppins', sans-serif;
 }
 
+/* FORZAR TRANSPARENCIA EN ENCABEZADOS DE DÍAS - TODAS LAS VARIANTES */
+::ng-deep .fc th,
+::ng-deep .fc .fc-col-header th,
+::ng-deep .fc .fc-col-header-cell,
+::ng-deep .fc .fc-col-header-row th,
+::ng-deep .fc-theme-standard .fc-col-header-cell,
+::ng-deep .fc-theme-standard th,
+::ng-deep .fc table thead tr th {
+  background-color: transparent !important;
+  background: none !important;
+  background-image: none !important;
+}
+
 /* Título de la barra */
 ::ng-deep .fc-toolbar-title {
   color: #fbeffc;
   font-size: 0%;
   font-weight: normal;
+}
+
+/* Quitar fondo de los días del calendario */
+::ng-deep .fc .fc-daygrid-day {
+  background-color: transparent !important;
+  background: none !important;
+}
+
+/* Quitar fondo de las celdas del calendario */
+::ng-deep .fc .fc-daygrid-day-frame {
+  background-color: transparent !important;
+  background: none !important;
+}
+
+/* Quitar fondo del área principal del calendario */
+::ng-deep .fc .fc-daygrid-body {
+  background-color: transparent !important;
+  background: none !important;
+}
+
+/* Quitar fondo de los encabezados de los días de la semana */
+::ng-deep .fc .fc-col-header-cell {
+  background-color: transparent !important;
+  background: none !important;
+}
+
+/* Quitar fondo del área de encabezados */
+::ng-deep .fc .fc-col-header {
+  background-color: transparent !important;
+  background: none !important;
+}
+
+/* Quitar fondo de toda la tabla de encabezados */
+::ng-deep .fc .fc-col-header-row {
+  background-color: transparent !important;
+  background: none !important;
+}
+
+/* Asegurar que los nombres de los días no tengan fondo */
+::ng-deep .fc-theme-standard .fc-col-header-cell {
+  background-color: transparent !important;
+  background: none !important;
+}
+
+/* Quitar fondo del contenedor completo de encabezados */
+::ng-deep .fc-theme-standard thead {
+  background-color: transparent !important;
+  background: none !important;
+}
+
+/* Forzar transparencia en todas las variantes de encabezados */
+::ng-deep .fc table thead tr th {
+  background-color: transparent !important;
+  background: none !important;
+}
+
+/* Forzar transparencia específicamente en FullCalendar */
+::ng-deep .fc-col-header-cell {
+  background-color: transparent !important;
+  background: none !important;
+}
+
+/* Forzar transparencia en el tema por defecto */
+::ng-deep .fc-theme-standard th {
+  background-color: transparent !important;
+  background: none !important;
 }
 
 ::ng-deep .fc .fc-col-header-cell-cushion {
@@ -30,10 +109,34 @@
   background-color: #483186 !important;
   color: #fbeffc !important;
   border: 2px solid #fbeffc !important;
+  border-radius: 8px !important;
+  position: relative;
+}
+
+/* Agregar un efecto visual adicional al día de hoy */
+::ng-deep .fc-day-today::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(135deg, rgba(197, 103, 255, 0.2), rgba(72, 49, 134, 0.3));
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+/* Asegurar que el número del día actual sea visible */
+::ng-deep .fc-day-today .fc-daygrid-day-number {
+  color: #fbeffc !important;
+  font-weight: 700 !important;
+  font-size: 16px !important;
+  position: relative;
+  z-index: 1;
 }
 
 ::ng-deep .fc .fc-daygrid-day:hover {
-  background-color: #c567ff;
+  background-color: rgba(197, 103, 255, 0.1) !important; /* Hover muy sutil */
   cursor: pointer;
 }
 
@@ -128,4 +231,40 @@
 ::ng-deep .fc .fc-h-event .fc-event-main {
   color: #fbeffc !important;
   font-weight: 600;
+}
+
+/* Loading state */
+.calendar-loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 400px;
+  color: #fbeffc;
+  font-size: 18px;
+}
+
+.calendar-loading i {
+  margin-right: 10px;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Error state */
+.calendar-error {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 400px;
+  color: #e74c3c;
+  font-size: 16px;
+  flex-direction: column;
+}
+
+.calendar-error i {
+  font-size: 48px;
+  margin-bottom: 16px;
 }

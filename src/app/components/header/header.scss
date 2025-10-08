@@ -21,6 +21,10 @@
     background-color: #c567ff;
     color: #fbeffc; 
   }
+
+  i {
+    font-size: 1rem; 
+  }
 }
 
 form.d-flex {
@@ -30,15 +34,37 @@ form.d-flex {
 .position-absolute {
   color: #fbeffc;
   background-color: #c567ff;
+}
 
+// Asegurar que las burbujas de mensajes no leídos se superpongan a todo
+.badge {
+  z-index: 1050 !important;
+  position: relative;
 }
 
 .nav-link {
-  color: #fbeffc;
-  transition: color 0.2s;
+  color: #fbeffc !important;
+  transition: color 0.3s ease;
+  
+  &:hover {
+    color: #C567FF !important;
+  }
+  
+  i {
+    font-size: 1.5rem; // Aumentado para que se vea igual que los otros iconos
+  }
 }
 
 .nav-link:hover {
   color: #c567ff;
   text-decoration: underline; // Opcional
+}
+
+.btn i {
+  font-size: 1.2rem;
+}
+
+
+.bi {
+  font-size: 1.2rem;
 }
