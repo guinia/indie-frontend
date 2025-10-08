@@ -50,7 +50,7 @@
                class="profile-avatar" />
           <h2>{{ perfil?.username || perfil?.emailUsuario || 'Usuario' }}</h2>
         </div>
-        <p class="type">Establecimiento</p>
+        <p class="type">{{ perfil?.subtipoUsuario || 'Usuario' }}</p>
 
         <div class="social-container">
           <div class="social">
@@ -161,7 +161,15 @@
   </div>
 
   <div class="profile-calendar" style="height: 1000px;">
-    <h3 class="titulo-carousel">Calendario</h3>
+    <div class="calendar-header">
+      <h3 class="titulo-carousel">Calendario</h3>
+      @if (esPerfilPropio) {
+        <button class="btn-edit-calendar" [routerLink]="['/calendario']">
+          <i class="bi bi-pencil-square"></i>
+          Editar
+        </button>
+      }
+    </div>
     <app-calendar></app-calendar>
   </div>
 

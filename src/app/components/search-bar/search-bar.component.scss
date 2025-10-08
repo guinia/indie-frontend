@@ -1,0 +1,87 @@
+.search-container {
+  position: relative;
+  width: 100%;
+}
+
+.search-input {
+  padding: 8px 12px;
+  background: #261C38;
+  border: 0;
+  border-radius: 6px;
+  color: #fff;
+  width: 100%;
+}
+
+.search-input:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px #C567FF;
+}
+
+.search-input::placeholder {
+  color: #C567FF;
+}
+
+/* Sugerencias predictivas */
+.suggestions-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: #261C38;
+  border: 1px solid #C567FF;
+  border-radius: 6px;
+  margin-top: 2px;
+  max-height: 200px;
+  overflow-y: auto;
+  z-index: 1000;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.suggestion-item {
+  padding: 8px 12px;
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  transition: background-color 0.2s;
+}
+
+.suggestion-item:hover {
+  background-color: #C567FF;
+}
+
+.suggestion-icon {
+  margin-right: 8px;
+  color: #C567FF;
+  width: 16px;
+}
+
+.suggestion-user {
+  border-left: 3px solid #4ade80;
+}
+
+.suggestion-event {
+  border-left: 3px solid #f59e0b;
+}
+
+.suggestion-location {
+  border-left: 3px solid #06b6d4;
+}
+
+/* Scrollbar personalizada */
+.suggestions-dropdown::-webkit-scrollbar {
+  width: 6px;
+}
+
+.suggestions-dropdown::-webkit-scrollbar-track {
+  background: #1a1a1a;
+}
+
+.suggestions-dropdown::-webkit-scrollbar-thumb {
+  background: #C567FF;
+  border-radius: 3px;
+}
+
+.suggestions-dropdown::-webkit-scrollbar-thumb:hover {
+  background: #a855f7;
+}

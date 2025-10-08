@@ -1,6 +1,21 @@
 <div class="profile-page">    
     <div class="profile-calendar" >
-        <h3 class="titulo-carousel">Mi calendario</h3>
-        <app-calendar class="calendar"></app-calendar>
+        <div class="calendar-header">
+            <h2 class="titulo-carousel">Mi calendario</h2>
+            
+            <div class="calendar-actions">
+                <button class="btn-create-event" (click)="openModal()">
+                    <i class="bi bi-plus-circle"></i>
+                    Crear evento
+                </button>
+                
+                <button class="btn-unblock-dates" (click)="openUnblockModal()">
+                    <i class="bi bi-unlock"></i>
+                    Desbloquear fechas
+                </button>
+            </div>
+        </div>
+        
+        <app-calendar #calendarRef class="calendar" (dateClick)="onDateClicked($event)"></app-calendar>
     </div>
 </div>

@@ -17,6 +17,62 @@
     min-width: 320px;
     width: 100%;
     overflow: auto;
+    
+    .calendar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      
+      .titulo-carousel {
+        margin: 0;
+        text-align: left;
+      }
+      
+      .calendar-actions {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+      }
+      
+      .btn-create-event,
+      .btn-unblock-dates {
+        border: none;
+        padding: 8px 16px;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+        text-decoration: none;
+        
+        i {
+          font-size: 1rem;
+        }
+      }
+      
+      .btn-create-event {
+        background: #c567ff;
+        color: #fbeffc;
+        
+        &:hover {
+          background: #d05bfb;
+          transform: translateY(-1px);
+        }
+      }
+      
+      .btn-unblock-dates {
+        background: #c567ff;
+        color: #ffffff;
+        
+        &:hover {
+          background: green;
+          transform: translateY(-1px);
+        }
+      }
+    }
   }
 
   .calendar{
@@ -28,8 +84,6 @@
 
   .titulo-carousel {
     display: block;
-    width: 100%;
-    text-align: center;
     font-size: 24px;
     color: #fbeffc; 
     margin-bottom: 20px;

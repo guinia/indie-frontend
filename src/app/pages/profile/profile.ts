@@ -1,5 +1,5 @@
-﻿import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { PopupService } from '../../services/popup.service';
 import { UserService } from '../../services/user.service';
@@ -22,7 +22,7 @@ import { MapViewComponent } from '../../components/map-view/map-view';
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [CommonModule, Carousel, Calendar, Galleria, PopupMessageComponent, CommentsComponent, FollowButtonComponent, SeguimientoListComponent, MapViewComponent],
+  imports: [CommonModule, Carousel, Calendar, Galleria, PopupMessageComponent, CommentsComponent, FollowButtonComponent, SeguimientoListComponent, MapViewComponent, RouterLink],
   templateUrl: './profile.html',
   styleUrls: ['./profile.scss']
 })
