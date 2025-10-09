@@ -1,23 +1,28 @@
-import { DialogRef } from '@angular/cdk/dialog';
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, HostListener, inject, OnInit } from '@angular/core';
+import { DialogRef, DIALOG_DATA } from '@angular/cdk/dialog';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, HostListener, inject, OnInit, Inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
+import { HttpEventType } from '@angular/common/http';
+import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 
 import { EventoService } from '../../services/evento.service';
 import { CdkAutofill } from "@angular/cdk/text-field";
+import { environment } from '../../../environments/environment';
 import { AuthService } from '../../core/services/auth.service';
 import { ColaboradoresService } from '../../services/colaboradores.service';
+import { ArchivoEventoService, ImagenEvento } from '../../services/archivo-evento.service';
 import { Usuario } from '../../core/models/usuario.model';
 import { NgZone } from '@angular/core';
 import Swal from 'sweetalert2';
+import { ImageDisplayComponent } from '../image-display/image-display.component';
 
 @Component({
   selector: 'app-publicar-evento',
   standalone: true,
-  imports: [ReactiveFormsModule, CommonModule],
+  imports: [ReactiveFormsModule, CommonModule, ImageDisplayComponent],
   templateUrl: './publicar-evento.html',
-  styleUrl: './publicar-evento.scss',
+  styleUrls: ['./publicar-evento.scss', './imagen-modal.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 
@@ -26,6 +31,7 @@ export class PublicarEvento implements OnInit {
   borradorSeleccionado: any = null;
   currentUserId: string | null = null;
   draftId: string | null = null; // Track current draft ID
+  isPublishedEdit: boolean = false; // Flag to indicate if we're editing a published event
   
   // Variables para la búsqueda y gestión de colaboradores
   usuariosBuscados: Usuario[] = [];
@@ -33,6 +39,14 @@ export class PublicarEvento implements OnInit {
   mostrarResultados: boolean = false;
   cargandoUsuarios: boolean = false;
   isSaving: boolean = false; // Indicador de estado de guardado
+  
+  // Variables para gestión de imágenes
+  imagenes: {file?: File, url?: string, preview?: string, id?: string, loadError?: boolean, safeUrl?: SafeUrl}[] = [];
+  imagenesGuardadas: ImagenEvento[] = [];
+  mostrarModalImagen: boolean = false;
+  isDragging: boolean = false;
+  uploadProgress: number = 0;
+  isUploading: boolean = false;
   
   // Getters para la UI
   get colaboradoresCount(): number {
@@ -54,15 +68,19 @@ export class PublicarEvento implements OnInit {
       this.borradorSeleccionado = null;
       this.draftId = null; // Clear draft ID when no draft is selected
       this.applyForm.reset();
-      // También limpiar la lista de colaboradores
+      // También limpiar la lista de colaboradores e imágenes
       this.colaboradores = [];
+      this.imagenes = [];
+      this.imagenesGuardadas = [];
       return;
     }
     // Limpiar los colaboradores antes de cargar el nuevo borrador
     this.colaboradores = [];
-    console.log('Limpiando lista de colaboradores antes de cargar nuevo borrador');
+    this.imagenes = [];
+    this.imagenesGuardadas = [];
+    console.log('Limpiando lista de colaboradores e imágenes antes de cargar nuevo borrador');
     
-    // Forzar la actualización de la vista después de limpiar los colaboradores
+    // Forzar la actualización de la vista después de limpiar
     this.zone.run(() => {
       this.cdr.markForCheck();
       this.cdr.detectChanges();
@@ -92,6 +110,48 @@ export class PublicarEvento implements OnInit {
         } else {
           console.log('El borrador no tiene colaboradores');
         }
+        
+        // Cargar las imágenes del evento
+        if (this.draftId) {
+          this.archivoEventoService.getImagenesEvento(this.draftId).subscribe({
+            next: (imagenes) => {
+              console.log('Imágenes cargadas:', imagenes);
+              this.imagenesGuardadas = imagenes;
+              
+              // Convertir las imágenes guardadas al formato usado en el componente
+              this.imagenesGuardadas.forEach(img => {
+                // Debugging información completa de la imagen
+                console.log('Imagen cargada del borrador:', JSON.stringify(img));
+                
+                // Corregir dobles slashes en la ruta (excepto después del protocolo)
+                let urlCorregida = img.url;
+                if (img.url && img.url.includes('//')) {
+                  urlCorregida = img.url.replace(/(https?:\/\/)|(\/\/+)/g, function(match, protocol) {
+                    return protocol || '/';
+                  });
+                  console.log('URL original en borrador:', img.url);
+                  console.log('URL corregida en borrador:', urlCorregida);
+                }
+                
+                // Crear una URL segura
+                const safeUrl = this.getSafeUrl(urlCorregida);
+                
+                // Usar la URL corregida
+                this.imagenes.push({
+                  id: img.id,
+                  url: urlCorregida,
+                  preview: urlCorregida,
+                  safeUrl: safeUrl
+                });
+              });
+              
+              this.cdr.markForCheck();
+            },
+            error: (err) => {
+              console.error('Error al cargar imágenes:', err);
+            }
+          });
+        }
       },
       error: () => Swal.fire({
         icon: 'error',
@@ -118,9 +178,12 @@ export class PublicarEvento implements OnInit {
     private eventoService: EventoService,
     private authService: AuthService,
     private colaboradoresService: ColaboradoresService,
+    private archivoEventoService: ArchivoEventoService,
     private cdr: ChangeDetectorRef,
     private zone: NgZone,
-    private elementRef: ElementRef
+    private elementRef: ElementRef,
+    private sanitizer: DomSanitizer,
+    @Inject(DIALOG_DATA) public data: { draftId?: string, isPublishedEdit?: boolean } = {}
   ) {}
   
   @HostListener('document:click', ['$event'])
@@ -132,10 +195,99 @@ export class PublicarEvento implements OnInit {
     }
   }
 
+  // Método para cargar un borrador directamente por ID (usado cuando se edita desde el modal)
+  cargarBorradorDirecto(id: string): void {
+    // Limpiar los colaboradores e imágenes antes de cargar el borrador
+    this.colaboradores = [];
+    this.imagenes = [];
+    this.imagenesGuardadas = [];
+    
+    // Forzar la actualización de la vista después de limpiar
+    this.zone.run(() => {
+      this.cdr.markForCheck();
+      this.cdr.detectChanges();
+    });
+    
+    this.eventoService.getEventoPorId(id).subscribe({
+      next: (evento) => {
+        console.log('Borrador cargado directamente:', evento);
+        this.borradorSeleccionado = evento;
+        this.draftId = evento.id;
+        
+        this.applyForm.patchValue({
+          nombreEvento: evento.titulo,
+          fecha: evento.fechaHoraEvento ? evento.fechaHoraEvento.substring(0, 10) : '',
+          hora: evento.fechaHoraEvento ? evento.fechaHoraEvento.substring(11, 16) : '',
+          direccion: evento.ubicacion ? evento.ubicacion : '',
+          descripcion: evento.descripcion ? evento.descripcion : ''
+        });
+        
+        // Cargar los colaboradores del borrador
+        if (evento.colaboradoresIds && evento.colaboradoresIds.length > 0) {
+          console.log('Cargando colaboradores del borrador:', evento.colaboradoresIds);
+          
+          evento.colaboradoresIds.forEach((userId: string) => {
+            this.obtenerDatosColaborador(userId);
+          });
+        }
+        
+        // Cargar las imágenes del evento
+        if (this.draftId) {
+          this.archivoEventoService.getImagenesEvento(this.draftId).subscribe({
+            next: (imagenes) => {
+              console.log('Imágenes cargadas:', imagenes);
+              this.imagenesGuardadas = imagenes;
+              
+              this.imagenesGuardadas.forEach(img => {
+                let urlCorregida = img.url;
+                if (img.url && img.url.includes('//')) {
+                  urlCorregida = img.url.replace(/(https?:\/\/)|(\/\/+)/g, function(match, protocol) {
+                    return protocol || '/';
+                  });
+                }
+                
+                const safeUrl = this.getSafeUrl(urlCorregida);
+                
+                this.imagenes.push({
+                  id: img.id,
+                  url: urlCorregida,
+                  preview: urlCorregida,
+                  safeUrl: safeUrl
+                });
+              });
+              
+              this.cdr.markForCheck();
+            },
+            error: (err) => {
+              console.error('Error al cargar imágenes:', err);
+            }
+          });
+        }
+      },
+      error: () => Swal.fire({
+        icon: 'error',
+        title: 'Error',
+        text: 'No se pudo cargar el borrador',
+        timer: 2000,
+        showConfirmButton: false
+      })
+    });
+  }
+  
   ngOnInit(): void {
     // Debugging
     console.log('Token almacenado:', this.authService.getToken());
     console.log('¿Usuario autenticado?', this.authService.isAuthenticated());
+    
+    // If a draft ID or published event ID was provided, load it directly
+    if (this.data && this.data.draftId) {
+      this.draftId = this.data.draftId;
+      // Check if we're editing a published event
+      if (this.data.isPublishedEdit) {
+        this.isPublishedEdit = true;
+      }
+      this.cargarBorradorDirecto(this.draftId);
+    }
     console.log('Usuario actual:', this.authService.getCurrentUser());
     
     this.currentUserId = this.authService.getCurrentUserId();
@@ -547,19 +699,137 @@ export class PublicarEvento implements OnInit {
         colaboradores: validColaboradores.map(c => c.id) // Incluir solo los IDs de colaboradores válidos
       };
       
-      this.eventoService.crearEvento(eventoDTO).subscribe({
-        next: () => {
-          this.isSaving = false;
-          this.closeModal();
-          setTimeout(() => {
+      // Si estamos editando un evento publicado, usamos actualizar en lugar de crear
+      if (this.isPublishedEdit && this.draftId) {
+        console.log('Actualizando evento publicado:', this.draftId);
+        this.eventoService.actualizarEvento(this.draftId, eventoDTO).subscribe({
+          next: (response) => {
+            const eventoActualizadoId = response.id;
+            console.log('Evento actualizado con ID:', eventoActualizadoId);
+            
+            // Procesar imágenes si hay
+            if (this.imagenes.length > 0) {
+              console.log('Procesando imágenes para el evento actualizado:', this.imagenes.length);
+              
+              const procesarImagenes = async () => {
+                try {
+                  // Variables para el seguimiento de operaciones
+                  const promesas: Promise<any>[] = [];
+                  
+                  // Filtrar y subir las nuevas imágenes (con archivo File)
+                  const imagenesNuevas = this.imagenes
+                    .filter(img => img.file)
+                    .map(img => img.file as File);
+                  
+                  if (imagenesNuevas.length > 0) {
+                    console.log(`Subiendo ${imagenesNuevas.length} imágenes nuevas al evento actualizado`);
+                    promesas.push(
+                      this.archivoEventoService.uploadImagenes(eventoActualizadoId, imagenesNuevas).toPromise()
+                        .then(imagenes => console.log(`${imagenes?.length || 0} imágenes nuevas subidas al evento actualizado`))
+                        .catch(err => console.error('Error al subir imágenes nuevas:', err))
+                    );
+                  }
+                  
+                  // Esperar a que todas las operaciones de imágenes se completen
+                  await Promise.all(promesas);
+                  console.log('Todas las operaciones de imágenes completadas');
+                  
+                  // Finalizar la publicación
+                  this.finalizarPublicacion();
+                } catch (error) {
+                  console.error('Error general al procesar imágenes:', error);
+                  // Aún así finalizamos la publicación
+                  this.finalizarPublicacion();
+                }
+              };
+              
+              // Ejecutar el proceso de imágenes
+              procesarImagenes();
+            } else {
+              // No hay imágenes que transferir
+              this.finalizarPublicacion();
+            }
+          },
+          error: (err) => {
+            this.isSaving = false;
+            // Extract error message from response if available
+            let errorMsg = 'Error al actualizar';
+            if (err && err.error && err.error.message) {
+              errorMsg = err.error.message;
+            }
             Swal.fire({
-              icon: 'success',
-              title: '¡Evento publicado!',
-              text: 'Tu evento ha sido publicado exitosamente',
-              timer: 2000,
-              showConfirmButton: false
+              icon: 'error',
+              title: 'Error al actualizar',
+              text: errorMsg
             });
-          }, 300);
+            console.error('Error al actualizar evento:', err);
+          }
+        });
+      } else {
+        // Crear nuevo evento
+        this.eventoService.crearEvento(eventoDTO).subscribe({
+        next: (response) => {
+          const nuevoEventoId = response.id;
+          console.log('Evento publicado con ID:', nuevoEventoId);
+          
+          // Si hay imágenes asociadas al borrador, transferirlas al nuevo evento
+          if (this.imagenes.length > 0) {
+            console.log('Transfiriendo imágenes al evento publicado:', this.imagenes.length);
+            
+            console.log('Procesando imágenes para el nuevo evento publicado');
+            
+            // Vamos a procesar las imágenes para el evento publicado
+            // 1. Si tenemos un borrador actual, copiar las imágenes desde el borrador
+            // 2. Si hay nuevas imágenes, subirlas
+            
+            const procesarImagenes = async () => {
+              try {
+                // Variables para el seguimiento de operaciones
+                const promesas: Promise<any>[] = [];
+                
+                // 1. Si tenemos un ID de borrador, copiar imágenes desde el borrador al nuevo evento
+                if (this.draftId) {
+                  console.log(`Copiando imágenes del borrador ${this.draftId} al evento publicado ${nuevoEventoId}`);
+                  promesas.push(
+                    this.archivoEventoService.copyImagenes(this.draftId, nuevoEventoId).toPromise()
+                      .then(imagenes => console.log(`${imagenes?.length || 0} imágenes copiadas del borrador al evento publicado`))
+                      .catch(err => console.error('Error al copiar imágenes del borrador:', err))
+                  );
+                }
+                
+                // 2. Filtrar y subir las nuevas imágenes (con archivo File)
+                const imagenesNuevas = this.imagenes
+                  .filter(img => img.file)
+                  .map(img => img.file as File);
+                
+                if (imagenesNuevas.length > 0) {
+                  console.log(`Subiendo ${imagenesNuevas.length} imágenes nuevas al evento publicado`);
+                  promesas.push(
+                    this.archivoEventoService.uploadImagenes(nuevoEventoId, imagenesNuevas).toPromise()
+                      .then(imagenes => console.log(`${imagenes?.length || 0} imágenes nuevas subidas al evento publicado`))
+                      .catch(err => console.error('Error al subir imágenes nuevas:', err))
+                  );
+                }
+                
+                // Esperar a que todas las operaciones de imágenes se completen
+                await Promise.all(promesas);
+                console.log('Todas las operaciones de imágenes completadas');
+                
+                // Finalizar la publicación
+                this.finalizarPublicacion();
+              } catch (error) {
+                console.error('Error general al procesar imágenes:', error);
+                // Aún así finalizamos la publicación
+                this.finalizarPublicacion();
+              }
+            };
+            
+            // Ejecutar el proceso de imágenes
+            procesarImagenes();
+          } else {
+            // No hay imágenes que transferir
+            this.finalizarPublicacion();
+          }
         },
         error: (err) => {
           this.isSaving = false;
@@ -576,6 +846,7 @@ export class PublicarEvento implements OnInit {
           console.error('Error al publicar evento:', err);
         }
       });
+      }
     } else {
       this.isSaving = false;
       Swal.fire({
@@ -584,5 +855,507 @@ export class PublicarEvento implements OnInit {
         text: 'Faltan campos por llenar'
       });
     }
+  }
+  
+  // Métodos para gestión de imágenes
+  abrirModalImagen(event: Event): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.mostrarModalImagen = true;
+  }
+  
+  cerrarModalImagen(): void {
+    // Asegurarse de que no se está subiendo antes de cerrar
+    if (this.isUploading) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Carga en progreso',
+        text: 'Por favor, espera a que termine la carga de imágenes',
+        timer: 2000,
+        showConfirmButton: false
+      });
+      return;
+    }
+    
+    // Resetear el estado de carga
+    this.uploadProgress = 0;
+    this.isUploading = false;
+    
+    // Cerrar el modal
+    this.mostrarModalImagen = false;
+    
+    // Forzar actualización de la UI
+    this.zone.run(() => {
+      this.cdr.detectChanges();
+    });
+  }
+  
+  // Método para crear URLs seguras para las imágenes
+  getSafeUrl(url: string): SafeUrl {
+    console.log('Creating safe URL for:', url);
+    
+    // Handle different URL formats
+    let processedUrl = url;
+    
+    // If URL is not absolute, add base URL
+    if (url && !url.startsWith('http://') && !url.startsWith('https://')) {
+      const baseUrl = environment.apiUrl;
+      processedUrl = `${baseUrl}${url.startsWith('/') ? '' : '/'}${url}`;
+      console.log('Converted to absolute URL:', processedUrl);
+    }
+    
+    // Fix double slashes
+    processedUrl = processedUrl.replace(/(https?:\/\/)|(\/\/+)/g, (match, protocol) => {
+      return protocol || '/';
+    });
+    
+    console.log('Final processed URL:', processedUrl);
+    return this.sanitizer.bypassSecurityTrustUrl(processedUrl);
+  }
+  
+  // Método para obtener la URL correcta de la imagen
+  getImagenUrl(imagen: {file?: File, url?: string, preview?: string, id?: string, loadError?: boolean, safeUrl?: SafeUrl}): SafeUrl | string {
+    // Para imágenes recién subidas, usamos el preview que viene del FileReader
+    if (imagen.file && imagen.preview) {
+      return imagen.preview;
+    }
+    
+    // Para imágenes ya guardadas en el servidor
+    if (imagen.url) {
+      // Procesamos la URL para asegurar que sea accesible
+      let url = imagen.url;
+      
+      // Corregir el problema de URL con dobles slashes en imágenes
+      if (url.includes('/images//')) {
+        url = url.replace('/images//', '/images/');
+        console.log('URL corregida de /images// a /images/:', url);
+      }
+      
+      // Si es una ruta relativa, convertirla en absoluta
+      if (!url.startsWith('http')) {
+        url = `${environment.apiUrl}${url.startsWith('/') ? '' : '/'}${url}`;
+      }
+      
+      // Usar directamente la URL para evitar problemas de sanitización
+      // Regresamos la URL segura para evitar problemas de sanitización
+      return this.sanitizer.bypassSecurityTrustResourceUrl(url);
+    }
+    
+    // Si no hay URL, usar una imagen por defecto
+    return 'assets/placeholder-image.png';
+  }
+
+  // Métodos de depuración para carga de imágenes
+  logImageLoad(event: Event, imagen: {file?: File, url?: string, preview?: string, id?: string, loadError?: boolean, safeUrl?: SafeUrl}): void {
+    console.log('Imagen cargada exitosamente:', imagen.url);
+    console.log('Elemento imagen:', event.target);
+    // Restablecer error si había ocurrido antes
+    imagen.loadError = false;
+  }
+  
+  logImageError(event: Event, imagen: {file?: File, url?: string, preview?: string, id?: string, loadError?: boolean, safeUrl?: SafeUrl}): void {
+    console.error('Error al cargar la imagen:', imagen.url);
+    console.error('Elemento imagen con error:', event.target);
+    console.error('Error de carga completo:', event);
+    
+    // Marcar como error
+    imagen.loadError = true;
+    
+    // Intentar con URL alternativa
+    this.testImageAlternatives(imagen);
+  }
+  
+  // Prueba URLs alternativas si una imagen no carga
+  testImageAlternatives(imagen: {file?: File, url?: string, preview?: string, id?: string, loadError?: boolean, safeUrl?: SafeUrl}): void {
+    if (!imagen.url) return;
+    
+    console.log('Probando URL alternativas para:', imagen.url);
+    
+    // Crear un elemento de imagen para probar
+    const testImg = new Image();
+    
+    // Si la URL original tiene dobles slashes, intentar corregirlo
+    if (imagen.url.includes('//')) {
+      const urlCorregida = imagen.url.replace(/(https?:\/\/)|(\/\/+)/g, (match, protocol) => {
+        return protocol || '/';
+      });
+      
+      if (urlCorregida !== imagen.url) {
+        console.log('Intentando URL corregida:', urlCorregida);
+        imagen.url = urlCorregida;
+        // Crear una URL segura para la imagen
+        imagen.safeUrl = this.getSafeUrl(urlCorregida);
+        this.cdr.detectChanges();
+      }
+    }
+    
+    // Si la URL no es absoluta, intentar hacer una URL absoluta
+    if (imagen.url && !imagen.url.startsWith('http')) {
+      const baseUrl = environment.apiUrl;
+      const urlAbsoluta = `${baseUrl}${imagen.url.startsWith('/') ? '' : '/'}${imagen.url}`;
+      console.log('Intentando URL absoluta:', urlAbsoluta);
+      imagen.url = urlAbsoluta;
+      // Crear una URL segura para la imagen
+      imagen.safeUrl = this.getSafeUrl(urlAbsoluta);
+      this.cdr.detectChanges();
+    }
+    
+    // Como último recurso, intentar directamente con una URL segura
+    if (!imagen.safeUrl && imagen.url) {
+      console.log('Usando URL segura como último recurso:', imagen.url);
+      imagen.safeUrl = this.getSafeUrl(imagen.url);
+      this.cdr.detectChanges();
+    }
+  }
+  
+  onDrop(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragging = false;
+    
+    if (!event.dataTransfer || !event.dataTransfer.files) {
+      return;
+    }
+    
+    // Verificar si ya alcanzamos el límite de 3 imágenes
+    const imagenesDisponibles = 3 - this.imagenes.length;
+    
+    if (imagenesDisponibles <= 0) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Límite alcanzado',
+        text: 'Solo puedes agregar un máximo de 3 imágenes',
+        timer: 2000,
+        showConfirmButton: false
+      });
+      return;
+    }
+    
+    // Si hay más imágenes seleccionadas que el límite permitido, solo tomar las primeras
+    const files = Array.from(event.dataTransfer.files).slice(0, imagenesDisponibles);
+    this.procesarArchivos(files);
+  }
+  
+  onDragOver(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragging = true;
+  }
+  
+  onDragLeave(event: DragEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    this.isDragging = false;
+  }
+  
+  onFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (!input.files || input.files.length === 0) {
+      return;
+    }
+    
+    // Verificar si ya alcanzamos el límite de 3 imágenes
+    const imagenesDisponibles = 3 - this.imagenes.length;
+    
+    if (imagenesDisponibles <= 0) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Límite alcanzado',
+        text: 'Solo puedes agregar un máximo de 3 imágenes',
+        timer: 2000,
+        showConfirmButton: false
+      });
+      return;
+    }
+    
+    // Si hay más imágenes seleccionadas que el límite permitido, solo tomar las primeras
+    const files = Array.from(input.files).slice(0, imagenesDisponibles);
+    this.procesarArchivos(files);
+    
+    // Limpiar el input para permitir seleccionar el mismo archivo nuevamente
+    input.value = '';
+  }
+  
+  procesarArchivos(files: File[]): void {
+    // Filtrar solo archivos de imagen
+    const imageFiles = files.filter(file => file.type.startsWith('image/'));
+    
+    // Procesar cada archivo de imagen
+    imageFiles.forEach(file => {
+      // Crear una URL para previsualizar la imagen
+      const reader = new FileReader();
+      reader.onload = (e: any) => {
+        // Crear una URL segura para la previsualización
+        const safePreview = this.getSafeUrl(e.target.result);
+        
+        // Añadir a la lista de imágenes con su previsualización
+        this.imagenes.push({
+          file: file,
+          preview: e.target.result,
+          safeUrl: safePreview
+        });
+        
+        // Forzar la actualización de la vista
+        this.cdr.markForCheck();
+      };
+      reader.readAsDataURL(file);
+    });
+    
+    // Si se intentaron subir archivos que no son imágenes, mostrar mensaje
+    if (imageFiles.length < files.length) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Archivos no válidos',
+        text: 'Solo se permiten archivos de imagen.',
+        timer: 2000,
+        showConfirmButton: false
+      });
+    }
+  }
+  
+  eliminarImagen(index: number): void {
+    const imagen = this.imagenes[index];
+    
+    // Si la imagen tiene un ID, significa que está guardada en el servidor
+    if (imagen.id) {
+      Swal.fire({
+        icon: 'question',
+        title: '¿Eliminar imagen?',
+        text: 'Esta acción eliminará la imagen permanentemente',
+        showCancelButton: true,
+        confirmButtonText: 'Eliminar',
+        cancelButtonText: 'Cancelar'
+      }).then((result) => {
+        if (result.isConfirmed) {
+          this.archivoEventoService.deleteImagen(imagen.id!).subscribe({
+            next: () => {
+              // Eliminar la imagen de las listas
+              this.imagenesGuardadas = this.imagenesGuardadas.filter(img => img.id !== imagen.id);
+              this.imagenes.splice(index, 1);
+              this.cdr.markForCheck();
+              
+              Swal.fire({
+                icon: 'success',
+                title: 'Imagen eliminada',
+                timer: 2000,
+                showConfirmButton: false
+              });
+            },
+            error: (err) => {
+              console.error('Error al eliminar imagen:', err);
+              Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: 'No se pudo eliminar la imagen',
+                timer: 2000,
+                showConfirmButton: false
+              });
+            }
+          });
+        }
+      });
+    } else {
+      // Si no tiene ID, solo eliminarla de la lista local
+      this.imagenes.splice(index, 1);
+      this.cdr.markForCheck();
+    }
+  }
+  
+  guardarImagenes(): void {
+    if (!this.draftId) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Borrador requerido',
+        text: 'Primero debes guardar el evento como borrador antes de agregar imágenes',
+        timer: 3000,
+        showConfirmButton: false
+      });
+      return;
+    }
+    
+    // Filtrar solo las imágenes nuevas que tienen archivos adjuntos
+    const nuevasImagenes = this.imagenes.filter(img => img.file && !img.id);
+    
+    if (nuevasImagenes.length === 0) {
+      // Si no hay imágenes nuevas, mostrar mensaje y no cerrar el modal
+      Swal.fire({
+        icon: 'info',
+        title: 'Sin imágenes nuevas',
+        text: 'No hay imágenes nuevas para subir',
+        timer: 2000,
+        showConfirmButton: false
+      });
+      return;
+    }
+    
+    // Preparar los archivos para la carga
+    const archivos = nuevasImagenes.map(img => img.file!);
+    
+    // Iniciar la carga con seguimiento del progreso
+    this.isUploading = true;
+    this.uploadProgress = 0;
+
+    // Usar una estrategia alternativa sin depender de HttpEventType.UploadProgress
+    // que puede no estar funcionando correctamente con el backend
+    
+    // Simular un progreso visual mientras se realiza la carga real
+    const progressInterval = setInterval(() => {
+      // Incrementar gradualmente el progreso hasta llegar al 90%
+      // (el 100% se establecerá cuando la carga finalice realmente)
+      if (this.uploadProgress < 90) {
+        this.uploadProgress += 5;
+        this.zone.run(() => {
+          this.cdr.markForCheck();
+        });
+      }
+    }, 300);
+    
+    this.archivoEventoService.uploadImagenes(this.draftId, archivos)
+      .subscribe({
+        next: (imagenesResponse) => {
+          // Detener el incremento simulado del progreso
+          clearInterval(progressInterval);
+          
+          console.log('Imágenes subidas:', imagenesResponse);
+          
+          // Actualizar las imágenes en la lista
+          this.imagenesGuardadas = [...this.imagenesGuardadas, ...imagenesResponse];
+          
+          // Actualizar las imágenes en la UI con una mejor gestión de URL
+          for (let i = 0; i < nuevasImagenes.length; i++) {
+            const imgIndex = this.imagenes.findIndex(img => img === nuevasImagenes[i]);
+            if (imgIndex >= 0 && i < imagenesResponse.length) {
+              // Guardar el ID de la imagen
+              this.imagenes[imgIndex].id = imagenesResponse[i].id;
+              
+              // Debugging información completa de la respuesta
+              console.log('Respuesta de imagen completa:', JSON.stringify(imagenesResponse[i]));
+              
+              // Obtener la URL de la respuesta
+              const url = imagenesResponse[i].url;
+              console.log(`Imagen ${i} - URL original del servidor:`, url);
+              
+              // Corregir el problema de URL con dobles slashes en imágenes
+              let urlCorregida = url;
+              if (url && url.includes('/images//')) {
+                urlCorregida = url.replace('/images//', '/images/');
+                console.log('URL corregida de /images// a /images/:', urlCorregida);
+              }
+              
+              // Si no es una URL absoluta, convertirla
+              if (urlCorregida && !urlCorregida.startsWith('http')) {
+                const baseUrl = environment.apiUrl;
+                urlCorregida = `${baseUrl}${urlCorregida.startsWith('/') ? '' : '/'}${urlCorregida}`;
+                console.log('URL convertida a absoluta:', urlCorregida);
+              }
+              
+              // Guardar la URL corregida
+              this.imagenes[imgIndex].url = urlCorregida;
+              
+              // Intentar cargar la imagen para verificar si la URL funciona
+              const imgTest = new Image();
+              imgTest.onload = () => {
+                console.log(`Imagen ${i} - La URL funciona correctamente:`, urlCorregida);
+                this.imagenes[imgIndex].loadError = false;
+                this.cdr.detectChanges();
+              };
+              imgTest.onerror = () => {
+                console.error(`Imagen ${i} - Error al cargar desde URL:`, urlCorregida);
+                // Intentar una URL alternativa
+                const altUrl = url.startsWith('/') 
+                  ? `${environment.apiUrl}${url}` 
+                  : `/images/${url.split('/images/').pop()}`;
+                console.log(`Intentando URL alternativa: ${altUrl}`);
+                this.imagenes[imgIndex].url = altUrl;
+                this.cdr.detectChanges();
+              };
+              imgTest.src = urlCorregida;
+              
+              // Desactivar el indicador de error por defecto
+              this.imagenes[imgIndex].loadError = false;
+              
+              console.log(`Imagen ${i} actualizada con URL: ${this.imagenes[imgIndex].url}`);
+            }
+          }
+          
+          // Finalizar la carga
+          this.uploadProgress = 100;
+          
+          // Forzar la actualización de la vista
+          this.zone.run(() => {
+            this.cdr.markForCheck();
+          });
+          
+          // Esperar a que se vea el 100% antes de cerrar
+          setTimeout(() => {
+            // Importante: establecer isUploading a false ANTES de cerrar el modal
+            this.isUploading = false;
+            
+            // Forzar otra actualización para que se actualice el estado del botón
+            this.zone.run(() => {
+              this.cdr.detectChanges(); // Usar detectChanges para forzar una actualización inmediata
+            });
+            
+            // Esperar un momento más para que el usuario vea que se completó
+            setTimeout(() => {
+              // Reiniciar el progreso antes de cerrar el modal
+              this.uploadProgress = 0;
+              
+              // Cerrar el modal y mostrar mensaje de éxito
+              this.cerrarModalImagen();
+              Swal.fire({
+                icon: 'success',
+                title: 'Imágenes añadidas',
+                text: `Se han añadido ${imagenesResponse.length} imágenes al evento`,
+                timer: 2000,
+                showConfirmButton: false
+              });
+            }, 500);
+          }, 800); // Aumentar el tiempo para asegurar que se vea el 100%
+        },
+        error: (err) => {
+          // Detener el incremento simulado del progreso
+          clearInterval(progressInterval);
+          
+          // Reiniciar el progreso
+          this.uploadProgress = 0;
+          
+          // Establecer isUploading a false y forzar actualización
+          this.zone.run(() => {
+            this.isUploading = false;
+            this.cdr.detectChanges();
+          });
+          
+          console.error('Error al subir imágenes:', err);
+          Swal.fire({
+            icon: 'error',
+            title: 'Error',
+            text: 'No se pudieron subir las imágenes',
+            timer: 2000,
+            showConfirmButton: false
+          });
+        }
+      });
+  }
+  
+  // Método auxiliar para finalizar la publicación del evento
+  private finalizarPublicacion(): void {
+    this.isSaving = false;
+    this.closeModal();
+    
+    // Notificar al usuario que el evento se publicó correctamente
+    Swal.fire({
+      icon: 'success',
+      title: '¡Evento publicado!',
+      text: 'Tu evento ha sido publicado exitosamente. Serás redirigido para ver tus eventos.',
+      timer: 2000,
+      showConfirmButton: false
+    }).then(() => {
+      // Dar tiempo a que las transacciones del servidor se completen antes de redirigir
+      setTimeout(() => {
+        // Forzar recarga completa de la página para asegurar que se obtienen los datos frescos
+        window.location.href = '/mis-eventos';
+      }, 500);
+    });
   }
 }

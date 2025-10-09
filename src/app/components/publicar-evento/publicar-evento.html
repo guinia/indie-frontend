@@ -1,14 +1,15 @@
 ﻿<div class="modal-container">
   <header class="modal-header">
-    <h2>Publicar Evento</h2>
+    <h2>{{ isPublishedEdit ? 'Modificar Evento ' : 'Publicar Evento' }}</h2>
     <div class="header-actions">
-      <select id="borradorSelect" class="custom-select" (change)="onBorradorSelect($event)">
+      <!-- Hide the draft selector when editing a published event -->
+      <select *ngIf="!isPublishedEdit" id="borradorSelect" class="custom-select" (change)="onBorradorSelect($event)">
         <option value="">Borradores</option>
         @for (b of borradores; track b) {
           <option [value]="b.id">{{ b.titulo }}</option>
         }
       </select>
-      <button class="btn-secondary">+ Agregar imagen</button>
+      <button class="btn-secondary" (click)="abrirModalImagen($event)">+ Agregar imagen</button>
     </div>
   </header>
 
@@ -69,7 +70,7 @@
                         <span class="user-initial">{{usuario?.username?.charAt(0)?.toUpperCase() || 'U'}}</span>
                       </div>
                       <div class="user-details">
-                        <span class="user-name">{{usuario?.nombreUsuario || ''}} {{usuario?.apellidoUsuario || ''}}</span>
+                        <span class="user-name">{{usuario?.nombreUsuario || ''}}</span>
                         <small class="user-username">@{{usuario?.username || ''}}</small>
                       </div>
                     </div>
@@ -99,7 +100,7 @@
                     <div class="user-avatar">
                       <span class="user-initial">{{colaborador?.username?.charAt(0)?.toUpperCase() || 'U'}}</span>
                     </div>
-                    <span class="user-name">{{colaborador?.nombreUsuario || ''}} {{colaborador?.apellidoUsuario || ''}}</span>
+                    <span class="user-name">{{colaborador?.nombreUsuario || ''}}</span>
                   </div>
                   <button type="button" class="btn-delete" (click)="quitarColaborador(colaborador)">
                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
@@ -121,14 +122,83 @@
     </div>
 
     <footer class="modal-footer">
-      <button type="button" class="btn-dark" [disabled]="isSaving" (click)="guardarComoBorrador()">
+      <!-- Hide the save as draft button when editing a published event -->
+      <button *ngIf="!isPublishedEdit" type="button" class="btn-dark" [disabled]="isSaving" (click)="guardarComoBorrador()">
         <span *ngIf="isSaving">Guardando...</span>
         <span *ngIf="!isSaving">Guardar borrador</span>
       </button>
       <div class="footer-actions">
         <button type="button" class="btn-secondary" [disabled]="isSaving" (click)="closeModal()">Cancelar</button>
-        <button type="submit" class="btn-primary" [disabled]="isSaving">Publicar</button>
+        <button type="submit" class="btn-primary" [disabled]="isSaving">
+          {{ isPublishedEdit ? 'Guardar Cambios' : 'Publicar' }}
+        </button>
       </div>
     </footer>
   </form>
+</div>
+
+<!-- Modal para agregar imágenes -->
+<div class="imagen-modal" *ngIf="mostrarModalImagen">
+  <div class="imagen-modal-content">
+    <div class="imagen-modal-header">
+      <button class="cerrar-modal" (click)="cerrarModalImagen()">&times;</button>
+    </div>
+    <div class="imagen-modal-body">
+      <div class="imagen-grid">
+        <!-- Imágenes agregadas previamente -->
+        @for (imagen of imagenes; track $index) {
+          <div class="imagen-container">
+            <div class="imagen-preview">
+              <app-image-display 
+                [imageUrl]="imagen.url || ''" 
+                altText="Imagen de evento"
+                style="width: 100%; height: 100%; display: flex;">
+              </app-image-display>
+              <div class="imagen-overlay">
+                <button class="eliminar-imagen" (click)="eliminarImagen($index)">
+                  <i class="eliminar-icono">&#x2715;</i>
+                </button>
+              </div>
+            </div>
+          </div>
+        }
+        
+        <!-- Zona de arrastrar y soltar para cargar nuevas imágenes -->
+        <div class="imagen-upload-container" 
+             (drop)="onDrop($event)" 
+             (dragover)="onDragOver($event)" 
+             (dragleave)="onDragLeave($event)"
+             [ngClass]="{'drag-over': isDragging}">
+          <input type="file" 
+                 #fileInput 
+                 multiple 
+                 accept="image/*" 
+                 (change)="onFileSelected($event)" 
+                 style="display:none">
+          <div class="upload-placeholder" (click)="fileInput.click()">
+            <span class="upload-icon">+</span>
+            <p>Arrastra imágenes o haz clic para seleccionar</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="imagen-modal-footer">
+      <!-- Barra de progreso de carga -->
+      <div class="upload-progress" *ngIf="isUploading">
+        <div class="progress-bar">
+          <div class="progress-fill" [style.width.%]="uploadProgress"></div>
+        </div>
+        <div class="progress-text">Subiendo... {{uploadProgress}}%</div>
+      </div>
+      
+      <button class="btn-secondary" [disabled]="isUploading" (click)="cerrarModalImagen()">Cancelar</button>
+      <button class="btn-primary" [disabled]="isUploading" (click)="guardarImagenes()">
+        @if (isUploading) {
+          <span>Subiendo...</span>
+        } @else {
+          <span>Agregar imagen</span>
+        }
+      </button>
+    </div>
+  </div>
 </div>

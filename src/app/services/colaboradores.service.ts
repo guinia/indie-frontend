@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Observable, catchError, throwError, of, tap } from 'rxjs';
+import { Observable, catchError, throwError, of, tap, forkJoin } from 'rxjs';
 import { Usuario } from '../core/models/usuario.model';
 
 @Injectable({ providedIn: 'root' })
@@ -71,5 +71,24 @@ export class ColaboradoresService {
         }
       })
     );
+  }
+  
+  /**
+   * Obtiene datos de varios usuarios por sus IDs
+   * @param userIds Lista de IDs de usuarios a buscar
+   * @returns Observable con array de usuarios en el mismo orden que los IDs
+   */
+  obtenerUsuariosPorIds(userIds: string[]): Observable<Usuario[]> {
+    console.log('Obteniendo múltiples usuarios por IDs:', userIds);
+    
+    if (!userIds || userIds.length === 0) {
+      return of([]);
+    }
+    
+    // Crear un observable por cada ID de usuario
+    const observables = userIds.map(userId => this.obtenerUsuarioPorId(userId));
+    
+    // Combinar todos los observables y emitir cuando todos completen
+    return forkJoin(observables);
   }
 }
