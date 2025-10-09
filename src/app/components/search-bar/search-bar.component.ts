@@ -2,7 +2,8 @@ import { Component, EventEmitter, Output, OnInit, OnDestroy } from '@angular/cor
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { SearchService, SearchSuggestion } from '../../services/search.service';
+import { SearchService } from '../../services/search.service';
+import { SearchSuggestion } from '../../core/models/busqueda.model';
 import { Subscription } from 'rxjs';
 
 @Component({
