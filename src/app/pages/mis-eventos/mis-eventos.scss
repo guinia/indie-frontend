@@ -107,6 +107,37 @@ $light-text: #ffffff;
     }
   }
   
+  .error-message {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem 0;
+    text-align: center;
+    
+    p {
+      color: #ff6b6b;
+      font-size: 1.1rem;
+      margin-bottom: 1.5rem;
+    }
+    
+    button {
+      padding: 0.75rem 1.5rem;
+      background-color: $purple-light;
+      color: $light-text;
+      border: none;
+      border-radius: 5px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: all 0.3s ease;
+      cursor: pointer;
+      
+      &:hover {
+        background-color: color.adjust($purple-light, $lightness: -10%);
+      }
+    }
+  }
+  
   .events-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
