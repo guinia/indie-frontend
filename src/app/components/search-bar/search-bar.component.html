@@ -1,7 +1,41 @@
-<input 
-      type="text"
-      [(ngModel)]="search"
-      (input)="searchChange.emit(search)"
-      placeholder="Buscar..."
-      class="search-input"
-    />
+<div class="search-container">
+  <input 
+        type="text"
+        [(ngModel)]="search"
+        (input)="onInputChange()"
+        (keydown)="onKeyDown($event)"
+        (blur)="onBlur()"
+        (focus)="onFocus()"
+        placeholder="Buscar usuarios..."
+        class="search-input"
+      />
+  
+  <!-- Dropdown de sugerencias -->
+  @if (showSuggestions && suggestions.length > 0) {
+    <div class="suggestions-dropdown">
+      @for (suggestion of suggestions; track suggestion.id) {
+        <div 
+          class="suggestion-item"
+          [class.suggestion-user]="suggestion.type === 'user'"
+          [class.suggestion-event]="suggestion.type === 'event'"
+          [class.suggestion-location]="suggestion.type === 'location'"
+          (click)="onSuggestionClick(suggestion)">
+          
+          <span class="suggestion-icon">
+            @if (suggestion.type === 'user') {
+              <i class="bi bi-person"></i>
+            }
+            @if (suggestion.type === 'event') {
+              <i class="bi bi-calendar-event"></i>
+            }
+            @if (suggestion.type === 'location') {
+              <i class="bi bi-geo-alt"></i>
+            }
+          </span>
+          
+          <span class="suggestion-text">{{ suggestion.text }}</span>
+        </div>
+      }
+    </div>
+  }
+</div>

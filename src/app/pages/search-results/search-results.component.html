@@ -1,0 +1,141 @@
+<div class="search-results-container">
+  <!-- Header de la página -->
+  <div class="search-header">
+    <button class="back-button" (click)="goBack()">
+      <i class="bi bi-arrow-left"></i>
+      Volver
+    </button>
+    
+    <div class="search-info">
+      <h1>Resultados de búsqueda</h1>
+      <p class="search-term">Resultados para: "<strong>{{ searchTerm }}</strong>"</p>
+    </div>
+  </div>
+
+  <!-- Nueva búsqueda -->
+  <div class="new-search-section">
+    <form (submit)="newSearch($event)" class="search-form">
+      <input 
+        type="text" 
+        [(ngModel)]="searchTerm" 
+        placeholder="Buscar usuarios, eventos, ubicaciones..."
+        class="search-input"
+        name="search">
+      <button type="submit" class="search-button">
+        <i class="bi bi-search"></i>
+      </button>
+    </form>
+  </div>
+
+  <!-- Loading state -->
+  @if (loading) {
+    <div class="loading-section">
+      <div class="spinner"></div>
+      <p>Buscando resultados...</p>
+    </div>
+  }
+
+  <!-- No results -->
+  @if (noResults && !loading) {
+    <div class="no-results">
+      <i class="bi bi-search"></i>
+      <h3>No se encontraron resultados</h3>
+      <p>No hay resultados que coincidan con "<strong>{{ searchTerm }}</strong>"</p>
+      <p>Intenta con otros términos de búsqueda.</p>
+    </div>
+  }
+
+  <!-- Results sections -->
+  @if (!loading && !noResults) {
+    <div class="results-sections">
+      
+      <!-- Usuarios -->
+      @if (userResults.length > 0) {
+        <section class="results-section">
+          <h2 class="section-title">
+            <i class="bi bi-people"></i>
+            Usuarios ({{ userResults.length }})
+          </h2>
+          <div class="results-grid">
+            @for (user of userResults; track user.id) {
+              <div 
+                class="result-card user-card"
+                (click)="onUserClick(user)">
+                <div class="card-icon">
+                  <i class="bi bi-person-circle"></i>
+                </div>
+                <div class="card-content">
+                  <h3 class="card-title">{{ user.text }}</h3>
+                  @if (user.realName) {
+                    <p class="card-subtitle">{{ user.realName }}</p>
+                  }
+                  <span class="card-type">Usuario</span>
+                </div>
+                <div class="card-action">
+                  <i class="bi bi-arrow-right"></i>
+                </div>
+              </div>
+            }
+          </div>
+        </section>
+      }
+
+      <!-- Eventos -->
+      @if (eventResults.length > 0) {
+        <section class="results-section">
+          <h2 class="section-title">
+            <i class="bi bi-calendar-event"></i>
+            Eventos ({{ eventResults.length }})
+          </h2>
+          <div class="results-grid">
+            @for (event of eventResults; track event.id) {
+              <div 
+                class="result-card event-card"
+                (click)="onEventClick(event)">
+                <div class="card-icon">
+                  <i class="bi bi-calendar-event"></i>
+                </div>
+                <div class="card-content">
+                  <h3 class="card-title">{{ event.text }}</h3>
+                  <span class="card-type">Evento</span>
+                </div>
+                <div class="card-action">
+                  <i class="bi bi-arrow-right"></i>
+                </div>
+              </div>
+            }
+          </div>
+        </section>
+      }
+
+      <!-- Ubicaciones -->
+      @if (locationResults.length > 0) {
+        <section class="results-section">
+          <h2 class="section-title">
+            <i class="bi bi-geo-alt"></i>
+            Ubicaciones ({{ locationResults.length }})
+          </h2>
+          <div class="results-grid">
+            @for (location of locationResults; track location.id) {
+              <div 
+                class="result-card location-card"
+                (click)="onLocationClick(location)">
+                <div class="card-icon">
+                  <i class="bi bi-geo-alt"></i>
+                </div>
+                <div class="card-content">
+                  <h3 class="card-title">{{ location.text }}</h3>
+                  <span class="card-type">Ubicación</span>
+                </div>
+                <div class="card-action">
+                  <i class="bi bi-arrow-right"></i>
+                </div>
+              </div>
+            }
+          </div>
+        </section>
+      }
+
+    </div>
+  }
+</div>

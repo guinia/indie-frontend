@@ -1,3 +1,5 @@
+import { TipoUsuario } from "./tipoUsuario.model";
+
 export interface SubTipoUsuario {
     id: string;
     createdAt?: string;
@@ -5,4 +7,5 @@ export interface SubTipoUsuario {
     deletedAt?: string | null;
     nombreSubTipoUsuario: string;
     nombreTipoUsuario: string;
+    tipoUsuario?: TipoUsuario;
 }

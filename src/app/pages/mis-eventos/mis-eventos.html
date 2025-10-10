@@ -13,22 +13,12 @@
     <button 
       [class.active]="activeFilter === 'creados'"
       (click)="applyFilter('creados')">
-      CREADOS
+      CREADOS POR MÍ
     </button>
     <button 
       [class.active]="activeFilter === 'borradores'"
       (click)="applyFilter('borradores')">
       BORRADORES
-    </button>
-    <button 
-      [class.active]="activeFilter === 'publicados'"
-      (click)="applyFilter('publicados')">
-      PUBLICADOS
-    </button>
-    <button 
-      [class.active]="activeFilter === 'finalizados'"
-      (click)="applyFilter('finalizados')">
-      FINALIZADOS
     </button>
   </div>
 
@@ -40,6 +30,11 @@
     <div class="loading-spinner">
       <div class="spinner"></div>
       <p>Cargando eventos...</p>
+    </div>
+  } @else if (error) {
+    <div class="error-message">
+      <p>{{ error }}</p>
+      <button class="btn" (click)="loadEvents()">Reintentar</button>
     </div>
   } @else {
     <div class="events-grid">
@@ -54,8 +49,10 @@
             [image]="event.image"
             [creator]="event.creator"
             [collaborator]="event.collaborator"
+            [collaborators]="event.collaborators"
             [interested]="event.interested"
-            [description]="event.description">
+            [description]="event.description"
+            [status]="event.status">
           </app-event-card>
         }
       } @else {

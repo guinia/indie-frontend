@@ -1,3 +1,24 @@
 <div class="calendar-container">
-  <full-calendar [options]="options"></full-calendar>
+  <!-- Loading state -->
+  @if (loading) {
+    <div class="calendar-loading">
+      <i class="bi bi-arrow-clockwise spin"></i>
+      Cargando calendario...
+    </div>
+  }
+  
+  <!-- Error state -->
+  @if (error && !loading) {
+    <div class="calendar-error">
+      <i class="bi bi-exclamation-triangle"></i>
+      {{ error }}
+    </div>
+  }
+  
+  <!-- Calendar content -->
+  @if (!loading && !error) {
+    <div>
+      <full-calendar [options]="options"></full-calendar>
+    </div>
+  }
 </div>

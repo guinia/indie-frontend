@@ -29,12 +29,22 @@ $light-text: #ffffff;
 
 .event-card {
   width: 100%;
+  height: 450px; // Set fixed height for consistency
   background: color.adjust($dark-background, $lightness: 5%);
   border-radius: 10px;
   overflow: hidden;
   box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
   position: relative;
   transform: translateZ(0); // Force hardware acceleration
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  
+  &:hover {
+    transform: translateY(-5px) translateZ(0);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+  }
   
   .event-date-badge {
     position: absolute;
@@ -68,6 +78,7 @@ $light-text: #ffffff;
     height: 200px;
     position: relative;
     overflow: hidden;
+    background-color: #0e0517;
     
     img {
       width: 100%;
@@ -123,13 +134,10 @@ $light-text: #ffffff;
       color: #c0b8cc;
       margin-bottom: 1.5rem;
       line-height: 1.5;
-      max-height: 4.5rem;
+      max-height: 1.5rem;
       overflow: hidden;
       text-overflow: ellipsis;
-      display: -webkit-box;
-      -webkit-line-clamp: 3;
-      line-clamp: 3;
-      -webkit-box-orient: vertical;
+      white-space: nowrap;
     }
     
     .interest-btn {
@@ -185,6 +193,13 @@ $light-text: #ffffff;
       }
     }
   }
+}
+
+// Estilo para el indicador de "más colaboradores"
+.more-collab {
+  font-style: italic;
+  color: #aaa;
+  font-size: 0.85em;
 }
 
 
