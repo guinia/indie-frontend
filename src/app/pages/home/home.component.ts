@@ -2,6 +2,7 @@ import { Component, OnInit, AfterViewInit } from '@angular/core';
 
 import { RouterModule } from '@angular/router';
 import { EventCard } from '../../components/event-card/event-card';
+import { AuthService } from '../../core/services/auth.service';
 
 interface Artist {
   id: number;
@@ -36,7 +37,7 @@ export class HomeComponent implements OnInit, AfterViewInit {
   imagesLoaded: boolean = false;
   contentReady: boolean = false;
 
-  constructor() {}
+  constructor(private auth: AuthService) {}
 
   // TrackBy function for better rendering performance
   trackByArtistId(index: number, artist: Artist): number {
@@ -48,6 +49,9 @@ export class HomeComponent implements OnInit, AfterViewInit {
   }
 
   ngOnInit(): void {
+    if (this.auth.isAuthenticated()) {
+      this.auth.loadUserRole().subscribe();
+    }
     // Pre-load images to prevent glitches
     this.preloadImages();
     
