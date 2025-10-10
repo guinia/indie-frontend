@@ -1,4 +1,4 @@
-  <div class="search-results-container">
+<div class="search-results-container">
   <!-- Header de la página -->
   <div class="search-header">
     <button class="back-button" (click)="goBack()">
@@ -12,6 +12,20 @@
     </div>
   </div>
 
+  <!-- Nueva búsqueda -->
+  <div class="new-search-section">
+    <form (submit)="newSearch($event)" class="search-form">
+      <input 
+        type="text" 
+        [(ngModel)]="searchTerm" 
+        placeholder="Buscar usuarios, eventos, ubicaciones..."
+        class="search-input"
+        name="search">
+      <button type="submit" class="search-button">
+        <i class="bi bi-search"></i>
+      </button>
+    </form>
+  </div>
 
   <!-- Loading state -->
   @if (loading) {

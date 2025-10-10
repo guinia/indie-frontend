@@ -2,12 +2,13 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, BehaviorSubject } from 'rxjs';
+import { environment } from '../../environments/environment';
 import { Usuario } from '../core/models/usuario.model';
 
 
 @Injectable({ providedIn: 'root' })
 export class UserService {
-  private apiUrl = 'http://localhost:8080/api/usuario';
+  private apiUrl = `${environment.apiUrl}/api/usuario`;
   private usuarioActualSubject = new BehaviorSubject<Usuario | null>(null);
   public usuarioActual$ = this.usuarioActualSubject.asObservable();
 
@@ -93,6 +94,38 @@ export class UserService {
 
   changePassword(email: string, passwordData: { currentPassword: string; newPassword: string }): Observable<string> {
     return this.http.post(`${this.apiUrl}/change-password`, { email, ...passwordData }, { responseType: 'text' as const });
+  }
+
+  // ============= Foto de perfil =============
+  uploadFotoPerfil(file: File): Observable<any> {
+    const form = new FormData();
+    form.append('file', file);
+    return this.http.post(`${this.apiUrl}/foto-perfil`, form);
+  }
+
+  deleteFotoPerfil(): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/foto-perfil`);
+  }
+
+  tieneFotoPerfil(): Observable<boolean> {
+    return this.http.get<boolean>(`${this.apiUrl}/me/tiene-foto`);
+  }
+
+  getFotoPerfilUrlById(id: string): string {
+    return `${this.apiUrl}/${id}/foto-perfil`;
+  }
+
+  getMiFotoPerfilUrl(): string {
+    return `${this.apiUrl}/me/foto-perfil`;
+  }
+
+  // Descargar foto de perfil como Blob (con Authorization del interceptor)
+  getFotoPerfilBlobById(id: string) {
+    return this.http.get(this.getFotoPerfilUrlById(id), { responseType: 'blob' });
+  }
+
+  getMiFotoPerfilBlob() {
+    return this.http.get(this.getMiFotoPerfilUrl(), { responseType: 'blob' });
   }
 
 }

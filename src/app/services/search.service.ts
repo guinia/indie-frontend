@@ -9,6 +9,15 @@ import {
   EventoBusquedaDTO 
 } from '../core/models/busqueda.model';
 
+
+export interface SearchSuggestion {
+  id: string;
+  text: string;
+  type: 'user' | 'event' | 'location';
+  username?: string; // Para usuarios
+  realName?: string; // Nombre real del usuario
+}
+
 @Injectable({
   providedIn: 'root'
 })

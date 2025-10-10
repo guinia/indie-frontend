@@ -1,0 +1,187 @@
+.imagen-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.7);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.imagen-modal-content {
+  background: linear-gradient(135deg, #1a0f2e, #2a1446);
+  border-radius: 20px;
+  padding: 20px;
+  width: 80%;
+  max-width: 800px;
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.imagen-modal-header {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 10px;
+}
+
+.cerrar-modal {
+  background: none;
+  border: none;
+  color: white;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.imagen-modal-body {
+  flex: 1;
+  overflow-y: auto;
+  margin-bottom: 20px;
+}
+
+.imagen-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)); /* 3 columnas con ancho mínimo 0 para evitar overflow */
+  gap: 20px; /* Aumentamos el espacio entre las imágenes */
+}
+
+.imagen-container {
+  position: relative;
+  height: 200px; /* Ajustamos un poco la altura para mejor fit */
+  border-radius: 8px;
+  overflow: hidden;
+  aspect-ratio: 1 / 1; /* Aseguramos que sea un cuadrado perfecto */
+  margin: 0; /* Eliminar cualquier margen */
+}
+
+.imagen-preview {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  display: flex; /* Añadimos display flex para que los componentes hijos ocupen todo el espacio */
+  justify-content: center; /* Centrar horizontalmente */
+  align-items: center; /* Centrar verticalmente */
+  overflow: hidden; /* Para asegurar que nada se salga del contenedor */
+}
+
+.imagen-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover; /* This ensures the image covers the area without distortion */
+  object-position: center;
+  display: block;
+  border-radius: 8px;
+}
+
+.imagen-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.3);
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.imagen-container:hover .imagen-overlay {
+  opacity: 1;
+}
+
+.debug-url-overlay {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background-color: rgba(0, 0, 0, 0.7);
+  color: white;
+  font-size: 8px;
+  padding: 2px;
+  word-break: break-all;
+  max-height: 40px;
+  overflow: hidden;
+}
+
+.eliminar-imagen {
+  background-color: rgba(255, 0, 0, 0.7);
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  margin: 8px;
+}
+
+.imagen-upload-container {
+  border: 2px dashed #6c5ce7;
+  border-radius: 8px;
+  padding: 20px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 200px; /* Hacemos que tenga la misma altura que los contenedores de imagen */
+  aspect-ratio: 1 / 1; /* Mantenemos el aspecto cuadrado */
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.imagen-upload-container.drag-over {
+  border-color: #a29bfe;
+  background-color: rgba(108, 92, 231, 0.1);
+}
+
+.upload-placeholder {
+  text-align: center;
+}
+
+.upload-icon {
+  display: block;
+  font-size: 32px;
+  margin-bottom: 8px;
+}
+
+.imagen-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.upload-progress {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin-right: 20px;
+}
+
+.progress-bar {
+  width: 100%;
+  height: 10px;
+  background-color: #4b3a85;
+  border-radius: 5px;
+  overflow: hidden;
+  margin-bottom: 5px;
+}
+
+.progress-fill {
+  height: 100%;
+  background-color: #a29bfe;
+  border-radius: 5px;
+  transition: width 0.3s;
+}
+
+.progress-text {
+  font-size: 12px;
+  color: #a29bfe;
+  text-align: right;
+}

@@ -1,3 +1,6 @@
+import { SubTipoUsuario } from "./subTipoUsuario.model";
+import { TipoUsuario } from "./tipoUsuario.model";
+
 export interface Usuario {
   id: string;
   emailUsuario: string;
@@ -5,8 +8,8 @@ export interface Usuario {
   newPassword?: string;
   confirmPassword?: string;
   nombreUsuario?: string;
-  tipoUsuario?: string;
-  subtipoUsuario?: string;
+  tipoUsuario?: TipoUsuario;
+  subTipoUsuario?: SubTipoUsuario;
   descripcionUsuario?: string;
   apellidoUsuario?: string;
   username?: string;

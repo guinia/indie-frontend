@@ -39,7 +39,11 @@
         <div class="follower-card">
           <div class="follower-info">
             <div class="avatar">
-              {{ (seguidor.nombreUsuario?.[0] || seguidor.username?.[0] || 'U') }}
+              @if (avatarMap[seguidor.id]) {
+                <img [src]="avatarMap[seguidor.id]" alt="avatar" />
+              } @else {
+                {{ (seguidor.nombreUsuario?.[0] || seguidor.username?.[0] || 'U') }}
+              }
             </div>
             <div class="info">
               <div class="name">{{ seguidor.nombreUsuario }} {{ seguidor.apellidoUsuario }}</div>

@@ -5,19 +5,21 @@ import { EventCard } from '../../components/event-card/event-card';
 import { MisEventosService, Evento } from '../../services/mis-eventos.service';
 import { Dialog } from '@angular/cdk/dialog';
 import { PublicarEvento } from '../../components/publicar-evento/publicar-evento';
+import { CommonModule } from '@angular/common';
 
 @Component({
   selector: 'app-mis-eventos',
   standalone: true,
-  imports: [RouterModule, EventCard],
+  imports: [RouterModule, EventCard, CommonModule],
   templateUrl: './mis-eventos.html',
   styleUrl: './mis-eventos.scss'
 })
 export class MisEventosComponent implements OnInit {
   events: Evento[] = [];
   filteredEvents: Evento[] = [];
-  activeFilter: 'todos' | 'creados' | 'borradores' | 'publicados' | 'finalizados' = 'todos';
+  activeFilter: 'todos' | 'creados' | 'borradores' = 'todos';
   loading = true;
+  error: string | null = null;
 
   constructor(
     private misEventosService: MisEventosService,
@@ -30,6 +32,8 @@ export class MisEventosComponent implements OnInit {
   
   loadEvents(): void {
     this.loading = true;
+    this.error = null;
+    
     this.misEventosService.getEventosPorUsuario().subscribe({
       next: (eventos) => {
         this.events = eventos;
@@ -38,25 +42,40 @@ export class MisEventosComponent implements OnInit {
       },
       error: (error) => {
         console.error('Error al cargar eventos:', error);
+        this.error = 'Error al cargar eventos. Por favor, inténtalo de nuevo más tarde.';
         this.loading = false;
       }
     });
   }
 
-  applyFilter(filter: 'todos' | 'creados' | 'borradores' | 'publicados' | 'finalizados'): void {
+  applyFilter(filter: 'todos' | 'creados' | 'borradores'): void {
     this.activeFilter = filter;
     
+    console.log('Aplicando filtro:', filter);
+    console.log('Total de eventos:', this.events.length);
+    console.log('Eventos por estado:', {
+      publicado: this.events.filter(e => e.status === 'publicado').length,
+      creado: this.events.filter(e => e.status === 'creado').length,
+      borrador: this.events.filter(e => e.status === 'borrador').length
+    });
+    
     if (filter === 'todos') {
-      this.filteredEvents = [...this.events];
+      // Mostrar todos los eventos relacionados con el usuario que NO son borradores
+      this.filteredEvents = this.events.filter(event => event.status !== 'borrador');
+      console.log('Eventos filtrados (todos):', this.filteredEvents.length);
     } else if (filter === 'creados') {
-      this.filteredEvents = this.events.filter(event => event.status === 'creado');
+      // Mostrar solo los eventos publicados o creados de los que el usuario es creador
+      this.filteredEvents = this.events.filter(event => 
+        (event.status === 'publicado' || event.status === 'creado')
+      );
+      console.log('Eventos filtrados (creados por mí):', this.filteredEvents.length);
     } else if (filter === 'borradores') {
+      // Mostrar solo los borradores
       this.filteredEvents = this.events.filter(event => event.status === 'borrador');
-    } else if (filter === 'publicados') {
-      this.filteredEvents = this.events.filter(event => event.status === 'publicado');
-    } else if (filter === 'finalizados') {
-      this.filteredEvents = this.events.filter(event => event.status === 'finalizado');
+      console.log('Eventos filtrados (borradores):', this.filteredEvents.length);
     }
+    
+    console.log(`Filtro: ${filter} - Eventos filtrados: ${this.filteredEvents.length}`, this.filteredEvents);
   }
 
   // TrackBy function for better rendering performance

@@ -1,31 +1,74 @@
-<div class="event-card">
+<div class="event-card" (click)="openEventModal()">
   <div class="event-date-badge">
     <span class="date">{{date}}</span>
     <span class="time">{{time}}</span>
     <span class="location">{{location}}</span>
   </div>
   <div class="event-img">
-    <img [src]="image" [alt]="title" loading="lazy" class="fade-in">
-    @if (!imageLoaded) {
-      <div class="loading-placeholder" aria-hidden="true"></div>
-    }
+    <app-image-display [src]="image" [altText]="title"></app-image-display>
   </div>
   <div class="event-details">
-    <h3>{{title}}</h3>
+    <h3>{{title}} @if (status !== 'creado') {<span class="event-status">[{{status | uppercase}}]</span>}</h3>
     <div class="organizers">
       <div>
         <h4>Creador</h4>
         <p><i class="bi bi-person"></i> {{creator}}</p>
       </div>
+      
+      <!-- Mostrar colaboradores -->
+      @if (collaborators && collaborators.length > 0) {
       <div>
-        <h4>En colaboración con:</h4>
+        <h4>En colaboración con</h4>
+        @if (collaborators.length === 1) {
+          <p><i class="bi bi-person"></i> {{collaborators[0].username}}</p>
+        } @else if (collaborators.length === 2) {
+          <p><i class="bi bi-person"></i> {{collaborators[0].username}}</p>
+          <p><i class="bi bi-person"></i> {{collaborators[1].username}}</p>
+        } @else {
+          <p><i class="bi bi-person"></i> {{collaborators[0].username}} <span class="more-collab">y {{collaborators.length - 1}} más</span></p>
+        }
+      </div>
+      } @else if (collaborator && collaborator.trim() !== '') {
+      <div>
+        <h4>En colaboración con</h4>
         <p><i class="bi bi-person"></i> {{collaborator}}</p>
       </div>
+      }
     </div>
     <div class="interest">
       <p>Interesados - {{interested}}</p>
     </div>
     <p class="event-description">{{description}}</p>
-    <button class="btn interest-btn">ME INTERESA</button>
+    @if (status === 'publicado') {
+    <button 
+      class="btn interest-btn"
+      [class.interested]="isInterested"
+      (click)="toggleInterest($event)"
+    >
+      <i class="bi" [class.bi-heart-fill]="isInterested" [class.bi-heart]="!isInterested"></i>
+      {{isInterested ? 'INTERESADO' : 'ME INTERESA'}}
+    </button>
+    }
   </div>
 </div>
+
+<!-- Event Detail Modal -->
+<app-event-detail-modal
+  [isOpen]="showModal"
+  [id]="id"
+  [title]="title"
+  [date]="date"
+  [time]="time"
+  [location]="location"
+  [image]="image"
+  [creator]="creator"
+  [collaborator]="collaborator"
+  [collaborators]="collaborators"
+  [interested]="interested"
+  [description]="description"
+  [status]="status"
+  [fechaHoraEvento]="fechaHoraEvento"
+  (closed)="closeEventModal()"
+  (interestChanged)="onInterestChanged($event)"
+  (edited)="onDraftEdited($event)"
+></app-event-detail-modal>

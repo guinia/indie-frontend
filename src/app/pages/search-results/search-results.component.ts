@@ -2,8 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { SearchService } from '../../services/search.service';
-import { SearchSuggestion } from '../../core/models/busqueda.model';
+import { SearchService, SearchSuggestion } from '../../services/search.service';
 
 @Component({
   selector: 'app-search-results',

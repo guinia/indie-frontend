@@ -1,0 +1,211 @@
+﻿<div class="config-page">
+  <section class="config-section" [class.open]="isSectionOpen('permissions')">
+    <button
+      type="button"
+      class="section-toggle"
+      (click)="toggleSection('permissions')"
+      [attr.aria-expanded]="isSectionOpen('permissions')">
+      <h2 class="section-title">{{ sectionTitles.permissions }}</h2>
+      <span class="toggle-icon" [class.open]="isSectionOpen('permissions')" aria-hidden="true"></span>
+    </button>
+    @if (isSectionOpen('permissions')) {
+      <div class="section-content">
+        <div class="permissions-layout panel-surface">
+          <div class="user-types-column">
+            <h3 class="subsection-title">Tipos de usuario</h3>
+            @if (loadingUserTypes) {
+              <p class="placeholder-text">Cargando tipos de usuario...</p>
+            } @else {
+              @if (userTypesError) {
+                <p class="placeholder-text">{{ userTypesError }}</p>
+              } @else {
+                @if (!userTypes.length) {
+                  <p class="placeholder-text">No hay tipos de usuario disponibles.</p>
+                } @else {
+                  <div class="user-types-list">
+                    @for (userType of userTypes; track userType) {
+                      <button
+                        type="button"
+                        class="user-type-item"
+                        [class.active]="userType === selectedUserType"
+                        (click)="selectUserType(userType)">
+                        {{ userType }}
+                      </button>
+                    }
+                  </div>
+                }
+              }
+            }
+          </div>
+          <div class="permission-details-column">
+            <h3 class="subsection-title">
+              @if (selectedUserType) {
+                Permisos asignados a {{ selectedUserType }}
+              } @else {
+                Permisos asignados
+              }
+            </h3>
+            @if (selectedUserType) {
+              <div class="permission-list">
+                @for (permission of selectedPermissions; track permission.id) {
+                  <div class="permission-row">
+                    <span class="permission-label">{{ permission.name }}</span>
+                    <app-form-checkbox
+                      label=""
+                      [checked]="permission.enabled"
+                      (checkedChange)="onPermissionToggle(permission.id, $event)">
+                    </app-form-checkbox>
+                  </div>
+                }
+              </div>
+            } @else {
+              @if (userTypesError) {
+                <p class="placeholder-text">{{ userTypesError }}</p>
+              } @else {
+                <p class="placeholder-text">Selecciona un tipo de usuario para ver sus permisos.</p>
+              }
+            }
+          </div>
+        </div>
+      </div>
+    }
+  </section>
+
+  <section class="config-section" [class.open]="isSectionOpen('events')">
+    <button
+      type="button"
+      class="section-toggle"
+      (click)="toggleSection('events')"
+      [attr.aria-expanded]="isSectionOpen('events')">
+      <h2 class="section-title">{{ sectionTitles.events }}</h2>
+      <span class="toggle-icon" [class.open]="isSectionOpen('events')" aria-hidden="true"></span>
+    </button>
+    @if (isSectionOpen('events')) {
+      <div class="section-content">
+        <div class="events-layout">
+          <div class="event-block panel-surface">
+            <h3 class="subsection-title">Nivel tarjeta</h3>
+            <div class="config-item">
+              <span>Descripcion</span>
+              <app-form-checkbox label="" [(checked)]="eventConfig.descripcion"></app-form-checkbox>
+            </div>
+            <div class="config-item">
+              <span>Direccion evento</span>
+              <app-form-checkbox label="" [(checked)]="eventConfig.direccion"></app-form-checkbox>
+            </div>
+          </div>
+          <div class="event-block panel-surface">
+            <h3 class="subsection-title">Nivel detalle</h3>
+            <div class="config-item">
+              <span>Imagenes</span>
+              <input type="number" [(ngModel)]="eventConfig.imagenes" class="number-input">
+            </div>
+            <div class="config-item">
+              <span>Mapa</span>
+              <app-form-checkbox label="" [(checked)]="eventConfig.mapa"></app-form-checkbox>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+  </section>
+
+  <section class="config-section" [class.open]="isSectionOpen('notifications')">
+    <button
+      type="button"
+      class="section-toggle"
+      (click)="toggleSection('notifications')"
+      [attr.aria-expanded]="isSectionOpen('notifications')">
+      <h2 class="section-title">{{ sectionTitles.notifications }}</h2>
+      <span class="toggle-icon" [class.open]="isSectionOpen('notifications')" aria-hidden="true"></span>
+    </button>
+    @if (isSectionOpen('notifications')) {
+      <div class="section-content">
+        <div class="notifications-table-panel panel-surface">
+          <app-data-table
+            [data]="notifications"
+            [columns]="notificationColumns"
+            (checkboxChange)="onNotificationCheckboxChange($event)">
+          </app-data-table>
+        </div>
+      </div>
+    }
+  </section>
+
+  <section class="config-section" [class.open]="isSectionOpen('recommendations')">
+    <button
+      type="button"
+      class="section-toggle"
+      (click)="toggleSection('recommendations')"
+      [attr.aria-expanded]="isSectionOpen('recommendations')">
+      <h2 class="section-title">{{ sectionTitles.recommendations }}</h2>
+      <span class="toggle-icon" [class.open]="isSectionOpen('recommendations')" aria-hidden="true"></span>
+    </button>
+    @if (isSectionOpen('recommendations')) {
+      <div class="section-content">
+        <div class="recommendations-layout">
+          <div class="recommendation-group panel-surface">
+            <h3 class="subsection-title">Filtro</h3>
+            @for (item of recommendations; track item) {
+              @if (item.group === 'filter') {
+                <div class="config-item">
+                  <span>{{ item.name }}</span>
+                  <app-form-checkbox label="" [(checked)]="item.enabled"></app-form-checkbox>
+                </div>
+              }
+            }
+          </div>
+          <div class="recommendation-group panel-surface">
+            <h3 class="subsection-title">Orden</h3>
+            @for (item of recommendations; track item) {
+              @if (item.group === 'order') {
+                <div class="config-item">
+                  <span>{{ item.name }}</span>
+                  <app-form-checkbox label="" [(checked)]="item.enabled"></app-form-checkbox>
+                </div>
+              }
+            }
+          </div>
+        </div>
+      </div>
+    }
+  </section>
+
+  <section class="config-section" [class.open]="isSectionOpen('reports')">
+    <button
+      type="button"
+      class="section-toggle"
+      (click)="toggleSection('reports')"
+      [attr.aria-expanded]="isSectionOpen('reports')">
+      <h2 class="section-title">{{ sectionTitles.reports }}</h2>
+      <span class="toggle-icon" [class.open]="isSectionOpen('reports')" aria-hidden="true"></span>
+    </button>
+    @if (isSectionOpen('reports')) {
+      <div class="section-content">
+        <div class="reports-layout">
+          @for (reportGroup of reportGroups; track reportGroup) {
+            <div class="report-group panel-surface">
+              <h3 class="subsection-title">{{ reportGroup.category }}</h3>
+              @for (item of reportGroup.items; track item) {
+                <div class="config-item">
+                  <span>{{ item.name }}</span>
+                  <app-form-checkbox label="" [(checked)]="item.enabled"></app-form-checkbox>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </section>
+
+  <div class="save-section">
+    <app-form-button
+      label="Guardar cambios"
+      variant="primary"
+      size="large"
+      (clicked)="saveChanges()">
+    </app-form-button>
+  </div>
+</div>
+

@@ -1,21 +1,33 @@
-import { Component, OnInit } from '@angular/core';
 
+import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { AdminLayoutComponent } from '../../../layout/admin-layout/admin-layout.component';
-import { FormCheckboxComponent, FormButtonComponent } from '../../../components/form/form-components.component';
+import { firstValueFrom } from 'rxjs';
+import { take } from 'rxjs/operators';
+import Swal from 'sweetalert2';
+import {
+  ConfiguracionSistemaService,
+  ConfiguracionSistemaPayload,
+  ConfiguracionesDTO,
+  ConfiguracionItemDTO,
+  PermisosDTO,
+  PermisoAsignacionDTO
+} from '../../../services/panel-admin/configuracion-sistema.service';
 
-interface PermissionConfig {
+import { FormCheckboxComponent, FormButtonComponent } from '../../../components/form/form-components.component';
+import { DataTableComponent, TableColumn } from '../../../components/data-table/data-table.component';
+
+type SectionKey = 'permissions' | 'events' | 'notifications' | 'recommendations' | 'reports';
+
+interface PermissionDefinition {
+  id: string;
   name: string;
-  administrador: boolean;
-  fan: boolean;
-  establecimiento: boolean;
-  artista: boolean;
 }
 
 interface EventConfig {
-  name: string;
-  nivel: string;
-  value: boolean | number;
+  descripcion: boolean;
+  direccion: boolean;
+  imagenes: number;
+  mapa: boolean;
 }
 
 interface NotificationConfig {
@@ -27,6 +39,8 @@ interface NotificationConfig {
 interface RecommendationConfig {
   name: string;
   enabled: boolean;
+  group: 'filter' | 'order';
+  sourcePrefix?: string;
 }
 
 interface ReportConfig {
@@ -40,229 +54,505 @@ interface ReportConfig {
 @Component({
   selector: 'config-parametros-page',
   standalone: true,
-  imports: [FormsModule, AdminLayoutComponent, FormCheckboxComponent, FormButtonComponent],
-  template: `
-    <admin-layout>
-      <div class="config-container">
-        <!-- Configurar permisos -->
-        <section class="config-section">
-          <h2 class="section-title">Configurar permisos</h2>
-          <div class="permissions-table">
-            <div class="table-header">
-              <div class="permission-name">Permiso/Funcionalidad</div>
-              <div class="role-column">Administrador</div>
-              <div class="role-column">Fan</div>
-              <div class="role-column">Establecimiento</div>
-              <div class="role-column">Artista</div>
-            </div>
-            @for (permission of permissions; track permission) {
-              <div class="table-row">
-                <div class="permission-name">{{permission.name}}</div>
-                <div class="role-column">
-                  <app-form-checkbox
-                    [(checked)]="permission.administrador"
-                    [disabled]="permission.name === 'Panel de administrador'">
-                  </app-form-checkbox>
-                </div>
-                <div class="role-column">
-                  <app-form-checkbox [(checked)]="permission.fan"></app-form-checkbox>
-                </div>
-                <div class="role-column">
-                  <app-form-checkbox [(checked)]="permission.establecimiento"></app-form-checkbox>
-                </div>
-                <div class="role-column">
-                  <app-form-checkbox [(checked)]="permission.artista"></app-form-checkbox>
-                </div>
-              </div>
-            }
-          </div>
-        </section>
-    
-        <!-- Configurar eventos -->
-        <section class="config-section">
-          <h2 class="section-title">Configurar eventos</h2>
-          <div class="events-grid">
-            <div class="event-config">
-              <h3 class="subsection-title">Nivel Tarjeta</h3>
-              <div class="config-item">
-                <label>Descripción</label>
-                <app-form-checkbox [(checked)]="eventConfig.descripcion"></app-form-checkbox>
-              </div>
-              <div class="config-item">
-                <label>Dirección evento</label>
-                <app-form-checkbox [(checked)]="eventConfig.direccion"></app-form-checkbox>
-              </div>
-            </div>
-            <div class="event-config">
-              <h3 class="subsection-title">Nivel Detalle</h3>
-              <div class="config-item">
-                <label>Imágenes</label>
-                <input type="number" [(ngModel)]="eventConfig.imagenes" class="number-input">
-              </div>
-              <div class="config-item">
-                <label>Mapa</label>
-                <app-form-checkbox [(checked)]="eventConfig.mapa"></app-form-checkbox>
-              </div>
-            </div>
-          </div>
-        </section>
-    
-        <!-- Configurar notificaciones -->
-        <section class="config-section">
-          <h2 class="section-title">Configurar notificaciones</h2>
-          <div class="notifications-table">
-            <div class="table-header">
-              <div class="notification-name">Actividad del sistema</div>
-              <div class="notification-column">Genera notificación</div>
-              <div class="notification-column">Notificar por mail</div>
-            </div>
-            @for (notification of notifications; track notification) {
-              <div class="table-row">
-                <div class="notification-name">{{notification.name}}</div>
-                <div class="notification-column">
-                  <app-form-checkbox [(checked)]="notification.generaNotificacion"></app-form-checkbox>
-                </div>
-                <div class="notification-column">
-                  <app-form-checkbox [(checked)]="notification.notificarPorMail"></app-form-checkbox>
-                </div>
-              </div>
-            }
-          </div>
-        </section>
-    
-        <!-- Configurar recomendaciones -->
-        <section class="config-section">
-          <h2 class="section-title">Configurar recomendaciones</h2>
-          <div class="recommendations-grid">
-            <div class="recommendation-group">
-              <h3 class="subsection-title">Filtro</h3>
-              <div class="config-item">
-                <label>Subtipo de usuario</label>
-                <app-form-checkbox [(checked)]="recommendations.subtipoUsuario"></app-form-checkbox>
-              </div>
-            </div>
-            <div class="recommendation-group">
-              <h3 class="subsection-title">Orden</h3>
-              <div class="config-item">
-                <label>Eventos Cercanos</label>
-                <app-form-checkbox [(checked)]="recommendations.eventosCercanos"></app-form-checkbox>
-              </div>
-              <div class="config-item">
-                <label>Seguidores/Interesados</label>
-                <app-form-checkbox [(checked)]="recommendations.seguidoresInteresados"></app-form-checkbox>
-              </div>
-            </div>
-          </div>
-        </section>
-    
-        <!-- Configurar reportes y estadísticas -->
-        <section class="config-section">
-          <h2 class="section-title">Configurar reportes y estadísticas</h2>
-          <div class="reports-grid">
-            @for (reportGroup of reportGroups; track reportGroup) {
-              <div class="report-group">
-                <h3 class="subsection-title">{{reportGroup.category}}</h3>
-                @for (item of reportGroup.items; track item) {
-                  <div class="config-item">
-                    <label>{{item.name}}</label>
-                    <app-form-checkbox [(checked)]="item.enabled"></app-form-checkbox>
-                  </div>
-                }
-              </div>
-            }
-          </div>
-        </section>
-    
-        <!-- Botón guardar -->
-        <div class="save-section">
-          <app-form-button
-            label="Guardar Cambios"
-            variant="primary"
-            size="large"
-            (clicked)="saveChanges()">
-          </app-form-button>
-        </div>
-      </div>
-      <admin-layout>
-    `,
+  imports: [FormsModule, FormCheckboxComponent, FormButtonComponent, DataTableComponent],
+  templateUrl: './config-parametros.component.html',
   styleUrls: ['./config-parametros.component.css']
 })
 export class ConfigParametrosPage implements OnInit {
-  permissions: PermissionConfig[] = [
-    { name: 'Panel de administrador', administrador: true, fan: false, establecimiento: false, artista: false },
-    { name: 'Visualizar reportes y estadísticas', administrador: true, fan: true, establecimiento: true, artista: true },
-    { name: 'Gestionar eventos', administrador: false, fan: true, establecimiento: true, artista: false },
-    { name: 'Recibir colaboraciones', administrador: true, fan: true, establecimiento: false, artista: true },
-    { name: 'Mensajería', administrador: true, fan: true, establecimiento: true, artista: true },
-    { name: 'Perfil público', administrador: true, fan: false, establecimiento: true, artista: true },
-    { name: '• Geolocalización', administrador: true, fan: false, establecimiento: true, artista: false },
-    { name: '• Calendario', administrador: true, fan: false, establecimiento: true, artista: true },
-    { name: '• Contenido digital', administrador: true, fan: false, establecimiento: true, artista: true },
-    { name: '• Sección de comentarios', administrador: true, fan: false, establecimiento: true, artista: true }
-  ];
+  private readonly configuracionSistemaService = inject(ConfiguracionSistemaService);
 
-  eventConfig = {
-    descripcion: true,
-    direccion: true,
-    imagenes: 5,
-    mapa: true
+  sectionState: Record<SectionKey, boolean> = {
+    permissions: true,
+    events: false,
+    notifications: false,
+    recommendations: false,
+    reports: false
   };
 
-  notifications: NotificationConfig[] = [
-    { name: 'Actividad del sistema', generaNotificacion: true, notificarPorMail: false },
-    { name: 'Proximidad de eventos', generaNotificacion: false, notificarPorMail: false },
-    { name: 'Invitación a colaborar', generaNotificacion: false, notificarPorMail: false },
-    { name: 'Colaboración aceptada', generaNotificacion: true, notificarPorMail: false },
-    { name: 'Colaboración rechazada', generaNotificacion: true, notificarPorMail: true },
-    { name: 'Comentarios', generaNotificacion: true, notificarPorMail: false },
-    { name: 'Seguimiento', generaNotificacion: false, notificarPorMail: false },
-    { name: 'Interés en evento propio', generaNotificacion: true, notificarPorMail: false },
-    { name: 'Comentario denunciado eliminado', generaNotificacion: true, notificarPorMail: true },
-    { name: 'Denuncia rechazada', generaNotificacion: true, notificarPorMail: true },
-    { name: 'Mensaje nuevo', generaNotificacion: false, notificarPorMail: false }
-  ];
-
-  recommendations = {
-    subtipoUsuario: true,
-    eventosCercanos: false,
-    seguidoresInteresados: true
+  readonly sectionTitles: Record<SectionKey, string> = {
+    permissions: 'Configurar permisos',
+    events: 'Configurar eventos',
+    notifications: 'Configurar notificaciones',
+    recommendations: 'Configurar recomendaciones',
+    reports: 'Configurar reportes y estadisticas'
   };
 
-  reportGroups: ReportConfig[] = [
-    {
-      category: 'Reportes de Usuario',
-      items: [
-        { name: 'Visualizaciones del perfil', enabled: true },
-        { name: 'Usuarios interesados', enabled: true },
-        { name: 'Eventos más populares', enabled: true },
-        { name: 'Cantidad de seguidores', enabled: true }
-      ]
-    },
-    {
-      category: 'Reportes de administrador',
-      items: [
-        { name: 'Nuevos usuarios en el sistema', enabled: true },
-        { name: 'Comentarios realizados en el sistema', enabled: true },
-        { name: 'Eventos publicados en el sistema', enabled: false },
-        { name: 'Inicios de sesión únicos en el sistema', enabled: true },
-        { name: 'Usuarios populares', enabled: true },
-        { name: 'Eventos populares', enabled: true }
-      ]
-    }
+  permissionDefinitions: PermissionDefinition[] = [];
+
+  userTypes: string[] = [];
+  selectedUserType: string | null = null;
+  permissionAssignments: Record<string, Record<string, boolean>> = {};
+  loadingUserTypes = false;
+  userTypesError: string | null = null;
+
+  eventConfig: EventConfig = {
+    descripcion: false,
+    direccion: false,
+    imagenes: 0,
+    mapa: false
+  };
+
+  notifications: NotificationConfig[] = [];
+
+  notificationColumns: TableColumn[] = [
+    { key: 'name', label: 'Actividad' },
+    { key: 'generaNotificacion', label: 'Genera notificacion', type: 'checkbox' },
+    { key: 'notificarPorMail', label: 'Notificar por mail', type: 'checkbox' }
   ];
 
-  ngOnInit() {
-    // Inicialización del componente
+  recommendations: RecommendationConfig[] = [];
+  reportGroups: ReportConfig[] = [];
+
+  ngOnInit(): void {
+    this.loadInitialData();
   }
 
-  saveChanges() {
-    console.log('Guardando cambios de configuración...');
-    console.log('Permisos:', this.permissions);
-    console.log('Eventos:', this.eventConfig);
-    console.log('Notificaciones:', this.notifications);
-    console.log('Recomendaciones:', this.recommendations);
-    console.log('Reportes:', this.reportGroups);
-    // Implementar lógica para guardar cambios
+  toggleSection(section: SectionKey): void {
+    this.sectionState[section] = !this.sectionState[section];
+  }
+
+  isSectionOpen(section: SectionKey): boolean {
+    return this.sectionState[section];
+  }
+
+  selectUserType(userType: string): void {
+    this.selectedUserType = userType;
+  }
+
+  onPermissionToggle(permissionId: string, value: boolean): void {
+    const userType = this.selectedUserType;
+    if (!userType) {
+      return;
+    }
+
+    const assignment = this.permissionAssignments[permissionId];
+    if (!assignment) {
+      return;
+    }
+
+    assignment[userType] = value;
+  }
+
+  onNotificationCheckboxChange(event: { column: TableColumn; row: NotificationConfig; value: boolean }): void {
+    const key = event?.column?.key;
+    const row = event?.row;
+    if (!row || !key) {
+      return;
+    }
+
+    if (key === 'generaNotificacion') {
+      row.generaNotificacion = event.value;
+    } else if (key === 'notificarPorMail') {
+      row.notificarPorMail = event.value;
+    }
+  }
+
+  get selectedPermissions(): { id: string; name: string; enabled: boolean }[] {
+    const userType = this.selectedUserType;
+    if (!userType) {
+      return [];
+    }
+
+    return this.permissionDefinitions.map((permission) => ({
+      ...permission,
+      enabled: this.permissionAssignments[permission.id]?.[userType] ?? false
+    }));
+  }
+
+  private loadInitialData(): void {
+    this.loadingUserTypes = true;
+    this.userTypesError = null;
+
+    this.configuracionSistemaService
+      .obtenerConfiguraciones()
+      .pipe(take(1))
+      .subscribe({
+        next: (configuracion) => {
+          this.applyConfiguracion(configuracion);
+          this.loadingUserTypes = false;
+
+          if (!this.userTypes.length) {
+            this.userTypesError = 'No hay tipos de usuario disponibles.';
+          }
+        },
+        error: () => {
+          this.loadingUserTypes = false;
+          this.userTypesError = 'No se pudieron cargar las configuraciones.';
+          this.resetState();
+        }
+      });
+  }
+
+  private resetState(): void {
+    this.permissionDefinitions = [];
+    this.permissionAssignments = {};
+    this.userTypes = [];
+    this.selectedUserType = null;
+    this.applyConfiguracionesItems([]);
+  }
+
+  private setUserTypes(userTypes: string[]): void {
+    this.userTypes = [...userTypes];
+
+    if (!this.userTypes.length) {
+      this.selectedUserType = null;
+      this.permissionAssignments = {};
+      return;
+    }
+
+    if (!this.selectedUserType || !this.userTypes.includes(this.selectedUserType)) {
+      this.selectedUserType = this.userTypes[0];
+    }
+  }
+
+  private initializePermissionAssignments(): void {
+    if (!this.permissionDefinitions.length || !this.userTypes.length) {
+      this.permissionAssignments = {};
+      return;
+    }
+
+    const nextAssignments: Record<string, Record<string, boolean>> = {};
+
+    for (const definition of this.permissionDefinitions) {
+      const existing = this.permissionAssignments[definition.id] ?? {};
+      const assignmentForPermission: Record<string, boolean> = {};
+
+      for (const userType of this.userTypes) {
+        assignmentForPermission[userType] = existing[userType] ?? false;
+      }
+
+      nextAssignments[definition.id] = assignmentForPermission;
+    }
+
+    this.permissionAssignments = nextAssignments;
+  }
+
+  async saveChanges(): Promise<void> {
+    const { isConfirmed } = await Swal.fire({
+      title: '¿Desea confirmar los cambios hechos?',
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: 'Confirmar',
+      cancelButtonText: 'Cancelar',
+      confirmButtonColor: '#C567FF',
+      cancelButtonColor: '#2C2048',
+      background: '#261C38',
+      color: '#ffffff'
+    });
+
+    if (!isConfirmed) {
+      return;
+    }
+
+    const payload = this.buildConfiguracionPayload();
+
+    try {
+      await firstValueFrom(this.configuracionSistemaService.guardarConfiguraciones(payload));
+
+      await Swal.fire({
+        icon: 'success',
+        title: 'Cambios guardados',
+        background: '#261C38',
+        color: '#ffffff',
+        confirmButtonText: 'Aceptar',
+        confirmButtonColor: '#C567FF'
+      });
+    } catch (error) {
+      const message = this.resolveErrorMessage(error);
+
+      await Swal.fire({
+        icon: 'error',
+        title: 'No se pudieron guardar los cambios',
+        text: message,
+        background: '#261C38',
+        color: '#ffffff',
+        confirmButtonText: 'Entendido',
+        confirmButtonColor: '#C567FF'
+      });
+    }
+  }
+
+  private buildConfiguracionPayload(): ConfiguracionSistemaPayload {
+    const configuraciones = this.buildConfiguraciones();
+    const permisos = this.buildPermisos();
+
+    return {
+      configuraciones,
+      permisos
+    };
+  }
+
+  private buildConfiguraciones(): ConfiguracionesDTO {
+    const items: ConfiguracionItemDTO[] = [];
+
+    const addConfiguracion = (nombre: string, activo: boolean, valor?: number | string | null) => {
+      const entry: ConfiguracionItemDTO = { nombre, activo };
+      if (valor !== undefined) {
+        entry.valor = valor;
+      }
+      items.push(entry);
+    };
+
+    addConfiguracion('Eventos - descripcion', this.eventConfig.descripcion);
+    addConfiguracion('Eventos - direccion', this.eventConfig.direccion);
+    addConfiguracion('Eventos - mapa', this.eventConfig.mapa);
+    addConfiguracion('Eventos - cantidad de imagenes', this.eventConfig.imagenes > 0, this.eventConfig.imagenes);
+
+    for (const notification of this.notifications) {
+      addConfiguracion(`Notificaciones - ${notification.name} - genera`, notification.generaNotificacion);
+      addConfiguracion(`Notificaciones - ${notification.name} - notificarPorMail`, notification.notificarPorMail);
+    }
+
+    for (const recommendation of this.recommendations) {
+      const prefix = recommendation.sourcePrefix ?? (recommendation.group === 'order' ? 'Orden - ' : 'Filtro - ');
+      addConfiguracion(`Recomendaciones - ${prefix}${recommendation.name}`, recommendation.enabled);
+    }
+
+    for (const group of this.reportGroups) {
+      for (const item of group.items) {
+        addConfiguracion(`Reportes - ${group.category} - ${item.name}`, item.enabled);
+      }
+    }
+
+    return { items };
+  }
+
+  private buildPermisos(): PermisosDTO {
+    const usuarios: { tipoUsuario: string; permisos: PermisoAsignacionDTO[] }[] = [];
+
+    for (const userType of this.userTypes) {
+      const permisos: PermisoAsignacionDTO[] = this.permissionDefinitions.map((definition) => ({
+        nombre: definition.name,
+        activo: this.permissionAssignments[definition.id]?.[userType] ?? false
+      }));
+
+      usuarios.push({ tipoUsuario: userType, permisos });
+    }
+
+    return { usuarios };
+  }
+
+  private applyConfiguracion(payload: ConfiguracionSistemaPayload): void {
+    const configuraciones = payload?.configuraciones?.items ?? [];
+    this.applyConfiguracionesItems(configuraciones);
+
+    const permisosUsuarios = payload?.permisos?.usuarios ?? [];
+    const userTypes = permisosUsuarios
+      .map((usuario) => (usuario?.tipoUsuario ?? '').trim())
+      .filter((name, index, array) => name && array.indexOf(name) === index);
+
+    this.setUserTypes(userTypes);
+
+    if (!this.userTypes.length) {
+      this.permissionDefinitions = [];
+      this.permissionAssignments = {};
+      return;
+    }
+
+    const definitions: PermissionDefinition[] = [];
+    const nameToId = new Map<string, string>();
+    let counter = 0;
+
+    for (const usuario of permisosUsuarios) {
+      for (const asignacion of usuario?.permisos ?? []) {
+        const nombre = asignacion?.nombre?.trim();
+        if (!nombre || nameToId.has(nombre)) {
+          continue;
+        }
+
+        const id = `perm-${counter++}`;
+        nameToId.set(nombre, id);
+        definitions.push({ id, name: nombre });
+      }
+    }
+
+    this.permissionDefinitions = definitions;
+    this.permissionAssignments = {};
+    this.initializePermissionAssignments();
+
+    for (const usuario of permisosUsuarios) {
+      const userType = usuario?.tipoUsuario?.trim();
+      if (!userType || !this.userTypes.includes(userType)) {
+        continue;
+      }
+
+      for (const asignacion of usuario?.permisos ?? []) {
+        const nombre = asignacion?.nombre?.trim();
+        if (!nombre) {
+          continue;
+        }
+
+        const permissionId = nameToId.get(nombre);
+        if (!permissionId) {
+          continue;
+        }
+
+        if (!this.permissionAssignments[permissionId]) {
+          this.permissionAssignments[permissionId] = {};
+        }
+
+        this.permissionAssignments[permissionId][userType] = !!asignacion.activo;
+      }
+    }
+
+    if (!this.selectedUserType || !this.userTypes.includes(this.selectedUserType)) {
+      this.selectedUserType = this.userTypes[0] ?? null;
+    }
+  }
+
+  private applyConfiguracionesItems(items: ConfiguracionItemDTO[]): void {
+    const eventConfig: EventConfig = { descripcion: false, direccion: false, imagenes: 0, mapa: false };
+    const notificationsMap = new Map<string, NotificationConfig>();
+    const recommendationsMap = new Map<string, RecommendationConfig>();
+    const reportsMap = new Map<string, { name: string; enabled: boolean }[]>();
+
+    for (const item of items ?? []) {
+      const rawName = item?.nombre ?? '';
+      const name = String(rawName).trim();
+      if (!name) {
+        continue;
+      }
+
+      if (name.startsWith('Eventos - ')) {
+        const detail = name.substring('Eventos - '.length).trim().toLowerCase();
+        if (detail === 'descripcion') {
+          eventConfig.descripcion = !!item.activo;
+        } else if (detail === 'direccion') {
+          eventConfig.direccion = !!item.activo;
+        } else if (detail === 'mapa') {
+          eventConfig.mapa = !!item.activo;
+        } else if (detail === 'cantidad de imagenes') {
+          const parsed = Number(item.valor);
+          if (!Number.isNaN(parsed)) {
+            eventConfig.imagenes = parsed;
+          }
+        }
+        continue;
+      }
+
+      if (name.startsWith('Notificaciones - ')) {
+        const remainder = name.substring('Notificaciones - '.length);
+        const segments = remainder.split(' - ').map((segment) => segment.trim()).filter(Boolean);
+        if (!segments.length) {
+          continue;
+        }
+        const notifName = segments[0];
+        const entry = notificationsMap.get(notifName) ?? { name: notifName, generaNotificacion: false, notificarPorMail: false };
+        const property = (segments[1] ?? '').toLowerCase();
+        if (property === 'genera') {
+          entry.generaNotificacion = !!item.activo;
+        } else if (property === 'notificarpormail' || property === 'notificar por mail') {
+          entry.notificarPorMail = !!item.activo;
+        }
+        notificationsMap.set(notifName, entry);
+        continue;
+      }
+
+      if (name.startsWith('Recomendaciones - ')) {
+        const remainder = name.substring('Recomendaciones - '.length);
+        const segments = remainder.split(' - ').map((segment) => segment.trim()).filter(Boolean);
+        if (!segments.length) {
+          continue;
+        }
+        let group: RecommendationConfig['group'] = 'filter';
+        let recName: string;
+        let sourcePrefix = '';
+        const firstSegment = segments[0]?.toLowerCase();
+        if (firstSegment === 'filtro') {
+          group = 'filter';
+          sourcePrefix = 'Filtro - ';
+          recName = segments.slice(1).join(' - ');
+        } else if (firstSegment === 'orden' || firstSegment === 'order') {
+          group = 'order';
+          sourcePrefix = 'Orden - ';
+          recName = segments.slice(1).join(' - ');
+        } else {
+          recName = segments.join(' - ');
+        }
+        recName = recName.trim();
+        if (!recName) {
+          recName = segments[0];
+        }
+
+        const normalizedName = recName.toLowerCase();
+        if (normalizedName === 'eventos cercanos' || normalizedName === 'seguidores o interesados') {
+          group = 'order';
+          sourcePrefix = 'Orden - ';
+        }
+
+        const existingRecommendation = recommendationsMap.get(recName);
+        if (existingRecommendation) {
+          existingRecommendation.enabled = !!item.activo;
+          if (group === 'order') {
+            existingRecommendation.group = 'order';
+            existingRecommendation.sourcePrefix = 'Orden - ';
+          }
+        } else {
+          recommendationsMap.set(recName, { name: recName, enabled: !!item.activo, group, sourcePrefix });
+        }
+        continue;
+      }
+
+      if (name.startsWith('Reportes - ')) {
+        const remainder = name.substring('Reportes - '.length);
+        const segments = remainder.split(' - ').map((segment) => segment.trim()).filter(Boolean);
+        if (!segments.length) {
+          continue;
+        }
+        const category = segments.shift() ?? 'Otros';
+        const reportName = segments.join(' - ') || category;
+        const list = reportsMap.get(category) ?? [];
+        const existingReport = list.find((entry) => entry.name === reportName);
+        if (existingReport) {
+          existingReport.enabled = !!item.activo;
+        } else {
+          list.push({ name: reportName, enabled: !!item.activo });
+        }
+        reportsMap.set(category, list);
+        continue;
+      }
+    }
+
+    this.eventConfig = eventConfig;
+    this.notifications = Array.from(notificationsMap.values()).sort((a, b) => a.name.localeCompare(b.name));
+
+    const recommendationOrder = { filter: 0, order: 1 } as const;
+    this.recommendations = Array.from(recommendationsMap.values()).sort((a, b) => {
+      const groupDiff = recommendationOrder[a.group] - recommendationOrder[b.group];
+      return groupDiff !== 0 ? groupDiff : a.name.localeCompare(b.name);
+    });
+
+    const reportGroups: ReportConfig[] = Array.from(reportsMap.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([category, entries]) => ({
+        category,
+        items: entries.sort((a, b) => a.name.localeCompare(b.name))
+      }));
+    this.reportGroups = reportGroups;
+  }
+
+  private resolveErrorMessage(error: unknown): string {
+    if (!error) {
+      return 'Error desconocido.';
+    }
+
+    if (typeof error === 'string') {
+      return error;
+    }
+
+    if (error instanceof Error) {
+      return error.message || 'Error desconocido.';
+    }
+
+    const maybeError = error as { error?: { message?: string; error?: string } };
+    if (maybeError?.error?.message) {
+      return String(maybeError.error.message);
+    }
+
+    if (maybeError?.error?.error) {
+      return String(maybeError.error.error);
+    }
+
+    return 'Error desconocido.';
   }
 }
-

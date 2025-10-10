@@ -15,12 +15,15 @@ import { SeguimientoService } from '../../services/seguimiento.service';
 import { FollowButtonComponent } from "../../components/follow-button/follow-button";
 import { SeguimientoListComponent } from '../../components/seguimiento-list/seguimiento-list';
 import Swal from 'sweetalert2';
+import { ChatApiService } from '../../core/services/chat-api.service';
+import { UbicacionesService } from '../../services/ubicaciones.service';
+import { MapViewComponent } from '../../components/map-view/map-view';
 
 
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [CommonModule, Carousel, Calendar, Galleria, PopupMessageComponent, CommentsComponent, FollowButtonComponent, SeguimientoListComponent, RouterLink],
+  imports: [CommonModule, Carousel, Calendar, Galleria, PopupMessageComponent, CommentsComponent, FollowButtonComponent, SeguimientoListComponent, MapViewComponent, RouterLink],
   templateUrl: './profile.html',
   styleUrls: ['./profile.scss']
 })
@@ -29,6 +32,8 @@ export class ProfileComponent implements OnInit, OnDestroy {
   perfil: Usuario | null = null;
   usuarioActual: Usuario | null = null;
   esPerfilPropio = false;
+  profileImageUrl: string | null = null;
+  private _avatarObjectUrl?: string;
 
   totalSeguidores = 0;
   totalSeguidos = 0;
@@ -47,6 +52,11 @@ export class ProfileComponent implements OnInit, OnDestroy {
   popupMessage: string | null = null;
   popupVisible = false;
 
+  // Marcadores para el mapa de perfil
+  mapMarkers: { lat: number; lon: number; title?: string }[] = [];
+  // Listado legible de ubicaciones mostradas bajo el mapa
+  ubicacionesTexto: string[] = [];
+
   
   private popupSub?: Subscription;
   private visibleSub?: Subscription;
@@ -60,7 +70,9 @@ export class ProfileComponent implements OnInit, OnDestroy {
     private segSrv: SeguimientoService,
     private router: Router,
     private cdr: ChangeDetectorRef,
-    private reportesService: ReportesService
+    private chatApi: ChatApiService,
+    private reportesService: ReportesService,
+    private ubicacionesService: UbicacionesService
   ) {}
 
   // Listener para cerrar menú al hacer clic fuera
@@ -103,6 +115,8 @@ export class ProfileComponent implements OnInit, OnDestroy {
         if (this.usuarioActual) {
           this.perfil = this.usuarioActual;
           this.esPerfilPropio = true;
+          if (this.perfil.id) this.cargarAvatar(this.perfil.id);
+          if (this.perfil.id) this.cargarUbicacionesMapa(this.perfil.id);
           if (this.perfil.username) this.cargarEstadisticas(this.perfil.username);
         } else {
           this.perfil = {
@@ -160,12 +174,10 @@ export class ProfileComponent implements OnInit, OnDestroy {
         this.perfil = usuario;
         this.esPerfilPropio = this.usuarioActual?.id === usuario.id;
         this.cargandoPerfil = false;
-        
-        // Registrar visualización del perfil si no es el perfil propio
         if (!this.esPerfilPropio && usuario.id) {
           this.registrarVisualizacionPerfil(usuario.id);
         }
-        
+        if (usuario.id) { this.cargarAvatar(usuario.id); this.cargarUbicacionesMapa(usuario.id); }
         if (usuario.username) {
           this.cargarEstadisticas(usuario.username);
           this.cargarEstadoSeguimiento(usuario.username);
@@ -271,6 +283,19 @@ export class ProfileComponent implements OnInit, OnDestroy {
     }
   }
 
+  iniciarChat(): void {
+    const otherId = this.perfil?.id;
+    if (!otherId) return;
+    this.chatApi.getOrCreateDirectChat(otherId).subscribe({
+      next: (chat) => {
+        this.router.navigate(['/chat'], { queryParams: { open: chat.id } });
+      },
+      error: (e) => {
+        console.error('No se pudo iniciar chat', e);
+      }
+    });
+  }
+
   reintentar(): void {
     const currentUsername = this.route.snapshot.paramMap.get('username');
     if (currentUsername) {
@@ -280,6 +305,32 @@ export class ProfileComponent implements OnInit, OnDestroy {
 
   toggleOptionsMenu(): void {
     this.showOptionsMenu = !this.showOptionsMenu;
+  }
+
+  private cargarAvatar(userId: string) {
+    this.userService.getFotoPerfilBlobById(userId).subscribe({
+      next: (blob: Blob) => {
+        if (!blob || blob.size === 0) {
+          this.profileImageUrl = null;
+          return;
+        }
+        try {
+          if (this._avatarObjectUrl) URL.revokeObjectURL(this._avatarObjectUrl);
+          this._avatarObjectUrl = URL.createObjectURL(blob);
+          this.profileImageUrl = this._avatarObjectUrl;
+          this.cdr.markForCheck();
+        } catch {
+          this.profileImageUrl = null;
+        }
+      },
+      error: () => {
+        this.profileImageUrl = null;
+      }
+    });
+  }
+
+  onAvatarError() {
+    this.profileImageUrl = null;
   }
 
   async onBloquear(username: string): Promise<void> {
@@ -324,6 +375,15 @@ export class ProfileComponent implements OnInit, OnDestroy {
         // Error al registrar visualización - no es crítico, solo log
         console.warn('Error al registrar visualización del perfil:', error);
       }
+  private cargarUbicacionesMapa(userId: string) {
+    this.ubicacionesService.listarDeUsuario(userId).subscribe({
+      next: (list) => {
+        const m = (list || []).map(u => ({ lat: u.latitud || 0, lon: u.longitud || 0, title: u.direccion || 'Ubicación' }))
+          .filter(x => !!x.lat && !!x.lon);
+        this.mapMarkers = m.length ? m : [];
+        this.ubicacionesTexto = m.length ? (m.map(x => x.title!).filter(Boolean) as string[]) : ['UTN FR Mendoza'];
+      },
+      error: () => { this.mapMarkers = []; this.ubicacionesTexto = ['UTN FR Mendoza']; }
     });
   }
 
@@ -335,5 +395,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
     this.visibleSub?.unsubscribe();
     this.routeParamsSub?.unsubscribe();
     this.usuarioActualSub?.unsubscribe();
+    if (this._avatarObjectUrl) URL.revokeObjectURL(this._avatarObjectUrl);
   }
 }
+
