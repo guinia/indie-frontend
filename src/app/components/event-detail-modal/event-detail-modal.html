@@ -1,0 +1,130 @@
+@if (isOpen) {
+<div class="modal-overlay" (click)="onOverlayClick($event)">
+  <!-- Main content container -->
+  <div class="modal-content">
+    <!-- Background image container -->
+    <div class="modal-background">
+      <app-image-display [src]="image" [altText]="title"></app-image-display>
+    </div>
+    <button class="close-button" (click)="closeModal()">
+      <i class="bi bi-x-lg"></i>
+    </button>
+    
+    <!-- Edit button for drafts or future published events -->
+    @if (status === 'borrador' || (status === 'publicado' && isEventInFuture)) {
+    <button class="edit-button" (click)="editDraft()" title="{{status === 'publicado' ? 'Modificar evento ' : 'Editar borrador'}}">
+      <i class="bi bi-pencil-fill"></i>
+    </button>
+    }
+    
+    <!-- Event date badge -->
+    <div class="event-date-badge">
+      <span class="date">{{date}}</span>
+      <span class="time">{{time}}</span>
+      <span class="location">{{location}}</span>
+    </div>
+    
+    <!-- Event title -->
+    <h1 class="event-title">{{title}} 
+      @if (status !== 'creado') {
+        <span class="event-status">[{{status | uppercase}}]</span>
+      }
+    </h1>
+    
+    <div class="inner-content">
+      <div class="event-content">
+      <div class="event-main-info">
+        <!-- Organizers info -->
+        <div class="organizers">
+          <div class="organizer">
+            <h4>Creador</h4>
+            <p><i class="bi bi-person"></i> {{creator}}</p>
+          </div>
+          
+          <!-- Mostrar todos los colaboradores en el detalle -->
+          @if (collaborators && collaborators.length > 0) {
+          <div class="organizer">
+            <h4>En colaboración con</h4>
+            @for (collab of collaborators; track collab.id) {
+              <p><i class="bi bi-person"></i> {{collab.username}}</p>
+            }
+          </div>
+          } @else if (collaborator && collaborator !== '') {
+          <div class="organizer">
+            <h4>En colaboración con</h4>
+            <p><i class="bi bi-person"></i> {{collaborator}}</p>
+          </div>
+          }
+        </div>
+        
+        <!-- Interest count -->
+        <div class="interest-count">
+          <span class="number">{{interested}}</span>
+          <span class="label">Interesados</span>
+        </div>
+        
+        <!-- Description -->
+        <div class="event-description">
+          <p>{{description}}</p>
+        </div>
+        
+        <!-- Interest button -->
+        @if (status === 'publicado') {
+        <div class="interest-action">
+          <button 
+            class="btn interest-btn"
+            [class.interested]="isInterested"
+            (click)="toggleInterest($event)"
+          >
+            <i class="bi" [class.bi-heart-fill]="isInterested" [class.bi-heart]="!isInterested"></i>
+            {{isInterested ? 'INTERESADO' : 'ME INTERESA'}}
+          </button>
+        </div>
+        }
+      </div>
+      
+      <!-- Images carousel -->
+      <div class="event-images-carousel">
+        <div class="carousel-container">
+          @if (isLoadingImages) {
+          <div class="carousel-loading">
+            <div class="spinner"></div>
+          </div>
+          } @else {
+          <div class="carousel-content">
+            @if (eventImages.length === 0) {
+            <div class="carousel-empty">
+              <p>No hay imágenes adicionales</p>
+            </div>
+            } @else {
+            <div class="carousel-slides">
+              <app-image-display 
+                [src]="eventImages[currentImageIndex] ? eventImages[currentImageIndex].url : ''" 
+                [altText]="'Imagen del evento ' + (currentImageIndex + 1) + ' de ' + eventImages.length">
+              </app-image-display>
+              
+              <!-- Navigation controls -->
+              @if (eventImages.length > 1) {
+              <button class="carousel-nav prev" (click)="prevImage()">
+                <i class="bi bi-chevron-left"></i>
+              </button>
+              <button class="carousel-nav next" (click)="nextImage()">
+                <i class="bi bi-chevron-right"></i>
+              </button>
+              
+              <!-- Image counter -->
+              <div class="image-counter">
+                {{currentImageIndex + 1}}/{{eventImages.length}}
+              </div>
+              }
+            </div>
+            }
+          </div>
+          }
+        </div>
+      </div>
+      </div>
+    </div>
+  </div>
+</div>
+}

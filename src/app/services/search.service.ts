@@ -3,11 +3,24 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, Subject, debounceTime, distinctUntilChanged, switchMap, of } from 'rxjs';
 import { map, catchError } from 'rxjs/operators';
 import { 
-  SearchSuggestion, 
   ResultadoBusquedaDTO, 
   UsuarioBusquedaDTO, 
   EventoBusquedaDTO 
 } from '../core/models/busqueda.model';
+
+
+export interface SearchSuggestion {
+  id: string;
+  text: string;
+  type: 'user' | 'event' | 'location';
+  username?: string; // Para usuarios
+  realName?: string; // Nombre real del usuario
+  description?: string;
+  organizerName?: string;
+  organizerUsername?: string;
+  eventDate?: string;
+  location?: string;
+}
 
 @Injectable({
   providedIn: 'root'
@@ -208,3 +221,4 @@ export class SearchService {
     );
   }
 }
+

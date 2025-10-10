@@ -183,11 +183,17 @@ export class HomeComponent implements OnInit, AfterViewInit {
 
   // Navigation methods
   exploreEvents(): void {
-    // Navigate to events page
+    const eventsSection = document.getElementById('events-section');
+    if (eventsSection) {
+      eventsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   }
 
   viewArtists(): void {
-    // Navigate to artists page
+    const artistsSection = document.getElementById('artists-section');
+    if (artistsSection) {
+      artistsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   }
 
   // Carousel navigation
@@ -197,5 +203,16 @@ export class HomeComponent implements OnInit, AfterViewInit {
       const scrollAmount = direction === 'next' ? 400 : -400;
       container.scrollBy({ left: scrollAmount, behavior: 'smooth' });
     }
+  }
+  
+  // Maneja los cambios en el interés de los eventos
+  handleInterestChange(eventData: {id: number | string, isInterested: boolean}): void {
+    console.log(`Usuario ${eventData.isInterested ? 'interesado' : 'ya no interesado'} en evento ID: ${eventData.id}`);
+    
+    // Aquí se puede implementar la lógica para guardar el interés en el backend
+    // Por ejemplo, una llamada a la API para registrar el interés del usuario
+    
+    // También se puede mostrar una notificación o mensaje al usuario
+    // this.showNotification(`Te has ${eventData.isInterested ? 'interesado en' : 'desinteresado de'} este evento`);
   }
 }

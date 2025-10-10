@@ -1,0 +1,32 @@
+<div class="image-container" [class.loading]="isLoading" [class.error]="hasError">
+  <!-- Imagen principal (intentar URL directa) -->
+  <img *ngIf="safeUrl && !hasError && !blobUrl" 
+       [src]="safeUrl" 
+       [alt]="altText"
+       (load)="onImageLoad()" 
+       (error)="onImageError()"
+       class="image">
+       
+  <!-- Imagen via blob (método alternativo) -->
+  <img *ngIf="blobUrl && !hasError" 
+       [src]="blobUrl" 
+       [alt]="altText"
+       (load)="onImageLoad()" 
+       class="image">
+       
+  <!-- Imagen de respaldo para error -->
+  <img *ngIf="hasError" 
+       [src]="fallbackUrl" 
+       [alt]="'Error cargando ' + altText"
+       class="image error-image">
+       
+  <!-- Indicador de carga -->
+  <div *ngIf="isLoading" class="loading-spinner">
+    <div class="spinner"></div>
+  </div>
+  
+  <!-- Mensaje de error -->
+  <div *ngIf="hasError" class="error-message">
+    Error al cargar la imagen
+  </div>
+</div>

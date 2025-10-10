@@ -1,11 +1,158 @@
-import { Component } from '@angular/core';
+import { Component, Input, OnDestroy, OnInit, HostListener } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { CommonModule } from '@angular/common';
+import { ContenidoDigitalService, ArchivoMeta } from '../../services/contenido-digital.service';
 
 @Component({
   selector: 'app-galleria',
-  imports: [],
+  standalone: true,
+  imports: [CommonModule, FormsModule],
   templateUrl: './galleria.html',
   styleUrl: './galleria.scss'
 })
-export class Galleria {
+export class Galleria implements OnInit, OnDestroy {
+  @Input() userId?: string | null;
+  @Input() canEdit: boolean = false;
 
+  images: { id: string; url: string; name: string }[] = [];
+  // Permitir claves faltantes para que el template pueda usar "?."
+  metas: Partial<Record<string, { titulo?: string; descripcion?: string }>> = {};
+  private _urls: string[] = [];
+
+  // carousel state
+  visibleCount = 3;
+  index = 0;
+
+  // lightbox
+  showLightbox = false;
+  lightboxIndex = 0;
+
+  loading = false;
+  errorMsg = '';
+
+  constructor(private cdSvc: ContenidoDigitalService) {}
+
+  ngOnInit(): void {
+    this.updateVisibleCount();
+    this.loadImages();
+  }
+
+  ngOnDestroy(): void {
+    this._urls.forEach(u => { try { URL.revokeObjectURL(u); } catch {} });
+    this._urls = [];
+  }
+
+  @HostListener('window:resize')
+  updateVisibleCount() {
+    const w = window.innerWidth || 1024;
+    if (w <= 480) this.visibleCount = 1;
+    else if (w <= 768) this.visibleCount = 2;
+    else this.visibleCount = 3;
+  }
+
+  private loadImages(): void {
+    if (!this.userId) { this.images = []; return; }
+    this.loading = true; this.errorMsg = '';
+    this.cdSvc.listarPorUsuario(this.userId).subscribe({
+      next: (list: ArchivoMeta[]) => {
+        // descargar blobs
+        const arr: { id: string; url: string; name: string }[] = [];
+        let pending = list.length;
+        if (pending === 0) { this.images = []; this.loading = false; return; }
+        // ordenar por 'orden' y luego por nombre si viene cargado
+        const sorted = [...list].sort((a,b) => (a.orden ?? 0) - (b.orden ?? 0) || a.nombreArchivo.localeCompare(b.nombreArchivo));
+        sorted.forEach(meta => {
+          this.metas[meta.id] = { titulo: meta.titulo, descripcion: meta.descripcion };
+          this.cdSvc.getBytesBlob(meta.id).subscribe({
+            next: (blob: Blob) => {
+              if (!blob || blob.size === 0) { pending--; if (pending===0){this.finishLoad(arr);} return; }
+              const url = URL.createObjectURL(blob);
+              this._urls.push(url);
+              arr.push({ id: meta.id, url, name: meta.nombreArchivo });
+              pending--; if (pending === 0) this.finishLoad(arr);
+            },
+            error: () => { pending--; if (pending===0){this.finishLoad(arr);} }
+          });
+        });
+      },
+      error: () => { this.errorMsg = 'No se pudo cargar el contenido digital.'; this.loading = false; }
+    });
+  }
+
+  private finishLoad(arr: {id:string;url:string;name:string}[]) {
+    // ordenar por nombre o dejar como viene
+    this.images = arr;
+    this.loading = false;
+    this.index = 0;
+  }
+
+  canPrev(): boolean { return this.index > 0; }
+  canNext(): boolean { return this.index + this.visibleCount < this.images.length; }
+  prev(): void { if (this.canPrev()) this.index--; }
+  next(): void { if (this.canNext()) this.index++; }
+
+  open(i: number): void { this.lightboxIndex = i; this.showLightbox = true; }
+  close(): void { this.showLightbox = false; }
+  lbPrev(): void { if (this.images.length) this.lightboxIndex = (this.lightboxIndex - 1 + this.images.length) % this.images.length; }
+  lbNext(): void { if (this.images.length) this.lightboxIndex = (this.lightboxIndex + 1) % this.images.length; }
+
+  // edit actions
+  onFileChange(ev: any) {
+    const files: FileList = ev?.target?.files;
+    if (!files || files.length === 0) return;
+    const list = Array.from(files);
+    // subir en serie para simplificar
+    const uploadNext = () => {
+      const f = list.shift();
+      if (!f) { this.loadImages(); return; }
+      this.cdSvc.subir(f).subscribe({ next: () => uploadNext(), error: () => uploadNext() });
+    };
+    uploadNext();
+  }
+
+  eliminar(id: string) {
+    if (!this.canEdit) return;
+    this.cdSvc.eliminarMio(id).subscribe({ next: () => this.loadImages() });
+  }
+
+  // ===== Drag & Drop reorder (solo si canEdit) =====
+  draggingIndex: number | null = null;
+  onDragStart(idx: number, ev: DragEvent) { if (!this.canEdit) return; this.draggingIndex = idx; ev.dataTransfer?.setData('text/plain', String(idx)); }
+  onDragOver(idx: number, ev: DragEvent) { if (!this.canEdit) return; ev.preventDefault(); }
+  onDrop(idx: number, ev: DragEvent) {
+    if (!this.canEdit) return; ev.preventDefault();
+    const fromStr = ev.dataTransfer?.getData('text/plain');
+    const from = fromStr ? parseInt(fromStr, 10) : this.draggingIndex;
+    if (from == null || isNaN(from)) return;
+    if (from === idx) return;
+    const arr = [...this.images];
+    const [moved] = arr.splice(from, 1);
+    arr.splice(idx, 0, moved);
+    this.images = arr;
+    this.draggingIndex = null;
+    // persistir
+    this.cdSvc.reordenar(this.images.map(it => it.id)).subscribe();
+  }
+
+  // ===== Editar titulo/descripcion =====
+  editing = false;
+  editTitulo = '';
+  editDescripcion = '';
+  startEditCurrent() {
+    if (!this.canEdit || !this.images.length) return;
+    const id = this.images[this.lightboxIndex].id;
+    const m = this.metas[id] || {};
+    this.editTitulo = m.titulo || '';
+    this.editDescripcion = m.descripcion || '';
+    this.editing = true;
+  }
+  cancelEdit() { this.editing = false; }
+  saveEdit() {
+    if (!this.canEdit) return;
+    const id = this.images[this.lightboxIndex].id;
+    this.cdSvc.actualizarMeta(id, { titulo: this.editTitulo, descripcion: this.editDescripcion }).subscribe({
+      next: (meta) => { this.metas[id] = { titulo: meta.titulo, descripcion: meta.descripcion }; this.editing = false; },
+      error: () => { this.editing = false; }
+    });
+  }
 }

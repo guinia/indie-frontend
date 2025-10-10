@@ -1,21 +1,90 @@
-<div id="carouselExampleInterval" class="carousel slide" data-bs-ride="carousel">
-  <div class="carousel-inner">
-    <div class="carousel-item active">
-      <img src="assets/logo/images/image1.jpeg" class="d-block" alt="...">
+<div class="galleria">
+  @if (loading) {
+    <div class="loading">Cargando contenido…</div>
+  }
+
+  @if (!loading && images.length === 0) {
+    <div class="empty">
+      <div class="icon">📷</div>
+      @if (canEdit) {
+        <p>Aún no tienes contenido digital.</p>
+        <small>Sube tus primeras imágenes para mostrarlas en tu perfil.</small>
+        <div class="actions">
+          <label class="btn-primary">
+            Subir imágenes
+            <input type="file" multiple accept="image/*" (change)="onFileChange($event)" hidden />
+          </label>
+        </div>
+      }
+      @if (!canEdit) {
+        <p>Este usuario aún no tiene contenido digital.</p>
+      }
     </div>
-    <div class="carousel-item">
-      <img src="assets/logo/images/image1.jpeg" class="d-block" alt="...">
+  }
+
+  @if (canEdit) {
+      <div class="uploader">
+        <label class="btn-primary">
+          Agregar imágenes
+          <input type="file" multiple accept="image/*" (change)="onFileChange($event)" hidden />
+        </label>
+      </div>
+    }
+
+  @if (!loading && images.length > 0) {
+    <div class="bar">
+      <button class="nav prev" [disabled]="!canPrev()" (click)="prev()">‹</button>
+      <div class="viewport">
+        <div class="track" [style.transform]="'translateX(' + (-index * (100/visibleCount)) + '%)'"><!--  -->
+          @for (img of images; track img.id) {
+            <div class="item"
+                 [draggable]="canEdit"
+                 (dragstart)="onDragStart($index, $event)"
+                 (dragover)="onDragOver($index, $event)"
+                 (drop)="onDrop($index, $event)"
+                 (click)="open($index)">
+              <img [src]="img.url" [alt]="img.name" />
+              <div class="caption">
+                {{ metas[img.id]?.titulo || img.name }}
+              </div>
+              @if (canEdit) {
+                <button title="Eliminar" class="remove" (click)="$event.stopPropagation(); eliminar(img.id)">×</button>
+                <div class="drag-handle" title="Arrastrar">⋮⋮</div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+      <button class="nav next" [disabled]="!canNext()" (click)="next()">›</button>
     </div>
-    <div class="carousel-item">
-      <img src="assets/logo/images/image1.jpeg" class="d-block" alt="...">
+
+  }
+
+  @if (showLightbox && images.length) {
+    <div class="lightbox" (click)="close()">
+      <div class="content" (click)="$event.stopPropagation()">
+        <img [src]="images[lightboxIndex].url" [alt]="images[lightboxIndex].name" />
+        <div class="meta">
+          <h4>{{ metas[images[lightboxIndex].id]?.titulo || images[lightboxIndex].name }}</h4>
+          <p>{{ metas[images[lightboxIndex].id]?.descripcion || '' }}</p>
+          @if (canEdit && !editing) {
+            <button class="btn-primary" (click)="startEditCurrent()">Editar info</button>
+          }
+          @if (canEdit && editing) {
+            <div class="edit-form">
+              <input type="text" placeholder="Título" [(ngModel)]="editTitulo" />
+              <textarea rows="3" placeholder="Descripción" [(ngModel)]="editDescripcion"></textarea>
+              <div class="edit-actions">
+                <button class="btn-primary" (click)="saveEdit()">Guardar</button>
+                <button class="btn" (click)="cancelEdit()">Cancelar</button>
+              </div>
+            </div>
+          }
+        </div>
+        <button class="lb prev" (click)="lbPrev()">‹</button>
+        <button class="lb next" (click)="lbNext()">›</button>
+        <button class="lb close" (click)="close()">×</button>
+      </div>
     </div>
-  </div>
-  <button class="carousel-control-prev" type="button" data-bs-target="#carouselExampleInterval" data-bs-slide="prev">
-    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-    <span class="visually-hidden">Previous</span>
-  </button>
-  <button class="carousel-control-next" type="button" data-bs-target="#carouselExampleInterval" data-bs-slide="next">
-    <span class="carousel-control-next-icon" aria-hidden="true"></span>
-    <span class="visually-hidden">Next</span>
-  </button>
+  }
 </div>
