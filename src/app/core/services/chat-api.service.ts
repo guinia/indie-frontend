@@ -42,5 +42,9 @@ export class ChatApiService {
   getParticipants(chatId: string): Observable<any[]> {
     return this.http.get<any[]>(`${this.baseUrl}/${chatId}/participants`, { headers: this.authHeaders() });
   }
+
+  getReadState(chatId: string): Observable<{ userId: string; lastReadAt: string | null }[]> {
+    return this.http.get<{ userId: string; lastReadAt: string | null }[]>(`${this.baseUrl}/${chatId}/read-state`, { headers: this.authHeaders() });
+  }
 }
 

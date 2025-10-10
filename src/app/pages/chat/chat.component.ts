@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ChatServiceFacade } from '../../services/chat.service';
 import { Subscription } from 'rxjs';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { MensajeDto } from '../../core/models/chat.models';
 import { UserService } from '../../services/user.service';
@@ -29,14 +29,17 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy {
   private activeSub?: Subscription;
   private lastFirstId?: string;
   private chatsSub?: Subscription;
+  private readSub?: Subscription;
 
   // Avatares por otherUserId
   avatarMap: Record<string, string> = {};
   private _avatarObjs: string[] = [];
+  otherReadAt: Date | null = null;
 
   constructor(
     public facade: ChatServiceFacade,
     private route: ActivatedRoute,
+    private router: Router,
     private auth: AuthService,
     private userService: UserService
   ) {}
@@ -60,6 +63,9 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy {
           error: () => { /* sin avatar */ }
         });
       });
+    });
+    this.readSub = this.facade.otherReadAt$.subscribe(iso => {
+      this.otherReadAt = iso ? new Date(iso) : null;
     });
     const chatToOpen = this.route.snapshot.queryParamMap.get('open');
     if (chatToOpen) {
@@ -90,6 +96,7 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy {
     this.uiSub?.unsubscribe?.();
     this.activeSub?.unsubscribe?.();
     this.chatsSub?.unsubscribe?.();
+    this.readSub?.unsubscribe?.();
     try { this._avatarObjs.forEach(u => URL.revokeObjectURL(u)); } catch {}
     this._avatarObjs = [];
   }
@@ -97,6 +104,17 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy {
   reload(){ this.facade.loadChats(); }
 
   open(id: string) { this.facade.openChat(id); }
+
+  goToProfileFromActive() {
+    const active = this.getActiveChat();
+    if (!active || !active.otherUsername) return;
+    this.router.navigate(['/profile', active.otherUsername]);
+  }
+
+  goToProfile(c: { otherUsername: string | null }) {
+    if (!c || !c.otherUsername) return;
+    this.router.navigate(['/profile', c.otherUsername]);
+  }
 
   send() {
     const chatId = this.facade.activeChatId$.value;
@@ -135,6 +153,12 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy {
     return !!m?.idEmisor?.id && m.idEmisor.id === this.myId;
   }
 
+  isRead(m: MensajeDto): boolean {
+    if (!this.isMine(m)) return false;
+    if (!this.otherReadAt) return false;
+    try { return new Date(m.createdAt) <= this.otherReadAt; } catch { return false; }
+  }
+
   private handleAfterMessagesChange(isPrepend: boolean) {
     const el = this.msgContainer?.nativeElement;
     if (!el) return;
@@ -156,5 +180,39 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy {
     const el = this.msgContainer?.nativeElement;
     if (!el) return;
     el.scrollTop = el.scrollHeight;
+  }
+
+  // ===== Separadores de fecha =====
+  showSeparator(list: MensajeDto[], idx: number): boolean {
+    if (!list || idx < 0 || idx >= list.length) return false;
+    if (idx === 0) return true;
+    const prev = list[idx - 1];
+    const curr = list[idx];
+    return this.dayKey(prev.createdAt) !== this.dayKey(curr.createdAt);
+  }
+
+  dayLabel(iso: string): string {
+    const d = new Date(iso);
+    const today = new Date();
+    const yest = new Date(); yest.setDate(today.getDate() - 1);
+    const dk = this.dayKey(iso);
+    if (dk === this.dayKey(today.toISOString())) return 'Hoy';
+    if (dk === this.dayKey(yest.toISOString())) return 'Ayer';
+    const dd = d.getDate().toString().padStart(2, '0');
+    const mm = (d.getMonth() + 1).toString().padStart(2, '0');
+    const yyyy = d.getFullYear();
+    return `${dd}/${mm}/${yyyy}`;
+  }
+
+  private dayKey(iso: string): string {
+    const d = new Date(iso);
+    return `${d.getFullYear()}-${(d.getMonth() + 1).toString().padStart(2, '0')}-${d.getDate().toString().padStart(2, '0')}`;
+  }
+
+  // Helpers para header del chat activo
+  getActiveChat() {
+    const id = this.facade.activeChatId$.value;
+    const list = this.facade.chats$.value || [];
+    return list.find(c => c.chatId === id) || null;
   }
 }

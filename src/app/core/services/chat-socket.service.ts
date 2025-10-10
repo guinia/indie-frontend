@@ -51,6 +51,10 @@ export class ChatSocketService implements OnDestroy {
     return this.connected$.asObservable();
   }
 
+  isConnected(): boolean {
+    return !!this.client && this.connected$.value;
+  }
+
   subscribeMessages(chatId: string): Observable<MensajeDto> {
     const out$ = new Subject<MensajeDto>();
     const dest = `/topic/chat/${chatId}`;

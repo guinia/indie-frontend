@@ -24,9 +24,26 @@
           <div class="username">@{{ u.username || u.emailUsuario }}</div>
         </div>
         <div class="actions">
-          @if (esPerfilPropio) {
+          @if (tipo==='seguidores') {
+            @if (followMap[(u.username || '')] === true) {
+              <div>
+                <button class="btn" (click)="dejarDeSeguir(u)">Dejar de seguir</button>
+                <button class="btn btn-danger" (click)="bloquear(u)">Bloquear</button>
+              </div>
+            } @else {
+              <div>
+                <button class="btn" (click)="seguir(u)">Seguir</button>
+                <button class="btn btn-danger" (click)="bloquear(u)">Bloquear</button>
+              </div>
+            }
+          } @else if (esPerfilPropio && tipo==='seguidos') {
             <div>
               <button class="btn" (click)="dejarDeSeguir(u)">Dejar de seguir</button>
+              <button class="btn btn-danger" (click)="bloquear(u)">Bloquear</button>
+            </div>
+          } @else {
+            <div>
+              <button class="btn" (click)="seguir(u)">Seguir</button>
               <button class="btn btn-danger" (click)="bloquear(u)">Bloquear</button>
             </div>
           }

@@ -1,4 +1,5 @@
 import { PopupService } from './services/popup.service';
+import { NotificationService } from './services/notification.service';
 import { PopupMessageComponent } from './components/popup-message/popup-message';
 import { Component, signal, computed } from '@angular/core';
 import { Router, RouterOutlet, NavigationEnd } from '@angular/router';
@@ -29,7 +30,7 @@ export class App {
   currentUrl = signal<string>('');
   hideChrome = computed(() => this.shouldHideChrome(this.currentUrl()));
 
-  constructor(private router: Router, private popupService: PopupService) {
+  constructor(private router: Router, private popupService: PopupService, private notif: NotificationService) {
      this.popupService.message$.subscribe(msg => this.message = msg);
     this.popupService.visible$.subscribe(vis => this.visible = vis);
     this.currentUrl.set(this.router.url);
@@ -38,6 +39,9 @@ export class App {
         this.currentUrl.set(ev.urlAfterRedirects || ev.url);
       }
     });
+
+    // Iniciar polling de notificaciones cada 5s (si hay usuario logueado)
+    this.notif.startPolling(5000);
   }
 
   private shouldHideChrome(url: string): boolean {

@@ -10,6 +10,8 @@ nombreUsuario?: string;
 apellidoUsuario?: string;
 username?: string;
 emailUsuario?: string;
+// Si el backend lo envía, indica si el usuario autenticado sigue a este usuario
+usuarioActualLoSigue?: boolean;
 }
 
 

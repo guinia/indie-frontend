@@ -50,7 +50,7 @@
                class="profile-avatar" />
           <h2>{{ perfil?.username || perfil?.emailUsuario || 'Usuario' }}</h2>
         </div>
-        <p class="type">{{ perfil?.subtipoUsuario || 'Usuario' }}</p>
+        <p class="type">{{ perfil?.subTipoUsuario || 'Usuario' }}</p>
 
         <div class="social-container">
           <div class="social">
@@ -111,7 +111,8 @@
       </div>
     </div>
 
-    @if (ubicacionesTexto.length) {
+    <div class="right-col">
+      @if (ubicacionesTexto.length) {
         <div class="locations">
           <h4>Ubicaciones</h4>
           <ul>
@@ -121,8 +122,9 @@
           </ul>
         </div>
       }
-    <div class="map">
-      <app-map-view [markers]="mapMarkers" [zoom]="12" [showControls]="true"></app-map-view>
+      <div class="map">
+        <app-map-view [markers]="mapMarkers" [zoom]="12" [showControls]="true"></app-map-view>
+      </div>
     </div>
   </section>
 
