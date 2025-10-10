@@ -172,6 +172,41 @@ export class Calendar implements OnInit, OnDestroy, OnChanges {
       this.loadBasicCalendar();
       return;
     }
+    
+    console.log('Cargando calendario para usuario logueado ID:', this.currentUserId);
+    console.log('URL:', `http://localhost:8080/api/calendario/usuario/id/${this.currentUserId}`);
+    
+    this.calendarioService.obtenerCalendarioPorUsuarioId(this.currentUserId)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (calendario: Calendario) => {
+          this.calendario = calendario;
+          this.loadFechasBloqueadas();
+        },
+        error: (error: any) => {
+          console.error('Error al cargar calendario desde backend:', error);
+          
+          // Verificar si es un error de conexión
+          if (error.status === 0) {
+            this.error = 'No se puede conectar al servidor backend. Verifica que esté ejecutándose en http://localhost:8080';
+          } else if (error.status === 404) {
+            this.error = `El usuario logueado (ID: ${this.currentUserId}) no tiene calendario en el servidor. Contacta al administrador.`;
+          } else if (error.status === 500) {
+            this.error = `Error interno del servidor: ${error.error?.message || 'Error desconocido'}`;
+          } else {
+            this.error = `Error del servidor (${error.status}): ${error.message || 'Error desconocido'}`;
+          }
+          
+          this.loading = false;
+        }
+      });
+  }
+
+  private loadFechasBloqueadas(): void {
+    if (!this.calendario?.id) {
+      this.loadBasicCalendar();
+      return;
+    }
 
     this.calendarioService.obtenerFechasBloqueadas(this.calendario.id)
       .pipe(takeUntil(this.destroy$))
@@ -183,6 +218,41 @@ export class Calendar implements OnInit, OnDestroy, OnChanges {
         },
         error: (error: any) => {
           console.error('Error al cargar fechas bloqueadas:', error);
+<<<<<<< HEAD
+=======
+          
+          if (error.status === 0) {
+            this.error = 'No se puede conectar al servidor para cargar fechas bloqueadas.';
+          } else if (error.status === 404) {
+            this.error = 'Calendario no encontrado en el servidor.';
+          } else if (error.status === 500) {
+            this.error = `Error interno del servidor al cargar fechas: ${error.error?.message || 'Error desconocido'}`;
+          } else {
+            this.error = `Error al cargar fechas bloqueadas (${error.status}): ${error.message || 'Error desconocido'}`;
+          }
+          
+          this.loading = false;
+        }
+      });
+  }
+
+  private loadBasicCalendar(): void {
+    this.fechasBloqueadas = []; // Inicializar vacío
+    this.updateCalendarEvents();
+    this.loading = false;
+  }
+
+    this.calendarioService.obtenerFechasBloqueadas(this.calendario.id)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (fechas: FechaBloqueadaResponseDTO[]) => {
+          this.fechasBloqueadas = fechas;
+          this.updateCalendarEvents();
+          this.loading = false;
+        },
+        error: (error: any) => {
+          console.error('Error al cargar fechas bloqueadas:', error);
+>>>>>>> f757bf662e8039879359e19395df0a2997f2b234
           
           if (error.status === 0) {
             this.error = 'No se puede conectar al servidor para cargar fechas bloqueadas.';

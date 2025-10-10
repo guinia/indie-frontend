@@ -23,7 +23,11 @@ import { MapViewComponent } from '../../components/map-view/map-view';
 @Component({
   selector: 'app-profile',
   standalone: true,
+<<<<<<< HEAD
   imports: [CommonModule, Carousel, Calendar, Galleria, PopupMessageComponent, CommentsComponent, FollowButtonComponent, SeguimientoListComponent, RouterLink, MapViewComponent],
+=======
+  imports: [CommonModule, Carousel, Calendar, Galleria, PopupMessageComponent, CommentsComponent, FollowButtonComponent, SeguimientoListComponent, MapViewComponent, RouterLink],
+>>>>>>> f757bf662e8039879359e19395df0a2997f2b234
   templateUrl: './profile.html',
   styleUrls: ['./profile.scss']
 })
@@ -70,8 +74,12 @@ export class ProfileComponent implements OnInit, OnDestroy {
     private segSrv: SeguimientoService,
     private router: Router,
     private cdr: ChangeDetectorRef,
+<<<<<<< HEAD
     private reportesService: ReportesService
+=======
+>>>>>>> f757bf662e8039879359e19395df0a2997f2b234
     private chatApi: ChatApiService,
+    private reportesService: ReportesService,
     private ubicacionesService: UbicacionesService
   ) {}
 
@@ -174,12 +182,18 @@ export class ProfileComponent implements OnInit, OnDestroy {
         this.perfil = usuario;
         this.esPerfilPropio = this.usuarioActual?.id === usuario.id;
         this.cargandoPerfil = false;
+<<<<<<< HEAD
         
         // Registrar visualización del perfil si no es el perfil propio
         if (!this.esPerfilPropio && usuario.id) {
           this.registrarVisualizacionPerfil(usuario.id);
         }
         
+=======
+        if (!this.esPerfilPropio && usuario.id) {
+          this.registrarVisualizacionPerfil(usuario.id);
+        }
+>>>>>>> f757bf662e8039879359e19395df0a2997f2b234
         if (usuario.id) { this.cargarAvatar(usuario.id); this.cargarUbicacionesMapa(usuario.id); }
         if (usuario.username) {
           this.cargarEstadisticas(usuario.username);

@@ -15,11 +15,14 @@ export interface SearchSuggestion {
   type: 'user' | 'event' | 'location';
   username?: string; // Para usuarios
   realName?: string; // Nombre real del usuario
+<<<<<<< HEAD
   description?: string;
   organizerName?: string;
   organizerUsername?: string;
   eventDate?: string;
   location?: string;
+=======
+>>>>>>> f757bf662e8039879359e19395df0a2997f2b234
 }
 
 @Injectable({

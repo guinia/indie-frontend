@@ -2,6 +2,10 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
+<<<<<<< HEAD
+=======
+
+>>>>>>> f757bf662e8039879359e19395df0a2997f2b234
 import { RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { Dropdown } from "../dropdown/dropdown";
