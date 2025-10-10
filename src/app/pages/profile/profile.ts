@@ -3,6 +3,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { PopupService } from '../../services/popup.service';
 import { UserService } from '../../services/user.service';
+import { ReportesService } from '../../services/reportes.service';
 import { Usuario } from '../../core/models/usuario.model';
 import { Carousel } from "../../components/carousel/carousel";
 import { Calendar } from "../../components/calendar/calendar";
@@ -58,7 +59,8 @@ export class ProfileComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private segSrv: SeguimientoService,
     private router: Router,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private reportesService: ReportesService
   ) {}
 
   // Listener para cerrar menú al hacer clic fuera
@@ -158,6 +160,12 @@ export class ProfileComponent implements OnInit, OnDestroy {
         this.perfil = usuario;
         this.esPerfilPropio = this.usuarioActual?.id === usuario.id;
         this.cargandoPerfil = false;
+        
+        // Registrar visualización del perfil si no es el perfil propio
+        if (!this.esPerfilPropio && usuario.id) {
+          this.registrarVisualizacionPerfil(usuario.id);
+        }
+        
         if (usuario.username) {
           this.cargarEstadisticas(usuario.username);
           this.cargarEstadoSeguimiento(usuario.username);
@@ -299,6 +307,22 @@ export class ProfileComponent implements OnInit, OnDestroy {
       },
       error: (e) => {
         this.popupService.show(e?.error?.error || 'No se pudo bloquear al usuario');
+      }
+    });
+  }
+
+  /**
+   * Registra una visualización del perfil para métricas de reportes
+   */
+  private registrarVisualizacionPerfil(usuarioVisitadoId: string): void {
+    this.reportesService.registrarVisualizacionPerfil(usuarioVisitadoId).subscribe({
+      next: () => {
+        // Visualización registrada exitosamente
+        // No necesitamos mostrar mensaje al usuario
+      },
+      error: (error) => {
+        // Error al registrar visualización - no es crítico, solo log
+        console.warn('Error al registrar visualización del perfil:', error);
       }
     });
   }

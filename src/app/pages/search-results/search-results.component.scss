@@ -1,4 +1,4 @@
-@import '../../_variables.scss';
+@use '../../_variables' as *;
 
 .search-results-container {
   min-height: 100vh;
