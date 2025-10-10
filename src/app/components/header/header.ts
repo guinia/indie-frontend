@@ -108,4 +108,8 @@ export class Header implements OnInit, OnDestroy {
 })
 
 
+  ngOnInit(): void {
+    this.chatFacade.loadChats();
+    this.chatFacade.startAutoRefresh(30000);
+  }
 }
