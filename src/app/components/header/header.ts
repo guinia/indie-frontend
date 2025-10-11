@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+﻿import { Component, OnInit, OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -8,6 +8,7 @@ import { Dropdown } from "../dropdown/dropdown";
 import { Filter } from "../filter/filter";
 import { SearchService } from '../../services/search.service';
 import { ChatServiceFacade } from '../../services/chat.service';
+import { NotificationService } from '../../services/notification.service';
 
 @Component({
   selector: 'app-header',
@@ -20,18 +21,25 @@ export class Header implements OnInit, OnDestroy {
   searchTerm = '';
   searchResults: any[] = [];
   isSearching = false;
-  
+
   private searchSubscription?: Subscription;
+
+  // Notificaciones dropdown
+  showNotif = false;
+  recentNotifs: { id: string; contenidoNotificacion: string; createdAt?: string; actionUrl?: string }[] = [];
+  loadingNotifs = false;
 
   constructor(
     private router: Router,
     private searchService: SearchService,
-    public chatFacade: ChatServiceFacade
+    public chatFacade: ChatServiceFacade,
+    public notif: NotificationService
   ) {}
 
   ngOnInit(): void {
     this.chatFacade.loadChats();
-    this.chatFacade.startAutoRefresh(30000);
+    this.chatFacade.startAutoRefresh(4000);
+    this.notif.startPolling(7000);
   }
 
   ngOnDestroy(): void {
@@ -43,14 +51,10 @@ export class Header implements OnInit, OnDestroy {
   onSearch(event: Event): void {
     event.preventDefault();
     if (this.searchTerm.trim()) {
-      console.log('Realizando búsqueda desde header:', this.searchTerm);
-      
       // Navegar a la página de resultados de búsqueda
-      this.router.navigate(['/search-results'], { 
-        queryParams: { q: this.searchTerm.trim() } 
+      this.router.navigate(['/search-results'], {
+        queryParams: { q: this.searchTerm.trim() }
       });
-      
-      // Limpiar el término de búsqueda después de navegar
       this.searchTerm = '';
     }
   }
@@ -98,8 +102,27 @@ export class Header implements OnInit, OnDestroy {
     });
   }
 
-  clearSearch(): void {
+  clearSearch() {
     this.searchTerm = '';
     this.searchResults = [];
+  }
+
+  toggleNotifMenu() {
+    this.showNotif = !this.showNotif;
+    if (this.showNotif) this.loadRecentNotifs();
+  }
+
+  private loadRecentNotifs() {
+    this.loadingNotifs = true;
+    this.notif.getRecent(6).subscribe((list: any[]) => {
+      this.recentNotifs = (list || []).slice(0, 6);
+      this.loadingNotifs = false;
+    }, () => { this.loadingNotifs = false; });
+  }
+
+  openNotification(n: { actionUrl?: string }) {
+    const url = n?.actionUrl || '/configuracion-profile/notificaciones';
+    this.showNotif = false;
+    this.router.navigateByUrl(url);
   }
 }

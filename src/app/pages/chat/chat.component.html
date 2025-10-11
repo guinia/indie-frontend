@@ -18,6 +18,7 @@
                 @if ((c.unreadCount || 0) > 0) {
                   (<span>{{ c.unreadCount }}</span>)
                 }
+                <a class="mini-link" (click)="goToProfile(c); $event.stopPropagation();">Ver perfil</a>
               </div>
               <small>{{ c.lastMessage || '' }}</small>
             </li>
@@ -32,11 +33,35 @@
   <!-- Panel de mensajes del chat activo -->
   <div class="messages" #msgContainer (scroll)="onScroll($event)">
     @if (facade.activeChatId$.value; as activeId) {
+      <!-- Header del chat con acceso a perfil -->
+      @if (getActiveChat(); as sel) {
+        <div class="chat-header">
+          <div class="left">
+            <img [src]="sel.otherUserId && avatarMap[sel.otherUserId] ? avatarMap[sel.otherUserId] : 'assets/avatar-placeholder.svg'"
+                 alt="avatar" class="header-avatar" />
+            <div class="header-meta">
+              <div class="name">{{ sel.otherUsername || 'Usuario' }}</div>
+              <div class="sub">Chat directo</div>
+            </div>
+          </div>
+          <div class="right">
+            <button type="button" class="btn-outline" (click)="goToProfileFromActive()">
+              Ver perfil
+            </button>
+          </div>
+        </div>
+      }
       @if (facade.messages$ | async; as msgs) {
-        @for (m of msgs; track m.id) {
+        @for (m of msgs; track m.id; let i = $index) {
+          @if (showSeparator(msgs, i)) {
+            <div class="day-separator">{{ dayLabel(m.createdAt) }}</div>
+          }
           <div class="msg" [class.me]="isMine(m)" [class.other]="!isMine(m)">
             <span class="meta">{{ m.createdAt | date:'HH:mm' }}</span>
             <span class="text">{{ m.mensaje }}</span>
+            @if (isMine(m)) {
+              <span class="status">{{ isRead(m) ? 'Leído' : 'Enviado' }}</span>
+            }
           </div>
         }
       }
@@ -57,7 +82,12 @@
         <button type="button" (click)="send()">Enviar</button>
       </form>
     } @else {
-      <div>Selecciona un chat para comenzar</div>
+      <div class="empty-state">
+        <div class="icon">💬</div>
+        <h3>Tu bandeja de chat</h3>
+        <p>Elegí un chat de la izquierda para comenzar a conversar.</p>
+        <small>Los mensajes nuevos aparecerán automáticamente acá.</small>
+      </div>
     }
   </div>
 </div>

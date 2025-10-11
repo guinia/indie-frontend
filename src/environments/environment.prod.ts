@@ -2,5 +2,6 @@
 export const environment = {
   production: true,
   apiUrl: 'https://i8j8nqq540.execute-api.sa-east-1.amazonaws.com/prod',
-  googleMapsApiKey: ''
+  googleMapsApiKey: '',
+  chatActivePollMs: 4000
 };

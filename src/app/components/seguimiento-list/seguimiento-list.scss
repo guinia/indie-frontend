@@ -3,7 +3,7 @@
 .overlay{ 
     position: fixed; 
     inset: 0; 
-    background: rgba(14, 5, 23, 0.8); // Color de fondo del sistema con transparencia
+    background: rgba(14, 5, 23, 0.92); // Color de fondo más opaco
     z-index: 1000; // Asegurar que esté por encima de todo
     backdrop-filter: blur(4px); // Efecto de desenfoque moderno
 }

@@ -111,7 +111,8 @@
       </div>
     </div>
 
-    @if (ubicacionesTexto.length) {
+    <div class="right-col">
+      @if (ubicacionesTexto.length) {
         <div class="locations">
           <h4>Ubicaciones</h4>
           <ul>
@@ -121,8 +122,9 @@
           </ul>
         </div>
       }
-    <div class="map">
-      <app-map-view [markers]="mapMarkers" [zoom]="12" [showControls]="true"></app-map-view>
+      <div class="map">
+        <app-map-view [markers]="mapMarkers" [zoom]="12" [showControls]="true"></app-map-view>
+      </div>
     </div>
   </section>
 

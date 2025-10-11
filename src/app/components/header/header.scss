@@ -68,3 +68,33 @@ form.d-flex {
 .bi {
   font-size: 1.2rem;
 }
+
+// Dropdown de notificaciones
+.notif-menu {
+  position: absolute;
+  right: 120px; // cerca del botón de la campana
+  top: 60px;
+  width: 360px;
+  max-height: 60vh;
+  overflow: auto;
+  background: #2b2233;
+  border: 1px solid rgba(197,103,255,0.3);
+  border-radius: 10px;
+  box-shadow: 0 12px 40px rgba(0,0,0,.35);
+  color: #fbeffc;
+  z-index: 1100;
+
+  .notif-header {
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(197,103,255,0.25);
+    font-weight: 600;
+  }
+  .notif-empty { padding: 14px; opacity: .8; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { padding: 10px 14px; cursor: pointer; border-bottom: 1px solid rgba(255,255,255,0.06); }
+  li:hover { background: rgba(197,103,255,0.1); }
+  .msg { font-size: 0.95rem; }
+  .time { font-size: 0.8rem; opacity: .75; }
+  .notif-seeall { display: block; text-align: center; padding: 10px; color: #cfa8ff; text-decoration: none; }
+  .notif-seeall:hover { text-decoration: underline; }
+}

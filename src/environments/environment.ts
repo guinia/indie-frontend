@@ -3,5 +3,6 @@ export const environment = {
   production: false,
   apiUrl: 'http://localhost:8080',
   // Reemplaza con tu API key de Google Maps/Places o deja '' para usar OSM
-  googleMapsApiKey: ''
+  googleMapsApiKey: '',
+  chatActivePollMs: 4000
 };

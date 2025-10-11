@@ -23,14 +23,39 @@
           (keydown)="onKeyDown($event)"
           name="search"/>
         <button class="btn" type="submit"><i class="bi bi-search"></i></button>
-        <button class="btn btn-primary position-relative" type="button">
-          <i class="bi bi-bell">
-          <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill">
-            99+
-            <span class="visually-hidden">unread messages</span>
-          </span>
-          </i>
+        <button class="btn btn-primary position-relative" type="button" (click)="toggleNotifMenu()">
+          <i class="bi bi-bell"></i>
+          @if (notif.unreadCount$ | async; as ncount) {
+            @if (ncount > 0) {
+              <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill">
+                {{ ncount }}
+                <span class="visually-hidden">unread notifications</span>
+              </span>
+            }
+          }
         </button>
+        @if (showNotif) {
+          <div class="notif-menu">
+            <div class="notif-header">Notificaciones</div>
+            @if (loadingNotifs) {
+              <div class="notif-empty">Cargando...</div>
+            } @else {
+              @if (recentNotifs.length === 0) {
+                <div class="notif-empty">Sin notificaciones</div>
+              } @else {
+                <ul>
+                  @for (n of recentNotifs; track n.id) {
+                    <li (click)="openNotification(n)">
+                      <div class="msg">{{ n.contenidoNotificacion }}</div>
+                      <div class="time">{{ n.createdAt | date:'short' }}</div>
+                    </li>
+                  }
+                </ul>
+                <a class="notif-seeall" [routerLink]="['/configuracion-profile/notificaciones']" (click)="showNotif=false">Ver todas</a>
+              }
+            }
+          </div>
+        }
         <app-dropdown></app-dropdown>
         <button class="btn btn-primary position-relative" type="button" [routerLink]="['/chat']" routerLinkActive="active">
           <i class="bi bi-chat"></i>
