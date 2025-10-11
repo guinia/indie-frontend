@@ -3,6 +3,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { PopupService } from '../../services/popup.service';
 import { UserService } from '../../services/user.service';
+import { ReportesService } from '../../services/reportes.service';
 import { Usuario } from '../../core/models/usuario.model';
 import { Carousel } from "../../components/carousel/carousel";
 import { Calendar } from "../../components/calendar/calendar";
@@ -22,7 +23,7 @@ import { MapViewComponent } from '../../components/map-view/map-view';
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [CommonModule, Carousel, Calendar, Galleria, PopupMessageComponent, CommentsComponent, FollowButtonComponent, SeguimientoListComponent, MapViewComponent, RouterLink],
+  imports: [CommonModule, Carousel, Calendar, Galleria, PopupMessageComponent, CommentsComponent, FollowButtonComponent, SeguimientoListComponent, RouterLink, MapViewComponent],
   templateUrl: './profile.html',
   styleUrls: ['./profile.scss']
 })
@@ -69,6 +70,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
     private segSrv: SeguimientoService,
     private router: Router,
     private cdr: ChangeDetectorRef,
+    private reportesService: ReportesService,
     private chatApi: ChatApiService,
     private ubicacionesService: UbicacionesService
   ) {}
@@ -172,6 +174,12 @@ export class ProfileComponent implements OnInit, OnDestroy {
         this.perfil = usuario;
         this.esPerfilPropio = this.usuarioActual?.id === usuario.id;
         this.cargandoPerfil = false;
+        
+        // Registrar visualización del perfil si no es el perfil propio
+        if (!this.esPerfilPropio && usuario.id) {
+          this.registrarVisualizacionPerfil(usuario.id);
+        }
+        
         if (usuario.id) { this.cargarAvatar(usuario.id); this.cargarUbicacionesMapa(usuario.id); }
         if (usuario.username) {
           this.cargarEstadisticas(usuario.username);
@@ -357,6 +365,22 @@ export class ProfileComponent implements OnInit, OnDestroy {
     });
   }
 
+  /**
+   * Registra una visualización del perfil para métricas de reportes
+   */
+  private registrarVisualizacionPerfil(usuarioVisitadoId: string): void {
+    this.reportesService.registrarVisualizacionPerfil(usuarioVisitadoId).subscribe({
+      next: () => {
+        // Visualización registrada exitosamente
+        // No necesitamos mostrar mensaje al usuario
+      },
+      error: (error) => {
+        // Error al registrar visualización - no es crítico, solo log
+        console.warn('Error al registrar visualización del perfil:', error);
+      }
+    });
+  }
+
   private cargarUbicacionesMapa(userId: string) {
     this.ubicacionesService.listarDeUsuario(userId).subscribe({
       next: (list) => {
@@ -369,7 +393,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
     });
   }
 
-  ngOnDestroy() {
+  ngOnDestroy(): void {
     // Remover listener del documento
     document.removeEventListener('click', this.documentClickListener);
     
@@ -380,4 +404,3 @@ export class ProfileComponent implements OnInit, OnDestroy {
     if (this._avatarObjectUrl) URL.revokeObjectURL(this._avatarObjectUrl);
   }
 }
-

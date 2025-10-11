@@ -15,6 +15,7 @@ interface BloquearFechasResult {
 
 @Component({
   selector: 'app-calendario',
+  standalone: true,
   imports: [Calendar],
   templateUrl: './calendario.html',
   styleUrl: './calendario.scss'
@@ -25,11 +26,11 @@ export class Calendario implements OnInit {
   @ViewChild(Calendar) calendarComponent!: Calendar;
   
   ngOnInit(): void {
-    console.log('🏠 Calendario page component initialized');
+    console.log('Calendario page component initialized');
   }
   
   protected openModal(){
-    console.log('🎪 Opening modal...');
+    console.log('Opening modal...');
     this.dialog.open(PublicarEvento, {disableClose: true});
   }
 
@@ -48,8 +49,8 @@ export class Calendario implements OnInit {
     dialogRef.closed.subscribe((result: unknown) => {
       const typedResult = result as BloquearFechasResult;
       if (typedResult && typedResult.accion === 'bloquear') {
-        console.log('✅ Fechas bloqueadas exitosamente:', typedResult.fechaDesde, 'hasta', typedResult.fechaHasta);
-        console.log('📄 Respuesta del backend:', typedResult.response);
+        console.log('Fechas bloqueadas exitosamente:', typedResult.fechaDesde, 'hasta', typedResult.fechaHasta);
+        console.log('Respuesta del backend:', typedResult.response);
         
         // Recargar el calendario para mostrar los nuevos datos del backend
         if (typedResult.reload) {
@@ -64,7 +65,7 @@ export class Calendario implements OnInit {
     const calendarioId = this.calendarComponent?.calendario?.id;
     
     if (!calendarioId) {
-      console.error('❌ No se pudo obtener el ID del calendario');
+      console.error('No se pudo obtener el ID del calendario');
       alert('Error: No se pudo obtener el calendario. Intenta recargar la página.');
       return;
     }
@@ -92,11 +93,11 @@ export class Calendario implements OnInit {
   }
 
   onDateClicked(dateInfo: any) {
-    console.log('📅 Date clicked in parent component:', dateInfo);
+    console.log('Date clicked in parent component:', dateInfo);
     
     // Si la fecha tiene bloqueo completo, no hacer nada (ya fue manejado en el componente calendar)
     if (dateInfo.tieneBloqueoCompleto) {
-      console.log('🚫 Fecha con bloqueo completo, click ignorado');
+      console.log('Fecha con bloqueo completo, click ignorado');
       return;
     }
     
@@ -105,11 +106,11 @@ export class Calendario implements OnInit {
     
     // Obtener el ID del calendario desde el componente Calendar
     const calendarioId = this.calendarComponent?.calendario?.id;
-    console.log('🆔 Calendar ID:', calendarioId);
+    console.log('Calendar ID:', calendarioId);
     
     // Si tiene bloqueo parcial, informar al usuario
     if (dateInfo.tieneBloqueoParcial) {
-      console.log('⚠️ Fecha con bloqueos horarios existentes, procediendo con precaución');
+      console.log('Fecha con bloqueos horarios existentes, procediendo con precaución');
     }
     
     this.openBloquearFechasModal(selectedDate, calendarioId);

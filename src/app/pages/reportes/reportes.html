@@ -1,90 +1,305 @@
 <div class="reportes-container">
-  <h1>Tus Estadísticas</h1>
-
-  <!-- Stats cards -->
-  <div class="stats-grid">
-    @for (stat of socialStats; track stat) {
-      <div class="stat-card" [ngClass]="stat.color">
-        <div class="stat-icon">
-          <i class="bi" [ngClass]="stat.icon"></i>
+  <div class="header-section">
+    <div class="d-flex justify-content-between align-items-start mb-4">
+      <div>
+        <h1>Mis Estadísticas</h1>
+        <p class="text-muted mb-0">Analiza el rendimiento de tu perfil y eventos</p>
+      </div>
+      
+      <!-- Sección de exportación -->
+      @if (puedeExportar) {
+        <div class="export-section position-relative" data-export-section>
+          <button 
+            type="button" 
+            class="btn btn-outline-primary dropdown-toggle"
+            [class.active]="mostrarOpcionesExportacion"
+            [disabled]="isExporting"
+            (click)="toggleOpcionesExportacion()">
+            @if (isExporting) {
+              <i class="bi bi-arrow-repeat spin-icon me-2"></i>
+              Exportando...
+            } @else {
+              <i class="bi bi-download me-2"></i>
+              Exportar Reporte
+            }
+          </button>
+          
+          <!-- Dropdown de opciones de exportación -->
+          @if (mostrarOpcionesExportacion && !isExporting) {
+            <div class="export-dropdown position-absolute top-100 end-0 mt-1">
+              <div class="card shadow-sm border-0">
+                <div class="card-header bg-light border-0 py-2">
+                  <small class="text-muted fw-semibold">Seleccionar formato</small>
+                </div>
+                <div class="card-body p-2">
+                  @for (formato of formatosExportacion; track formato.valor) {
+                    <button
+                      type="button"
+                      class="export-option w-100 d-flex align-items-center p-2 border-0 bg-transparent text-start"
+                      [class.active]="formatoExportacion === formato.valor"
+                      (click)="exportarFormato(formato.valor)">
+                      <i [class]="formato.icono + ' me-3 text-primary'" style="font-size: 1.2rem;"></i>
+                      <div class="flex-grow-1">
+                        <div class="fw-semibold">{{ formato.nombre }}</div>
+                        <small class="text-muted">{{ formato.descripcion }}</small>
+                      </div>
+                    </button>
+                  }
+                </div>
+              </div>
+            </div>
+          }
+          
+          <!-- Error de exportación -->
+          @if (exportError) {
+            <div class="position-absolute top-100 end-0 mt-1" style="z-index: 1000;">
+              <div class="alert alert-danger alert-sm mb-0 shadow-sm" style="min-width: 280px;">
+                <i class="bi bi-exclamation-triangle me-2"></i>
+                {{ exportError }}
+              </div>
+            </div>
+          }
         </div>
-        <div class="stat-content">
-          <div class="stat-count">{{stat.count}}</div>
-          <div class="stat-title">{{stat.title}}</div>
+      }
+    </div>
+    
+    <!-- Selector de período -->
+    <div class="period-selector">
+      <label for="periodo">Período:</label>
+      <select 
+        id="periodo" 
+        [(ngModel)]="periodoSeleccionado" 
+        (change)="onPeriodoChange()"
+        class="form-select">
+        @for (periodo of periodosDisponibles; track periodo.valor) {
+          <option [value]="periodo.valor">{{periodo.nombre}}</option>
+        }
+      </select>
+    </div>
+    
+    <!-- Fechas personalizadas -->
+    @if (periodoSeleccionado === 'personalizado') {
+      <div class="custom-dates">
+        <div class="date-input">
+          <label for="fechaInicio">Desde:</label>
+          <input 
+            type="date" 
+            id="fechaInicio" 
+            [(ngModel)]="fechaInicio"
+            class="form-control">
         </div>
+        <div class="date-input">
+          <label for="fechaFin">Hasta:</label>
+          <input 
+            type="date" 
+            id="fechaFin" 
+            [(ngModel)]="fechaFin"
+            class="form-control">
+        </div>
+        <button 
+          class="btn btn-primary" 
+          (click)="generarReportePersonalizado()"
+          [disabled]="isLoading">
+          Generar Reporte
+        </button>
       </div>
     }
   </div>
 
-  <!-- Activity chart section -->
-  <div class="chart-section">
-    <h2>Actividad de Eventos</h2>
-    <div class="chart-container">
-      <div class="chart-bars">
-        <div class="chart-legend">
-          <div class="legend-item">
-            <div class="legend-color published"></div>
-            <span>Publicados</span>
+  <!-- Estado de carga -->
+  @if (isLoading) {
+    <div class="loading-container">
+      <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Cargando...</span>
+      </div>
+      <p>Generando reporte...</p>
+    </div>
+  }
+
+  <!-- Error -->
+  @if (error && !isLoading) {
+    <div class="error-container">
+      <div class="alert alert-danger" role="alert">
+        <i class="bi bi-exclamation-triangle"></i>
+        {{error}}
+        <button class="btn btn-outline-danger btn-sm ms-2" (click)="reintentar()">
+          Reintentar
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- Contenido del reporte -->
+  @if (reporte && !isLoading) {
+    <div class="reporte-content">
+      
+      <!-- Resumen de métricas -->
+      @if (reporte.resumen) {
+        <div class="stats-grid">
+          <div class="stat-card primary">
+            <div class="stat-icon">
+              <i class="bi bi-eye"></i>
+            </div>
+            <div class="stat-content">
+              <div class="stat-count">{{reporte.resumen.totalVisualizaciones}}</div>
+              <div class="stat-title">Visualizaciones</div>
+              <div class="stat-subtitle">
+                Promedio: {{reporte.resumen.promedioVisualizacionesDiarias | number:'1.1-1'}} / día
+              </div>
+            </div>
           </div>
-          <div class="legend-item">
-            <div class="legend-color attended"></div>
-            <span>Asistidos</span>
+
+          <div class="stat-card purple">
+            <div class="stat-icon">
+              <i class="bi bi-people"></i>
+            </div>
+            <div class="stat-content">
+              <div class="stat-count">{{reporte.resumen.totalSeguidoresNuevos}}</div>
+              <div class="stat-title">Seguidores Nuevos</div>
+            </div>
+          </div>
+
+          <div class="stat-card purple-light">
+            <div class="stat-icon">
+              <i class="bi bi-heart"></i>
+            </div>
+            <div class="stat-content">
+              <div class="stat-count">{{reporte.resumen.totalUsuariosInteresados}}</div>
+              <div class="stat-title">Usuarios Interesados</div>
+              <div class="stat-subtitle">
+                Promedio: {{reporte.resumen.promedioInteresadosPorEvento | number:'1.1-1'}} / evento
+              </div>
+            </div>
+          </div>
+
+          <div class="stat-card primary-light">
+            <div class="stat-icon">
+              <i class="bi bi-calendar-event"></i>
+            </div>
+            <div class="stat-content">
+              <div class="stat-count">{{reporte.resumen.totalEventos}}</div>
+              <div class="stat-title">Eventos</div>
+            </div>
           </div>
         </div>
+      }
 
-        <div class="chart">
-          @for (month of eventData; track month) {
-            <div class="month-data">
-              <div class="bars">
-                <div class="bar published" [style.height.%]="month.published * 20"></div>
-                <div class="bar attended" [style.height.%]="month.attended * 20"></div>
-              </div>
-              <div class="month-label">{{month.month}}</div>
-            </div>
-          }
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Two column layout for bottom sections -->
-  <div class="columns-container">
-    <!-- Favorite genres -->
-    <div class="column">
-      <div class="section-card">
-        <h2>Géneros Favoritos</h2>
-        <div class="genres-list">
-          @for (genre of favoriteGenres; track genre) {
-            <div class="genre-item">
-              <div class="genre-name">{{genre.name}}</div>
-              <div class="progress-container">
-                <div class="progress-bar" [style.width.%]="genre.percentage"></div>
-              </div>
-              <div class="genre-percentage">{{genre.percentage}}%</div>
-            </div>
-          }
-        </div>
-      </div>
-    </div>
-
-    <!-- Recent activity -->
-    <div class="column">
-      <div class="section-card">
-        <h2>Actividad Reciente</h2>
-        <div class="activity-list">
-          @for (activity of recentActivity; track activity) {
-            <div class="activity-item">
-              <div class="activity-icon">
-                <i class="bi bi-activity"></i>
-              </div>
-              <div class="activity-content">
-                <div class="activity-action">{{activity.action}}</div>
-                <div class="activity-date">{{activity.date}}</div>
+      <!-- Gráficos de métricas -->
+      @if (tieneDatos) {
+        <div class="charts-section">
+          
+          <!-- Visualizaciones del perfil -->
+          @if (datosVisualizaciones.length > 0) {
+            <div class="chart-container">
+              <h2>Visualizaciones del Perfil</h2>
+              <div class="chart">
+                @for (dato of datosVisualizaciones; track dato.fecha || dato.label) {
+                  <div class="chart-bar-container">
+                    <div 
+                      class="chart-bar visualizaciones"
+                      [style.height.%]="getBarHeight(dato.value, getMaxValue(datosVisualizaciones))">
+                      <span class="bar-value">{{dato.value}}</span>
+                    </div>
+                    <div class="chart-label">{{dato.label}}</div>
+                  </div>
+                }
               </div>
             </div>
           }
+
+          <!-- Seguidores nuevos -->
+          @if (datosSeguidores.length > 0) {
+            <div class="chart-container">
+              <h2>Seguidores Nuevos</h2>
+              <div class="chart">
+                @for (dato of datosSeguidores; track dato.fecha || dato.label) {
+                  <div class="chart-bar-container">
+                    <div 
+                      class="chart-bar seguidores"
+                      [style.height.%]="getBarHeight(dato.value, getMaxValue(datosSeguidores))">
+                      <span class="bar-value">{{dato.value}}</span>
+                    </div>
+                    <div class="chart-label">{{dato.label}}</div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
+          <!-- Usuarios interesados -->
+          @if (datosInteresados.length > 0) {
+            <div class="chart-container">
+              <h2>Usuarios Interesados en Eventos</h2>
+              <div class="chart">
+                @for (dato of datosInteresados; track dato.fecha || dato.label) {
+                  <div class="chart-bar-container">
+                    <div 
+                      class="chart-bar interesados"
+                      [style.height.%]="getBarHeight(dato.value, getMaxValue(datosInteresados))">
+                      <span class="bar-value">{{dato.value}}</span>
+                    </div>
+                    <div class="chart-label">{{dato.label}}</div>
+                  </div>
+                }
+              </div>
+            </div>
+          }
         </div>
+      }
+
+      <!-- Eventos más populares -->
+      @if (reporte.eventosMasPopulares && reporte.eventosMasPopulares.length > 0) {
+        <div class="section-card">
+          <h2>Eventos Más Populares</h2>
+          <div class="eventos-populares">
+            @for (evento of reporte.eventosMasPopulares; track evento.eventoId) {
+              <div class="evento-item">
+                <div class="evento-info">
+                  <h3>{{evento.tituloEvento}}</h3>
+                  <p class="evento-descripcion">{{evento.descripcionEvento}}</p>
+                  <div class="evento-details">
+                    <span class="evento-fecha">
+                      <i class="bi bi-calendar"></i>
+                      {{evento.fechaEvento}}
+                    </span>
+                    @if (evento.ubicacionEvento) {
+                      <span class="evento-ubicacion">
+                        <i class="bi bi-geo-alt"></i>
+                        {{evento.ubicacionEvento}}
+                      </span>
+                    }
+                  </div>
+                </div>
+                <div class="evento-stats">
+                  <div class="stat-badge">
+                    <i class="bi bi-heart-fill"></i>
+                    {{evento.cantidadInteresados}} interesados
+                  </div>
+                  @if (evento.esColaborador) {
+                    <div class="colaborador-badge">
+                      <i class="bi bi-star-fill"></i>
+                      Colaborador
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+    </div>
+  }
+
+  <!-- Sin datos -->
+  @if (!tieneDatos && !isLoading && !error && reporte) {
+    <div class="no-data-container">
+      <div class="no-data-content">
+        <i class="bi bi-graph-up"></i>
+        <h3>No hay datos disponibles</h3>
+        <p>No se encontraron métricas para el período seleccionado.</p>
+        <p>Intenta seleccionar un período diferente o espera a tener más actividad en tu perfil.</p>
       </div>
     </div>
-  </div>
+  }
 </div>

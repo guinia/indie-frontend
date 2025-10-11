@@ -1,4 +1,4 @@
-import { Component, OnInit, Output, EventEmitter, OnDestroy } from '@angular/core';
+import { Component, Input, OnInit, Output, EventEmitter, OnDestroy, OnChanges, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import daygridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
@@ -10,6 +10,8 @@ import { AuthService } from '../../core/services/auth.service';
 import { Subject, takeUntil } from 'rxjs';
 import { Calendario, FechaBloqueadaResponseDTO } from '../../core/models/calendario.model';
 
+
+
 @Component({
   selector: 'app-calendar',
   standalone: true,
@@ -17,8 +19,9 @@ import { Calendario, FechaBloqueadaResponseDTO } from '../../core/models/calenda
   templateUrl: './calendar.html',
   styleUrls: ['./calendar.scss']
 })
-export class Calendar implements OnInit, OnDestroy {
+export class Calendar implements OnInit, OnDestroy, OnChanges {
   
+  @Input() userId: string | null | undefined = null; // ID del usuario cuyo calendario se quiere mostrar
   @Output() dateClick = new EventEmitter<any>();
   
   public events: any[] = [];
@@ -29,13 +32,14 @@ export class Calendar implements OnInit, OnDestroy {
   public error = '';
 
   private destroy$ = new Subject<void>();
-  public currentUserId: string | null = null; // Se obtendrá del AuthService
+  public currentUserId: string | null = null; // Usuario logueado (para permisos)
+  public targetUserId: string | null = null; // Usuario cuyo calendario se muestra
 
   constructor(
     private calendarioService: CalendarioService,
     private authService: AuthService
   ) {
-    // Obtener ID del usuario logueado
+    // Obtener ID del usuario logueado (para permisos)
     this.currentUserId = this.authService.getCurrentUserId();
     console.log('Usuario logueado ID:', this.currentUserId);
     
@@ -48,6 +52,9 @@ export class Calendar implements OnInit, OnDestroy {
   ngOnInit(): void {
     console.log('Calendar component ngOnInit started');
     
+    // Configurar el usuario objetivo
+    this.setupTargetUser();
+    
     // Inicializar options primero
     this.setupCalendarOptions();
     console.log('Calendar options initialized:', this.options);
@@ -57,18 +64,32 @@ export class Calendar implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe(user => {
         if (user) {
-          console.log('👤 Usuario cambió, recargando calendario para:', user.nombre, user.apellido, '(ID:', user.id + ')');
+          console.log('Usuario cambió, recargando calendario para target:', this.targetUserId);
           this.currentUserId = user.id;
           this.loadCalendario();
         } else {
-          console.log('👤 Usuario deslogueado');
+          console.log('Usuario deslogueado');
           this.currentUserId = null;
-          this.error = '❌ No hay usuario logueado. Por favor, inicia sesión.';
+          this.error = 'No hay usuario logueado. Por favor, inicia sesión.';
           this.loading = false;
         }
       });
-    
-    console.log('Calendar component ngOnInit completed');
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    // Recargar calendario cuando cambia el userId input
+    if (changes['userId'] && !changes['userId'].firstChange) {
+      console.log('userId cambió, recargando calendario para:', this.userId);
+      this.setupTargetUser();
+      this.loadCalendario();
+    }
+  }
+
+  private setupTargetUser(): void {
+    // Usar el userId del input, o el del usuario logueado como fallback
+    this.targetUserId = this.userId || this.currentUserId;
+    console.log('Target user ID:', this.targetUserId);
+    console.log('Current user ID:', this.currentUserId);
   }
 
   ngOnDestroy(): void {
@@ -77,7 +98,7 @@ export class Calendar implements OnInit, OnDestroy {
   }
 
   private setupCalendarOptions(): void {
-    console.log('🔧 Setting up calendar options...');
+    console.log('Setting up calendar options...');
     
     this.options = {
       plugins: [daygridPlugin, timeGridPlugin, interactionPlugin],
@@ -106,17 +127,17 @@ export class Calendar implements OnInit, OnDestroy {
     this.loading = true;
     this.error = '';
     
-    // Verificar que hay usuario logueado
-    if (!this.currentUserId) {
-      this.error = 'No hay usuario logueado. Por favor, inicia sesión.';
+    // Verificar que hay usuario objetivo para mostrar
+    if (!this.targetUserId) {
+      this.error = 'No se especificó qué usuario mostrar.';
       this.loading = false;
       return;
     }
     
-    console.log('🔍 Cargando calendario para usuario logueado ID:', this.currentUserId);
-    console.log('🌐 URL:', `http://localhost:8080/api/calendario/usuario/id/${this.currentUserId}`);
+    console.log('Cargando calendario para usuario ID:', this.targetUserId);
+    console.log('URL:', `http://localhost:8080/api/calendario/usuario/id/${this.targetUserId}`);
     
-    this.calendarioService.obtenerCalendarioPorUsuarioId(this.currentUserId)
+    this.calendarioService.obtenerCalendarioPorUsuarioId(this.targetUserId)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (calendario: Calendario) => {
@@ -124,13 +145,13 @@ export class Calendar implements OnInit, OnDestroy {
           this.loadFechasBloqueadas();
         },
         error: (error: any) => {
-          console.error('❌ Error al cargar calendario desde backend:', error);
+          console.error('Error al cargar calendario desde backend:', error);
           
           // Verificar si es un error de conexión
           if (error.status === 0) {
             this.error = 'No se puede conectar al servidor backend. Verifica que esté ejecutándose en http://localhost:8080';
           } else if (error.status === 404) {
-            this.error = `El usuario logueado (ID: ${this.currentUserId}) no tiene calendario en el servidor. Contacta al administrador.`;
+            this.error = `El usuario (ID: ${this.targetUserId}) no tiene calendario en el servidor.`;
           } else if (error.status === 500) {
             this.error = `Error interno del servidor: ${error.error?.message || 'Error desconocido'}`;
           } else {
@@ -147,7 +168,9 @@ export class Calendar implements OnInit, OnDestroy {
       this.loadBasicCalendar();
       return;
     }
-
+    
+    console.log('Cargando fechas bloqueadas para calendario ID:', this.calendario.id);
+    
     this.calendarioService.obtenerFechasBloqueadas(this.calendario.id)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
@@ -157,7 +180,7 @@ export class Calendar implements OnInit, OnDestroy {
           this.loading = false;
         },
         error: (error: any) => {
-          console.error('❌ Error al cargar fechas bloqueadas:', error);
+          console.error('Error al cargar fechas bloqueadas:', error);
           
           if (error.status === 0) {
             this.error = 'No se puede conectar al servidor para cargar fechas bloqueadas.';
@@ -255,6 +278,12 @@ export class Calendar implements OnInit, OnDestroy {
   }
 
   onDateClick(info: any): void {
+    // Solo permitir interacción si es el calendario del usuario logueado
+    if (this.targetUserId !== this.currentUserId) {
+      console.log('No se puede interactuar con calendario de otro usuario');
+      return;
+    }
+
     // Verificar si la fecha tiene bloqueos
     const fechasBloqueadasEnEstaFecha = this.fechasBloqueadas.filter(fecha => {
       if (!fecha.fechaInicio || !fecha.fechaFin) return false;
