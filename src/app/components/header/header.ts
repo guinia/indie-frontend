@@ -9,6 +9,9 @@ import { Filter } from "../filter/filter";
 import { SearchService } from '../../services/search.service';
 import { ChatServiceFacade } from '../../services/chat.service';
 import { NotificationService } from '../../services/notification.service';
+import { NotificationApiService } from '../../core/services/notification-api.service';
+import { NotificacionDto } from '../../core/models/notification.models';
+import { UserService } from '../../services/user.service';
 
 @Component({
   selector: 'app-header',
@@ -26,14 +29,16 @@ export class Header implements OnInit, OnDestroy {
 
   // Notificaciones dropdown
   showNotif = false;
-  recentNotifs: { id: string; contenidoNotificacion: string; createdAt?: string; actionUrl?: string }[] = [];
+  recentNotifs: (NotificacionDto & { read?: boolean })[] = [];
   loadingNotifs = false;
 
   constructor(
     private router: Router,
     private searchService: SearchService,
     public chatFacade: ChatServiceFacade,
-    public notif: NotificationService
+    public notif: NotificationService,
+    private notifApi: NotificationApiService,
+    private userService: UserService
   ) {}
 
   ngOnInit(): void {
@@ -114,15 +119,91 @@ export class Header implements OnInit, OnDestroy {
 
   private loadRecentNotifs() {
     this.loadingNotifs = true;
-    this.notif.getRecent(6).subscribe((list: any[]) => {
+    this.notif.getRecent(6).subscribe((list: NotificacionDto[]) => {
       this.recentNotifs = (list || []).slice(0, 6);
       this.loadingNotifs = false;
     }, () => { this.loadingNotifs = false; });
   }
 
-  openNotification(n: { actionUrl?: string }) {
-    const url = n?.actionUrl || '/configuracion-profile/notificaciones';
-    this.showNotif = false;
-    this.router.navigateByUrl(url);
+  openNotification(n: NotificacionDto & { read?: boolean }) {
+    const tipo = (n.tipo || '').toLowerCase();
+    const isFollow = this.isFollowType(tipo);
+
+    const navigateTo = (url: string) => {
+      if (!n.leida && !n.read) {
+        this.notifApi.markRead([n.id]).subscribe({
+          next: () => {
+            n.read = true;
+            n.leida = true;
+            const current = this.notif.unreadCount$.value;
+            if (current > 0) this.notif.unreadCount$.next(current - 1);
+          }
+        });
+      }
+      this.showNotif = false;
+      this.router.navigateByUrl(url);
+    };
+
+    // Si es seguimiento y no tenemos username, resolvemos por ID
+    if (isFollow && (!n.usuarioEmisor?.username) && n.usuarioEmisor?.id) {
+      this.userService.getPerfilPorId(n.usuarioEmisor.id).subscribe({
+        next: (u) => {
+          if (u?.username) navigateTo(`/profile/${u.username}`);
+          else navigateTo(this.determineNavigationUrl(n));
+        },
+        error: () => navigateTo(this.determineNavigationUrl(n))
+      });
+      return;
+    }
+
+    navigateTo(this.determineNavigationUrl(n));
+  }
+
+  private isFollowType(tipo: string): boolean {
+    const t = this.normalize(tipo);
+    return t.includes('seguidor') || t.includes('follow');
+  }
+
+  private normalize(s: string): string {
+    return (s || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]+/g, '')
+      .trim();
+  }
+
+  private determineNavigationUrl(n: NotificacionDto): string {
+    if (n.actionUrl) return n.actionUrl;
+    const tipo = (n.tipo || '').toLowerCase();
+    switch (tipo) {
+      case 'follow':
+      case 'nuevo seguidor':
+      case 'seguidor':
+      case 'seguimiento':
+        if (n.usuarioEmisor?.username) return `/profile/${n.usuarioEmisor.username}`;
+        return '/configuracion-profile/notificaciones';
+      case 'like':
+      case 'comment':
+      case 'comentario':
+        if (n.eventoRelacionado?.id) return '/calendario';
+        if (n.usuarioEmisor?.username) return `/profile/${n.usuarioEmisor.username}`;
+        return '/configuracion-profile/notificaciones';
+      case 'event':
+      case 'evento':
+      case 'interesado':
+      case 'interesado en evento':
+      case 'invitación a colaborar':
+      case 'invitacion a colaborar':
+        return '/calendario';
+      case 'system':
+      case 'sistema':
+        return '/mis-eventos';
+      default:
+        if (n.usuarioEmisor?.username && !n.eventoRelacionado?.id) return `/profile/${n.usuarioEmisor.username}`;
+        return '/configuracion-profile/notificaciones';
+    }
   }
 }
+
+
+

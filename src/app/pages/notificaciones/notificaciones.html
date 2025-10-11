@@ -33,39 +33,37 @@
           <p>No hay notificaciones {{ activeFilter === 'unread' ? 'sin leer' : '' }}</p>
         </div>
       }
-      @for (notification of filteredNotifications; track notification) {
+      @for (notification of filteredNotifications; track notification.id) {
         <div
           class="notification-item"
           [class.unread]="!notification.read"
-          (click)="markAsRead(notification)">
-          @if (notification.user) {
-            <div class="notification-avatar">
-              <img [src]="notification.user.avatar || 'assets/avatar-placeholder.svg'" alt="User avatar">
-            </div>
-          }
-          @if (!notification.user) {
-            <div class="notification-icon">
-              <i class="bi" [ngClass]="getIconForType(notification.type)"></i>
-            </div>
-          }
+          (click)="open(notification)">
+          
+          <!-- Avatar del usuario emisor -->
+          <div class="notification-avatar">
+            <img 
+              [src]="getUserAvatar(notification)" 
+              [alt]="notification.usuarioEmisor?.nombreUsuario || 'Usuario'"
+              class="user-avatar"
+              (error)="onAvatarError($event)"
+            />
+          </div>
+          
           <div class="notification-content">
             <div class="notification-message">
-              @if (notification.user) {
-                <span class="user-name">{{notification.user.name}}</span>
-              }
-              {{notification.message}}
+              {{notification.contenidoNotificacion}}
             </div>
-            <div class="notification-time">{{notification.time}}</div>
+            <div class="notification-time">{{notification.createdAt | date:'short'}}</div>
           </div>
+          
           @if (!notification.read) {
             <div class="notification-status">
               <span class="status-dot"></span>
             </div>
           }
+          
           <div class="notification-action">
-            <a [routerLink]="notification.actionUrl">
-              <i class="bi bi-chevron-right"></i>
-            </a>
+            <i class="bi bi-chevron-right"></i>
           </div>
         </div>
       }
