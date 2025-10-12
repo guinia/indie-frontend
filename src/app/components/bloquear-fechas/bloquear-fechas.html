@@ -22,7 +22,12 @@
           class="form-control">
         @if (rangoForm.get('fechaDesde')?.invalid && rangoForm.get('fechaDesde')?.touched) {
           <div class="error-message">
-            La fecha desde es requerida y debe ser igual o posterior a hoy.
+            @if (rangoForm.get('fechaDesde')?.errors?.['required']) {
+              La fecha desde es requerida.
+            }
+            @if (rangoForm.get('fechaDesde')?.errors?.['pastDate']) {
+              No se pueden bloquear fechas pasadas.
+            }
           </div>
         }
       </div>
@@ -43,6 +48,19 @@
             @if (rangoForm.get('fechaHasta')?.errors?.['invalidRange']) {
               La fecha hasta debe ser posterior a la fecha desde.
             }
+          </div>
+        }
+        
+        <!-- Mostrar errores de conflicto -->
+        @if (hasConflictError) {
+          <div class="conflict-error">
+            <div class="conflict-message">
+              <i class="bi bi-exclamation-triangle"></i>
+              {{ conflictErrorMessage }}
+            </div>
+            <div class="conflict-details">
+              {{ conflictErrorDetails }}
+            </div>
           </div>
         }
       </div>

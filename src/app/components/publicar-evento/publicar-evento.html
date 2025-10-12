@@ -28,6 +28,15 @@
       <div>
         <label for="fecha">Fecha del Evento</label>
         <input id="fecha" type="date" formControlName="fecha" />
+        <!-- Mensajes de validación de conflictos -->
+        <div class="validation-messages" *ngIf="applyForm.get('fecha')?.errors">
+          <div class="error-message" *ngIf="applyForm.get('fecha')?.errors?.['fechaBloqueada']">
+            ⚠️ Esta fecha/hora está bloqueada en tu calendario
+          </div>
+          <div class="error-message" *ngIf="applyForm.get('fecha')?.errors?.['eventoExistente']">
+            ⚠️ Ya tienes un evento programado en esta fecha/hora
+          </div>
+        </div>
       </div>
 
       <div>

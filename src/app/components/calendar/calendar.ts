@@ -41,7 +41,6 @@ export class Calendar implements OnInit, OnDestroy, OnChanges {
   ) {
     // Obtener ID del usuario logueado (para permisos)
     this.currentUserId = this.authService.getCurrentUserId();
-    console.log('Usuario logueado ID:', this.currentUserId);
     
     if (!this.currentUserId) {
       console.error('No hay usuario logueado o no se pudo obtener el ID');
@@ -50,25 +49,20 @@ export class Calendar implements OnInit, OnDestroy, OnChanges {
   }
 
   ngOnInit(): void {
-    console.log('Calendar component ngOnInit started');
-    
     // Configurar el usuario objetivo
     this.setupTargetUser();
     
     // Inicializar options primero
     this.setupCalendarOptions();
-    console.log('Calendar options initialized:', this.options);
     
     // Suscribirse a cambios del usuario actual
     this.authService.currentUser$
       .pipe(takeUntil(this.destroy$))
       .subscribe(user => {
         if (user) {
-          console.log('Usuario cambió, recargando calendario para target:', this.targetUserId);
           this.currentUserId = user.id;
           this.loadCalendario();
         } else {
-          console.log('Usuario deslogueado');
           this.currentUserId = null;
           this.error = 'No hay usuario logueado. Por favor, inicia sesión.';
           this.loading = false;
@@ -79,7 +73,6 @@ export class Calendar implements OnInit, OnDestroy, OnChanges {
   ngOnChanges(changes: SimpleChanges): void {
     // Recargar calendario cuando cambia el userId input
     if (changes['userId'] && !changes['userId'].firstChange) {
-      console.log('userId cambió, recargando calendario para:', this.userId);
       this.setupTargetUser();
       this.loadCalendario();
     }
@@ -88,8 +81,6 @@ export class Calendar implements OnInit, OnDestroy, OnChanges {
   private setupTargetUser(): void {
     // Usar el userId del input, o el del usuario logueado como fallback
     this.targetUserId = this.userId || this.currentUserId;
-    console.log('Target user ID:', this.targetUserId);
-    console.log('Current user ID:', this.currentUserId);
   }
 
   ngOnDestroy(): void {
@@ -98,11 +89,10 @@ export class Calendar implements OnInit, OnDestroy, OnChanges {
   }
 
   private setupCalendarOptions(): void {
-    console.log('Setting up calendar options...');
     
     this.options = {
       plugins: [daygridPlugin, timeGridPlugin, interactionPlugin],
-      defaultDate: new Date(),
+      initialDate: new Date(),
       locale: esLocale,
       height: 'auto',
       headerToolbar: {
@@ -111,16 +101,18 @@ export class Calendar implements OnInit, OnDestroy, OnChanges {
         right: 'dayGridMonth,timeGridWeek,timeGridDay'
       },
       events: [], // Inicializar vacío
+      eventDisplay: 'block', // Mostrar eventos como bloques
+      displayEventTime: false, // No mostrar hora automática para evitar duplicación con nuestros títulos
+      // Configuración específica para mantener diferenciación visual
+      dayMaxEvents: false, // No limitar eventos por día
+      moreLinkClick: 'popover',
       dateClick: (info: any) => {
-        console.log('Date clicked:', info);
         this.onDateClick(info);
       },
       dayCellClassNames: (arg: any) => {
         return this.getDayCellClasses(arg.date);
       }
     };
-    
-    console.log('Calendar options setup completed');
   }
 
   private loadCalendario(): void {
@@ -133,9 +125,6 @@ export class Calendar implements OnInit, OnDestroy, OnChanges {
       this.loading = false;
       return;
     }
-    
-    console.log('Cargando calendario para usuario ID:', this.targetUserId);
-    console.log('URL:', `http://localhost:8080/api/calendario/usuario/id/${this.targetUserId}`);
     
     this.calendarioService.obtenerCalendarioPorUsuarioId(this.targetUserId)
       .pipe(takeUntil(this.destroy$))
@@ -168,8 +157,6 @@ export class Calendar implements OnInit, OnDestroy, OnChanges {
       this.loadBasicCalendar();
       return;
     }
-    
-    console.log('Cargando fechas bloqueadas para calendario ID:', this.calendario.id);
     
     this.calendarioService.obtenerFechasBloqueadas(this.calendario.id)
       .pipe(takeUntil(this.destroy$))
@@ -204,67 +191,124 @@ export class Calendar implements OnInit, OnDestroy, OnChanges {
   }
 
   private updateCalendarEvents(): void {
-    // Eventos de ejemplo (en una aplicación real vendrían del backend)
-    this.events = [
-      {
-        title: "Evento 1",
-        start: new Date(),
-        description: "Descripción del evento 1",
-        color: '#3498db'
-      },
-      {
-        title: "Evento 2",
-        start: new Date(new Date().getTime() + 24 * 60 * 60 * 1000), 
-        description: "Descripción del evento 2",
-        color: '#3498db'
-      },
-      {
-        title: "Evento 3",
-        start: new Date(new Date().getTime() + 48 * 60 * 60 * 1000),
-        end: new Date(new Date().getTime() + 72 * 60 * 60 * 1000),
-        description: "Descripción del evento 3",
-        color: '#3498db'
-      }
-    ];
-
-    // Agregar fechas bloqueadas como eventos normales
-    this.fechasBloqueadas.forEach(fecha => {
-      if (fecha.fechaInicio && fecha.fechaFin) {
-        // El backend ahora devuelve fechas como strings LocalDate (YYYY-MM-DD)
-        const fechaInicio = new Date(fecha.fechaInicio + 'T00:00:00');
-        const fechaFin = new Date(fecha.fechaFin + 'T23:59:59');
+    this.events = [];
+    
+    // Procesar eventos reales del calendario DTO
+    if (this.calendario?.fechas && this.calendario.fechas.length > 0) {
+      
+      this.calendario.fechas.forEach((fecha: any) => {
         
-        // Determinar el título según el tipo de bloqueo
-        let title = '';
-        const motivo = fecha.motivo || 'No disponible';
-        
-        if (fecha.todoElDia) {
-          // Bloqueo de todo el día: solo mostrar motivo
-          title = motivo;
-        } else {
-          // Bloqueo parcial: mostrar horario + motivo en formato HH:MM
-          const horaInicio = this.formatearHora(fecha.horaInicio || '00:00');
-          const horaFin = this.formatearHora(fecha.horaFin || '23:59');
-          title = `${horaInicio} a ${horaFin}: ${motivo}`;
-        }
-        
-        this.events.push({
-          title: title,
-          start: fechaInicio,
-          end: fechaFin,
-          allDay: fecha.todoElDia,
-          color: '#dc3545', // Rojo para fechas bloqueadas
-          textColor: '#ffffff',
-          extendedProps: {
-            motivo: fecha.motivo,
-            tipo: 'bloqueada',
-            todoElDia: fecha.todoElDia,
-            horaInicio: fecha.horaInicio,
-            horaFin: fecha.horaFin
+        if (fecha.tipo === 'EVENTO') {
+          // Es un evento publicado
+          
+          // Crear fechas apropiadas según el tipo de evento
+          let fechaInicio, fechaFin;
+          const isAllDay = fecha.todoElDia === true;
+          
+          if (isAllDay) {
+            // Para eventos de todo el día, FullCalendar necesita que la fecha de fin sea el día siguiente
+            fechaInicio = fecha.fechaDesde; // String YYYY-MM-DD
+            
+            // Para eventos de todo el día, la fecha de fin debe ser el día siguiente
+            const fechaFinDate = new Date(fecha.fechaHasta);
+            fechaFinDate.setDate(fechaFinDate.getDate() + 1);
+            fechaFin = fechaFinDate.toISOString().split('T')[0]; // YYYY-MM-DD del día siguiente
+          } else {
+            // Para eventos con horario, usar fecha + hora
+            fechaInicio = new Date(fecha.fechaDesde + 'T' + (fecha.horaDesde || '00:00:00'));
+            fechaFin = new Date(fecha.fechaHasta + 'T' + (fecha.horaHasta || '23:59:59'));
           }
-        });
-      }
-    });
+          
+          // Formatear título - mostrar rango horario para eventos no-allDay
+          let title = fecha.eventoTitulo || 'Evento sin título';
+          if (!isAllDay && fecha.horaDesde && fecha.horaHasta) {
+            const horaInicio = this.formatearHora(fecha.horaDesde);
+            const horaFin = this.formatearHora(fecha.horaHasta);
+            title = `${horaInicio}-${horaFin}: ${title}`;
+          }
+          
+          const evento = {
+            title: title,
+            start: fechaInicio,
+            end: fechaFin,
+            allDay: isAllDay,
+            color: '#28a745', // Verde para todos los eventos
+            textColor: '#ffffff',
+            borderColor: '#28a745',
+            backgroundColor: '#28a745',
+            className: isAllDay ? 'evento-todo-dia' : 'evento-con-horario', // Clase CSS personalizada
+            extendedProps: {
+              tipo: 'evento',
+              eventoId: fecha.eventoId,
+              descripcion: fecha.eventoDescripcion,
+              ubicacion: fecha.eventoUbicacion,
+              organizador: fecha.eventoUsuarioNombre,
+              username: fecha.eventoUsername,
+              originalTodoElDia: fecha.todoElDia // Para debugging
+            }
+          };
+          
+          this.events.push(evento);
+          
+        } else if (fecha.tipo === 'BLOQUEO') {
+          // Es un bloqueo de fecha
+          
+          // Crear fechas apropiadas según el tipo de bloqueo
+          let fechaInicio, fechaFin;
+          const isAllDay = fecha.todoElDia === true;
+          
+          if (isAllDay) {
+            // Para bloqueos de todo el día, FullCalendar necesita que la fecha de fin sea el día siguiente
+            fechaInicio = fecha.fechaDesde; // String YYYY-MM-DD
+            
+            // Para bloqueos de todo el día, la fecha de fin debe ser el día siguiente
+            const fechaFinDate = new Date(fecha.fechaHasta);
+            fechaFinDate.setDate(fechaFinDate.getDate() + 1);
+            fechaFin = fechaFinDate.toISOString().split('T')[0]; // YYYY-MM-DD del día siguiente
+          } else {
+            // Para bloqueos con horario, usar fecha + hora específica
+            fechaInicio = new Date(fecha.fechaDesde + 'T' + (fecha.horaDesde || '00:00:00'));
+            fechaFin = new Date(fecha.fechaHasta + 'T' + (fecha.horaHasta || '23:59:59'));
+          }
+          
+          // Determinar el título según el tipo de bloqueo
+          const motivo = fecha.motivo || 'No disponible';
+          let title;
+          
+          if (isAllDay) {
+            title = motivo;
+          } else {
+            // Para bloqueos con horario, mostrar rango completo
+            const horaInicio = this.formatearHora(fecha.horaDesde || '00:00');
+            const horaFin = this.formatearHora(fecha.horaHasta || '23:59');
+            title = `${horaInicio}-${horaFin}: ${motivo}`;
+          }
+          
+          const bloqueo = {
+            title: title,
+            start: fechaInicio,
+            end: fechaFin,
+            allDay: isAllDay,
+            color: isAllDay ? '#c567ff' : '#dc3545', // Violeta para todo el día, rojo para con horario
+            textColor: '#ffffff',
+            borderColor: isAllDay ? '#6f42c1' : '#dc3545',
+            backgroundColor: isAllDay ? '#6f42c1' : '#dc3545',
+            className: isAllDay ? 'bloqueo-todo-dia' : 'bloqueo-con-horario', // Clase CSS personalizada
+            extendedProps: {
+              tipo: 'bloqueo',
+              motivo: fecha.motivo,
+              todoElDia: fecha.todoElDia,
+              horaInicio: fecha.horaDesde,
+              horaFin: fecha.horaHasta
+            }
+          };
+          
+          this.events.push(bloqueo);
+        }
+      });
+    } else {
+      // No se encontraron fechas en el calendario
+    }
 
     // Actualizar las opciones del calendario
     this.options = { ...this.options, events: this.events };
@@ -280,7 +324,6 @@ export class Calendar implements OnInit, OnDestroy, OnChanges {
   onDateClick(info: any): void {
     // Solo permitir interacción si es el calendario del usuario logueado
     if (this.targetUserId !== this.currentUserId) {
-      console.log('No se puede interactuar con calendario de otro usuario');
       return;
     }
 
@@ -315,33 +358,56 @@ export class Calendar implements OnInit, OnDestroy, OnChanges {
   }
 
   private formatearHora(hora: string): string {
+    // Si no hay hora, devolver default
+    if (!hora || hora === '') {
+      return '00:00';
+    }
+    
+    // Convertir a string si no lo es
+    const horaStr = String(hora).trim();
+    
     // Si la hora ya está en formato HH:MM, devolverla tal como está
-    if (hora && hora.match(/^\d{2}:\d{2}$/)) {
-      return hora;
+    if (horaStr.match(/^\d{1,2}:\d{2}$/)) {
+      const partes = horaStr.split(':');
+      const horas = partes[0].padStart(2, '0');
+      const minutos = partes[1].padStart(2, '0');
+      return `${horas}:${minutos}`;
     }
     
     // Si la hora viene en formato HH:MM:SS, extraer solo HH:MM
-    if (hora && hora.match(/^\d{2}:\d{2}:\d{2}$/)) {
-      return hora.substring(0, 5);
+    if (horaStr.match(/^\d{1,2}:\d{2}:\d{2}$/)) {
+      const partes = horaStr.split(':');
+      const horas = partes[0].padStart(2, '0');
+      const minutos = partes[1].padStart(2, '0');
+      return `${horas}:${minutos}`;
     }
     
-    // Si la hora viene en otro formato, intentar parsearla
+    // Si es solo números (ej: "21" para "21:00")
+    if (horaStr.match(/^\d{1,2}$/)) {
+      const horas = horaStr.padStart(2, '0');
+      return `${horas}:00`;
+    }
+    
+    // Intentar limpiar y parsear
     try {
-      // Si es una hora como "09:30:00" o similar
-      if (hora && hora.includes(':')) {
-        const partes = hora.split(':');
+      if (horaStr.includes(':')) {
+        const partes = horaStr.split(':');
         if (partes.length >= 2) {
-          const horas = partes[0].padStart(2, '0');
-          const minutos = partes[1].padStart(2, '0');
-          return `${horas}:${minutos}`;
+          // Limpiar cada parte de caracteres no numéricos
+          const horas = partes[0].replace(/\D/g, '').padStart(2, '0');
+          const minutos = partes[1].replace(/\D/g, '').padStart(2, '0');
+          
+          if (horas && minutos && !isNaN(parseInt(horas)) && !isNaN(parseInt(minutos))) {
+            return `${horas}:${minutos}`;
+          }
         }
       }
     } catch (error) {
       console.error('Error al formatear hora:', hora, error);
     }
     
-    // Fallback: devolver la hora original o un valor por defecto
-    return hora || '00:00';
+    // Fallback final
+    return '00:00';
   }
 
   // Método público para recargar datos después de bloquear fechas

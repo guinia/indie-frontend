@@ -7,6 +7,7 @@ import { HttpEventType } from '@angular/common/http';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 
 import { EventoService } from '../../services/evento.service';
+import { CalendarioService } from '../../services/calendario.service';
 import { CdkAutofill } from "@angular/cdk/text-field";
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../../core/services/auth.service';
@@ -16,6 +17,7 @@ import { Usuario } from '../../core/models/usuario.model';
 import { NgZone } from '@angular/core';
 import Swal from 'sweetalert2';
 import { ImageDisplayComponent } from '../image-display/image-display.component';
+import { FechaBloqueadaResponseDTO } from '../../core/models/calendario.model';
 
 @Component({
   selector: 'app-publicar-evento',
@@ -47,6 +49,13 @@ export class PublicarEvento implements OnInit {
   isDragging: boolean = false;
   uploadProgress: number = 0;
   isUploading: boolean = false;
+  
+  // Variables para validaciones de conflictos
+  fechasBloqueadas: FechaBloqueadaResponseDTO[] = [];
+  eventosPublicados: any[] = [];
+  calendarioCompleto: any = null;
+  calendarioId: string | null = null;
+  hasConflicts: boolean = false;
   
   // Getters para la UI
   get colaboradoresCount(): number {
@@ -176,6 +185,7 @@ export class PublicarEvento implements OnInit {
 
   constructor(
     private eventoService: EventoService,
+    private calendarioService: CalendarioService,
     private authService: AuthService,
     private colaboradoresService: ColaboradoresService,
     private archivoEventoService: ArchivoEventoService,
@@ -279,6 +289,15 @@ export class PublicarEvento implements OnInit {
     console.log('Token almacenado:', this.authService.getToken());
     console.log('¿Usuario autenticado?', this.authService.isAuthenticated());
     
+    // Obtener el calendario ID del usuario actual
+    this.currentUserId = this.authService.getCurrentUserId();
+    console.log('ID del usuario actual:', this.currentUserId);
+    
+    if (this.currentUserId) {
+      // Obtener el calendario del usuario para validaciones
+      this.cargarDatosCalendario();
+    }
+    
     // If a draft ID or published event ID was provided, load it directly
     if (this.data && this.data.draftId) {
       this.draftId = this.data.draftId;
@@ -289,9 +308,6 @@ export class PublicarEvento implements OnInit {
       this.cargarBorradorDirecto(this.draftId);
     }
     console.log('Usuario actual:', this.authService.getCurrentUser());
-    
-    this.currentUserId = this.authService.getCurrentUserId();
-    console.log('ID del usuario actual:', this.currentUserId);
     
     // Inicializar los arrays para evitar problemas con referencias nulas
     this.colaboradores = [];
@@ -321,6 +337,15 @@ export class PublicarEvento implements OnInit {
           this.mostrarResultados = false;
         }
       });
+      
+    // Agregar validaciones de conflicto en tiempo real
+    this.applyForm.get('fecha')?.valueChanges.subscribe(() => {
+      this.validateConflicts();
+    });
+    
+    this.applyForm.get('hora')?.valueChanges.subscribe(() => {
+      this.validateConflicts();
+    });
   }
   
   // Métodos para gestionar la búsqueda y los colaboradores
@@ -648,6 +673,8 @@ export class PublicarEvento implements OnInit {
   }
 
   submitApplication() {
+    console.log('🚀 Iniciando submitApplication...');
+    
     if (!this.currentUserId) {
       Swal.fire({
         icon: 'warning',
@@ -658,6 +685,42 @@ export class PublicarEvento implements OnInit {
       });
       return; // Cancelar la operación si no hay usuario
     }
+
+    // Verificar errores de conflicto antes de proceder
+    const fechaControl = this.applyForm.get('fecha');
+    const horaControl = this.applyForm.get('hora');
+    
+    console.log('🔍 Verificando errores de formulario...');
+    console.log('Errores en fecha:', fechaControl?.errors);
+    console.log('Errores en hora:', horaControl?.errors);
+    
+    // Ejecutar validación de conflictos una vez más para asegurar
+    this.validateConflicts();
+    
+    // Verificar si hay errores de conflicto
+    if (fechaControl?.errors?.['fechaBloqueada']) {
+      console.log('❌ Bloqueando envío: fecha bloqueada detectada');
+      Swal.fire({
+        icon: 'error',
+        title: 'Fecha bloqueada',
+        text: 'No puedes crear un evento en una fecha/hora que has bloqueado en tu calendario.',
+        confirmButtonText: 'Entendido'
+      });
+      return;
+    }
+    
+    if (fechaControl?.errors?.['eventoExistente']) {
+      console.log('❌ Bloqueando envío: evento existente detectado');
+      Swal.fire({
+        icon: 'error',
+        title: 'Conflicto de eventos',
+        text: 'Ya tienes un evento programado en esta fecha/hora. Por favor, elige una fecha/hora diferente.',
+        confirmButtonText: 'Entendido'
+      });
+      return;
+    }
+    
+    console.log('✅ No hay conflictos, procediendo con el envío...');
 
     // Activar indicador de guardado
     this.isSaving = true;
@@ -1357,5 +1420,231 @@ export class PublicarEvento implements OnInit {
         window.location.href = '/mis-eventos';
       }, 500);
     });
+  }
+  
+  // Método para cargar datos del calendario para validaciones
+  private cargarDatosCalendario(): void {
+    if (!this.currentUserId) return;
+    
+    // Obtener el calendario del usuario
+    this.calendarioService.obtenerCalendarioPorUsuarioId(this.currentUserId).subscribe({
+      next: (calendario: any) => {
+        if (calendario) {
+          this.calendarioId = calendario.id;
+          this.loadFechasBloqueadas();
+          this.loadEventosPublicados();
+          
+          // Ejecutar validación inicial después de un breve delay para asegurar que los datos se carguen
+          setTimeout(() => {
+            this.validateConflicts();
+          }, 1000);
+        }
+      },
+      error: (error: any) => {
+        console.error('Error al cargar calendario:', error);
+      }
+    });
+  }
+  
+  // Cargar fechas bloqueadas
+  private loadFechasBloqueadas(): void {
+    console.log('🔄 Cargando fechas bloqueadas...');
+    console.log('Calendario ID:', this.calendarioId);
+    
+    if (this.calendarioId) {
+      console.log('� Usando calendario ID para obtener fechas bloqueadas:', this.calendarioId);
+      this.calendarioService.obtenerFechasBloqueadasFuturas(this.calendarioId).subscribe({
+        next: (fechas: FechaBloqueadaResponseDTO[]) => {
+          this.fechasBloqueadas = fechas || [];
+          console.log('🚫 Fechas bloqueadas cargadas:', this.fechasBloqueadas.length, fechas);
+          
+          // Verificar si hay validaciones pendientes después de cargar datos
+          setTimeout(() => {
+            if (this.applyForm.get('fecha')?.value && this.applyForm.get('hora')?.value) {
+              this.validateConflicts();
+            }
+          }, 100);
+        },
+        error: (error: any) => {
+          console.error('Error al cargar fechas bloqueadas:', error);
+        }
+      });
+    }
+  }
+  
+  // Cargar eventos publicados del usuario
+  private loadEventosPublicados(): void {
+    if (this.currentUserId) {
+      this.eventoService.getEventosPublicadosPorUsuario(this.currentUserId).subscribe({
+        next: (eventos: any[]) => {
+          this.eventosPublicados = eventos || [];
+          
+          // Verificar si hay validaciones pendientes después de cargar datos
+          setTimeout(() => {
+            if (this.applyForm.get('fecha')?.value && this.applyForm.get('hora')?.value) {
+              this.validateConflicts();
+            }
+          }, 100);
+        },
+        error: (error: any) => {
+          console.error('Error al cargar eventos:', error);
+        }
+      });
+    }
+  }
+  
+  // Método para validar conflictos con fechas bloqueadas y eventos existentes
+  private validateConflicts(): void {
+    const fechaControl = this.applyForm.get('fecha');
+    const horaControl = this.applyForm.get('hora');
+    
+    if (!fechaControl?.value || !horaControl?.value) {
+      return;
+    }
+    
+    const fechaSeleccionada = new Date(fechaControl.value);
+    const horaSeleccionada = horaControl.value;
+    
+    // Verificar solapamiento con fechas bloqueadas
+    const conflictoFechaBloqueada = this.verificarSolapamientoFechasBloqueadas(fechaSeleccionada, horaSeleccionada);
+    
+    // Verificar solapamiento con eventos existentes
+    const conflictoEventos = this.verificarSolapamientoEventos(fechaSeleccionada, horaSeleccionada);
+    
+    // Establecer errores en los controles si hay conflictos
+    if (conflictoFechaBloqueada) {
+      fechaControl.setErrors({ 
+        ...fechaControl.errors, 
+        fechaBloqueada: 'Esta fecha/hora está bloqueada' 
+      });
+      this.cdr.detectChanges();
+    } else if (conflictoEventos) {
+      fechaControl.setErrors({ 
+        ...fechaControl.errors, 
+        eventoExistente: 'Ya existe un evento en esta fecha/hora' 
+      });
+      this.cdr.detectChanges();
+    } else {
+      // Limpiar errores específicos de conflicto
+      if (fechaControl.errors) {
+        delete fechaControl.errors['fechaBloqueada'];
+        delete fechaControl.errors['eventoExistente'];
+        
+        // Si no quedan errores, establecer el control como válido
+        if (Object.keys(fechaControl.errors).length === 0) {
+          fechaControl.setErrors(null);
+        }
+      }
+      this.cdr.detectChanges();
+    }
+  }
+  
+  // Verificar solapamiento con fechas bloqueadas
+  private verificarSolapamientoFechasBloqueadas(fecha: Date, hora: string): boolean {
+    if (!this.fechasBloqueadas || this.fechasBloqueadas.length === 0) {
+      return false;
+    }
+    
+    const fechaStr = fecha.toISOString().split('T')[0];
+    
+    return this.fechasBloqueadas.some(fechaBloqueada => {
+      const fechaBloqueadaDate = new Date(fechaBloqueada.fechaInicio);
+      const fechaBloqueadaStr = fechaBloqueadaDate.toISOString().split('T')[0];
+      
+      if (fechaStr === fechaBloqueadaStr) {
+        // Si es el mismo día, verificar el rango de horas
+        if (fechaBloqueada.horaInicio && fechaBloqueada.horaFin) {
+          return this.verificarSolapamientoHorario(hora, fechaBloqueada.horaInicio, fechaBloqueada.horaFin);
+        }
+        // Si no tiene horas específicas, toda la fecha está bloqueada
+        return true;
+      }
+      
+      return false;
+    });
+  }
+  
+  // Verificar solapamiento con eventos existentes
+  private verificarSolapamientoEventos(fecha: Date, hora: string): boolean {
+    if (!this.eventosPublicados || this.eventosPublicados.length === 0) {
+      return false;
+    }
+    
+    const fechaStr = fecha.toISOString().split('T')[0];
+    
+    return this.eventosPublicados.some(evento => {
+      // Determinar la fecha y hora del evento existente
+      let eventoFecha: Date;
+      let eventoHora: string;
+      
+      try {
+        // Priorizar fechaHoraEvento si está disponible
+        if (evento.fechaHoraEvento) {
+          eventoFecha = new Date(evento.fechaHoraEvento);
+          const fechaHoraObj = new Date(evento.fechaHoraEvento);
+          eventoHora = `${fechaHoraObj.getHours().toString().padStart(2, '0')}:${fechaHoraObj.getMinutes().toString().padStart(2, '0')}`;
+        } 
+        // Si no hay fechaHoraEvento, usar fecha y hora por separado
+        else if (evento.fecha && evento.hora) {
+          // Si la fecha viene en formato ISO (YYYY-MM-DD)
+          if (evento.fecha.includes('-')) {
+            eventoFecha = new Date(evento.fecha);
+          } else {
+            // Si la fecha viene en formato "DD MMM" (ej: "16 OCT")
+            const currentYear = new Date().getFullYear();
+            const fechaCompleta = `${evento.fecha} ${currentYear}`;
+            eventoFecha = new Date(fechaCompleta);
+          }
+          
+          // Limpiar la hora si viene con "hs" al final
+          eventoHora = evento.hora.replace(' hs', '').trim();
+        } else {
+          return false;
+        }
+      } catch (error) {
+        return false;
+      }
+      
+      const eventoFechaStr = eventoFecha.toISOString().split('T')[0];
+      
+      if (fechaStr === eventoFechaStr) {
+        // Verificar solapamiento horario (asumiendo duración de 1 hora por defecto)
+        const horaFinEvento = this.calcularHoraFin(eventoHora);
+        return this.verificarSolapamientoHorario(hora, eventoHora, horaFinEvento);
+      }
+      
+      return false;
+    });
+  }
+  
+  // Verificar solapamiento entre rangos horarios
+  private verificarSolapamientoHorario(horaEvento: string, horaInicio: string, horaFin: string): boolean {
+    // Asumir duración de 1 hora para el evento nuevo
+    const horaFinEvento = this.calcularHoraFin(horaEvento);
+    
+    // Convertir horas a minutos para facilitar comparación
+    const minutosInicioEvento = this.horaAMinutos(horaEvento);
+    const minutosFinEvento = this.horaAMinutos(horaFinEvento);
+    const minutosInicio = this.horaAMinutos(horaInicio);
+    const minutosFin = this.horaAMinutos(horaFin);
+    
+    // Verificar solapamiento
+    return !(minutosFinEvento <= minutosInicio || minutosInicioEvento >= minutosFin);
+  }
+  
+  // Calcular hora de fin (1 hora después)
+  private calcularHoraFin(horaInicio: string): string {
+    const [horas, minutos] = horaInicio.split(':').map(num => parseInt(num, 10));
+    const fecha = new Date();
+    fecha.setHours(horas, minutos, 0, 0);
+    fecha.setHours(fecha.getHours() + 1); // Agregar 1 hora
+    
+    return fecha.toTimeString().slice(0, 5);
+  }
+  
+  // Convertir hora a minutos
+  private horaAMinutos(hora: string): number {
+    const [horas, minutos] = hora.split(':').map(num => parseInt(num, 10));
+    return horas * 60 + minutos;
   }
 }
