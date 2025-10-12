@@ -140,7 +140,7 @@ export class DatosPersonales implements OnInit {
       youtubeUsuario: [''],
       spotifyUsuario: [''],
       instagramUsuario: [''],
-      subTipoUsuario: [''],
+      subTipoUsuario: ['', [Validators.required]],
       apellidoUsuario: [''],
       descripcionUsuario: [''],
       ubicacion: [''],
@@ -391,11 +391,9 @@ export class DatosPersonales implements OnInit {
     if (!tipoCtrl || !subCtrl) return;
     const applyEnabled = (val: string) => {
       const isArtista = this.sanitize(val) === 'artista';
-      if (isArtista) {
+      if (true) {
         subCtrl.enable({ emitEvent: false });
-      } else {
-        subCtrl.disable({ emitEvent: false });
-      }
+      } 
     };
     // Aplicar estado inicial
     applyEnabled(tipoCtrl.value as any);
@@ -413,8 +411,17 @@ export class DatosPersonales implements OnInit {
 
   // Helpers para plantilla
   isSubtipoVisible(st: SubTipoUsuario): boolean {
-    const sel = this.sanitize(this.profileForm.get('tipoUsuario')?.value);
-    return this.eqCanon(st?.nombreTipoUsuario, sel);
+    console.log('isSubtipoVisible', st);
+    const tipoUsuario = this.subTiposUsuario.find(stu => stu.nombreSubTipoUsuario === st.nombreSubTipoUsuario)?.nombreTipoUsuario;
+    console.log('  tipoUsuario', tipoUsuario);
+    const selectedTipo = this.profileForm.get('tipoUsuario')?.value;
+    console.log('  selectedTipo', selectedTipo);
+    if(tipoUsuario && selectedTipo && this.sanitize(tipoUsuario) === this.sanitize(selectedTipo)) {
+      console.log('  isSubtipoVisible: true');
+      return true;
+
+    }
+    return false;
   }
 
   private sanitize(v: any): string {
