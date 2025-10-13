@@ -269,66 +269,70 @@ h1, h2, h3, h4, h5, h6 {
   
   .events-carousel {
     position: relative;
-    max-width: 1200px;
+    // Fixed layout to fit exactly 3 cards + gaps
+    --gap: 1.5rem;
+    --card-width: 330px; // Ancho fijo para cada tarjeta
+    max-width: calc(3 * var(--card-width) + 2 * var(--gap) + 6rem); // 3 cards + 2 gaps + padding
     margin: 0 auto;
-    display: flex;
-    align-items: center;
+    padding: 0 3rem; // space for nav buttons on sides
     
     .carousel-nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
       background: white;
       color: $purple-primary;
       border: none;
-      width: 30px;
-      height: 30px;
+      width: 36px;
+      height: 36px;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      z-index: 10;
+      z-index: 5;
       transition: background 0.2s ease;
-      
-      &:hover {
-        background: $light-text;
-      }
-      
-      &.prev {
-        margin-right: -20px;
-      }
-      
-      &.next {
-        margin-left: -20px;
-      }
-      
-      i {
-        font-size: 1.2rem;
-      }
+
+      &:hover { background: $light-text; }
+
+      &.prev { left: 0.5rem; }
+      &.next { right: 0.5rem; }
+
+      i { font-size: 1.2rem; }
     }
     
     .event-cards {
-      display: flex;
-      gap: 1.5rem;
-      overflow-x: auto;
-      scroll-snap-type: x mandatory;
-      scroll-behavior: smooth;
-      scrollbar-width: none; // Hide scrollbar for Firefox
-      padding: 1rem 1.5rem;
-      -webkit-overflow-scrolling: touch; // Smooth scrolling on iOS
-      contain: content; // Improve performance
-      will-change: transform; // Hardware acceleration hint
+      display: grid;
+      grid-template-columns: repeat(3, var(--card-width)); // Usar ancho fijo en lugar de fracciones
+      gap: var(--gap);
+      padding: 0; // grid area itself, outer wrapper holds side padding
+      overflow: hidden; // navigation rotates items
+      margin: 0 auto; // center grid inside the carousel
+      width: fit-content; // Ajustar al ancho exacto de las tarjetas
       
-      &::-webkit-scrollbar {
-        display: none; // Hide scrollbar for Chrome/Safari
+      // Estilos para forzar el ancho de las tarjetas
+      ::ng-deep app-event-card {
+        width: var(--card-width);
+        min-width: var(--card-width);
+        max-width: var(--card-width);
+        display: block;
+        
+        // Forzar el ancho de las tarjetas dentro del componente
+        .event-card {
+          width: var(--card-width) !important;
+          min-width: var(--card-width) !important;
+          max-width: var(--card-width) !important;
+        }
       }
-      
+
       .event-card {
-        min-width: 350px;
-        flex: 0 0 auto;
+        min-width: var(--card-width); // ancho fijo
+        width: var(--card-width); // ancho fijo
+        max-width: var(--card-width); // ancho fijo
         background: color.adjust($dark-background, $lightness: 5%);
         border-radius: 10px;
         overflow: hidden;
         box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
-        scroll-snap-align: start;
         position: relative;
         
           .event-date-badge {
@@ -453,6 +457,11 @@ h1, h2, h3, h4, h5, h6 {
     overflow-x: auto;
     padding-bottom: 1rem;
   }
+  
+  // Ajuste para pantallas más pequeñas, pero manteniendo 3 tarjetas
+  .upcoming-events .events-carousel {
+    padding: 0 2rem;
+  }
 }
 
 @media (max-width: 768px) {
@@ -473,13 +482,9 @@ h1, h2, h3, h4, h5, h6 {
   .featured-artists .artist-card {
     width: 220px;
   }
-  
-  .upcoming-events .event-cards .event-card {
-    min-width: 300px;
-  }
 }
 
-@media (max-width: 576px) {
+@media (max-width: 480px) {
   .hero-section .hero-buttons {
     flex-direction: column;
   }
@@ -489,7 +494,19 @@ h1, h2, h3, h4, h5, h6 {
     max-width: 250px;
   }
   
-  .upcoming-events .event-cards .event-card {
-    min-width: 270px;
+  // Ajustes para móviles muy pequeños, pero manteniendo 3 tarjetas
+  .upcoming-events .events-carousel {
+    padding: 0 1rem;
+    overflow-x: auto; // Permitir scroll horizontal en móviles
+    
+    .carousel-nav {
+      width: 30px;
+      height: 30px;
+    }
+    
+    .event-cards {
+      gap: 0.75rem;
+      width: fit-content; // Mantener el ancho exacto de las tarjetas
+    }
   }
 }

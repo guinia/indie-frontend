@@ -1,7 +1,8 @@
-import { Component, OnInit, AfterViewInit } from '@angular/core';
+﻿import { Component, OnInit, AfterViewInit, HostListener } from '@angular/core';
 
 import { RouterModule } from '@angular/router';
 import { EventCard } from '../../components/event-card/event-card';
+import { EventoService } from '../../services/evento.service';
 
 interface Artist {
   id: number;
@@ -11,7 +12,7 @@ interface Artist {
 }
 
 interface Event {
-  id: number;
+  id: number | string;
   title: string;
   date: string;
   time: string;
@@ -21,6 +22,8 @@ interface Event {
   collaborator: string;
   interested: number;
   description: string;
+  status?: 'creado' | 'borrador' | 'publicado' | 'finalizado';
+  fechaHoraEvento?: string;
 }
 
 @Component({
@@ -35,16 +38,14 @@ export class HomeComponent implements OnInit, AfterViewInit {
   upcomingEvents: Event[] = [];
   imagesLoaded: boolean = false;
   contentReady: boolean = false;
+  currentIndex: number = 0;
+  visibleCount: number = 3;
 
-  constructor() {}
+  constructor(private eventoService: EventoService) {}
 
   // TrackBy function for better rendering performance
   trackByArtistId(index: number, artist: Artist): number {
     return artist.id;
-  }
-  
-  trackByEventId(index: number, event: Event): number {
-    return event.id;
   }
 
   ngOnInit(): void {
@@ -79,45 +80,97 @@ export class HomeComponent implements OnInit, AfterViewInit {
       }
     ];
     
-    // Mock data for events
+    // Sample data for events (6 items)
     this.upcomingEvents = [
       {
         id: 1,
-        title: 'Festival Sonido Urbano',
-        date: '15 JUN',
-        time: '21:00 hs',
-        location: 'Av. Siempre Viva',
+        title: 'IndieFest Córdoba',
+        date: '23 NOV',
+        time: '20:00 hs',
+        location: 'Forja Centro de Eventos, Córdoba',
         image: 'assets/logo/images/event1.jpg',
-        creator: 'Oracle',
-        collaborator: 'Juan',
-        interested: 1209,
-        description: 'Lorem non ut ipsum sit dolus voluptat quis que ornat, consectetur dignissim, felis Lorem et ipsum non. Quisque non felis Lorem et ipsum non. Quisque non'
+        creator: 'Indie Collective',
+        collaborator: 'Luna Nova',
+        interested: 1240,
+        description: 'Festival con bandas emergentes, arte visual y food trucks. Viva la escena indie cordobesa.'
       },
       {
         id: 2,
-        title: 'Festival Sonido Urbano',
-        date: '16 JUN',
-        time: '21:00 hs',
-        location: 'Av. Siempre Viva',
+        title: 'Indie Sunset Sessions',
+        date: '30 NOV',
+        time: '19:00 hs',
+        location: 'Rooftop Paseo del Buen Pastor',
         image: 'assets/logo/images/event2.jpg',
-        creator: 'Oracle',
-        collaborator: 'Juan',
-        interested: 1209,
-        description: 'Lorem non ut ipsum sit dolus voluptat quis que ornat, consectetur dignissim, felis Lorem et ipsum non. Quisque non felis Lorem et ipsum non. Quisque non'
+        creator: 'Cosmic Waves',
+        collaborator: 'Electric Pulse',
+        interested: 980,
+        description: 'Sesiones al atardecer con sets acústicos y electrónica suave. Puestas de sol y buena vibra.'
       },
       {
         id: 3,
-        title: 'Festival Sonido Urbano',
-        date: '18 JUN',
-        time: '21:00 hs',
-        location: 'Av. Siempre Viva',
+        title: 'Vinyl & Vibes Night',
+        date: '07 DIC',
+        time: '22:00 hs',
+        location: 'Bar Vinyl Room, Güemes',
         image: 'assets/logo/images/event3.jpg',
-        creator: 'Oracle',
-        collaborator: 'Juan',
-        interested: 1209,
-        description: 'Lorem non ut ipsum sit dolus voluptat quis que ornat, consectetur dignissim, felis Lorem et ipsum non. Quisque non felis Lorem et ipsum non. Quisque non'
+        creator: 'Analog Society',
+        collaborator: 'Velvet Sound',
+        interested: 650,
+        description: 'Noche dedicada a ediciones en vinilo, live sets y selecciones curadas de música alternativa.'
+      },
+      {
+        id: 4,
+        title: 'Indie Acoustic Evenings',
+        date: '12 DIC',
+        time: '20:30 hs',
+        location: 'Patio de la Música, Nueva Córdoba',
+        image: 'assets/logo/images/event1.jpg',
+        creator: 'Indie Collective',
+        collaborator: 'Luna Nova',
+        interested: 430,
+        description: 'Ciclo íntimo en formato acústico con artistas locales. Cupos limitados.'
+      },
+      {
+        id: 5,
+        title: 'Neon Nights Indie Party',
+        date: '19 DIC',
+        time: '23:00 hs',
+        location: 'Club Domo, Centro',
+        image: 'assets/logo/images/event2.jpg',
+        creator: 'Cosmic Waves',
+        collaborator: 'Electric Pulse',
+        interested: 1120,
+        description: 'Fiesta con estética retro, sintetizadores y proyecciones. Dress code neon.'
+      },
+      {
+        id: 6,
+        title: 'Analog Dreams Showcase',
+        date: '21 DIC',
+        time: '21:30 hs',
+        location: 'Teatro Independencia, Córdoba',
+        image: 'assets/logo/images/event3.jpg',
+        creator: 'Analog Society',
+        collaborator: 'Velvet Sound',
+        interested: 705,
+        description: 'Showcase de proyectos que exploran texturas analógicas y fusiones experimentales.'
       }
     ];
+
+    // Fijar cantidad visible
+    this.updateVisibleCount();
+  }
+
+  private formatFecha(d: Date): string {
+    const day = d.getDate().toString().padStart(2, '0');
+    const meses = ['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
+    const mon = meses[d.getMonth()];
+    return `${day} ${mon}`;
+  }
+
+  private formatHora(d: Date): string {
+    const hh = d.getHours().toString().padStart(2, '0');
+    const mm = d.getMinutes().toString().padStart(2, '0');
+    return `${hh}:${mm} hs`;
   }
 
   preloadImages(): void {
@@ -163,22 +216,7 @@ export class HomeComponent implements OnInit, AfterViewInit {
   }
 
   ngAfterViewInit(): void {
-    // Set up carousel navigation listeners
-    const prevBtn = document.querySelector('.carousel-nav.prev');
-    const nextBtn = document.querySelector('.carousel-nav.next');
-    
-    if (prevBtn) {
-      prevBtn.addEventListener('click', () => this.scrollEvents('prev'));
-    }
-    
-    if (nextBtn) {
-      nextBtn.addEventListener('click', () => this.scrollEvents('next'));
-    }
-    
-    // Force layout recalculation to prevent glitches
-    setTimeout(() => {
-      window.dispatchEvent(new Event('resize'));
-    }, 100);
+    // No DOM listeners needed; navigation bound in template
   }
 
   // Navigation methods
@@ -196,23 +234,43 @@ export class HomeComponent implements OnInit, AfterViewInit {
     }
   }
 
-  // Carousel navigation
-  scrollEvents(direction: 'prev' | 'next'): void {
-    const container = document.querySelector('.event-cards');
-    if (container) {
-      const scrollAmount = direction === 'next' ? 400 : -400;
-      container.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+  // Asegurar que siempre se muestren exactamente 3 tarjetas
+  updateVisibleCount(): void {
+    // Fijamos a 3 tarjetas sin importar el tamaño de pantalla
+    this.visibleCount = 3;
+  }
+
+  // Carousel navigation (rotate by one)
+  prev(): void {
+    const len = this.upcomingEvents.length;
+    this.currentIndex = (this.currentIndex - 1 + len) % len;
+  }
+
+  next(): void {
+    const len = this.upcomingEvents.length;
+    this.currentIndex = (this.currentIndex + 1) % len;
+  }
+
+  // Computed visible events based on current index and visibleCount
+  get visibleEvents(): Event[] {
+    const len = this.upcomingEvents.length || 0;
+    const count = Math.min(this.visibleCount, len);
+    const result: Event[] = [];
+    for (let i = 0; i < count; i++) {
+      const idx = (this.currentIndex + i) % len;
+      result.push(this.upcomingEvents[idx]);
     }
+    return result;
   }
   
-  // Maneja los cambios en el interés de los eventos
+  // Maneja los cambios en el interÃ©s de los eventos
   handleInterestChange(eventData: {id: number | string, isInterested: boolean}): void {
     console.log(`Usuario ${eventData.isInterested ? 'interesado' : 'ya no interesado'} en evento ID: ${eventData.id}`);
     
-    // Aquí se puede implementar la lógica para guardar el interés en el backend
-    // Por ejemplo, una llamada a la API para registrar el interés del usuario
+    // AquÃ­ se puede implementar la lÃ³gica para guardar el interÃ©s en el backend
+    // Por ejemplo, una llamada a la API para registrar el interÃ©s del usuario
     
-    // También se puede mostrar una notificación o mensaje al usuario
+    // TambiÃ©n se puede mostrar una notificaciÃ³n o mensaje al usuario
     // this.showNotification(`Te has ${eventData.isInterested ? 'interesado en' : 'desinteresado de'} este evento`);
   }
 }
