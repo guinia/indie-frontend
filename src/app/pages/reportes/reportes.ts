@@ -38,6 +38,9 @@ interface PeriodoReporte {
 export class Reportes implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
   
+  // Configuración
+  private readonly LIMITE_EVENTOS_POPULARES = 5;
+  
   // Estados de carga
   isLoading = false;
   error: string | null = null;
@@ -140,10 +143,10 @@ export class Reportes implements OnInit, OnDestroy {
 
     switch (this.periodoSeleccionado) {
       case 'ultimos-7-dias':
-        observable = this.reportesService.generarReporteUltimos7Dias(this.usuarioId);
+        observable = this.reportesService.generarReporteUltimos7Dias(this.usuarioId, this.LIMITE_EVENTOS_POPULARES);
         break;
       case 'ultimo-mes':
-        observable = this.reportesService.generarReporteUltimoMes(this.usuarioId);
+        observable = this.reportesService.generarReporteUltimoMes(this.usuarioId, this.LIMITE_EVENTOS_POPULARES);
         break;
       case 'personalizado':
         if (!this.fechaInicio || !this.fechaFin) {
@@ -154,7 +157,9 @@ export class Reportes implements OnInit, OnDestroy {
         observable = this.reportesService.generarReporteSimple(
           this.usuarioId,
           this.fechaInicio,
-          this.fechaFin
+          this.fechaFin,
+          true,
+          this.LIMITE_EVENTOS_POPULARES
         );
         break;
       default:
@@ -165,6 +170,11 @@ export class Reportes implements OnInit, OnDestroy {
     observable.pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (reporte) => {
+          // Aplicar ordenamiento a los eventos más populares
+          if (reporte.eventosMasPopulares && reporte.eventosMasPopulares.length > 0) {
+            reporte.eventosMasPopulares = this.ordenarEventosPopulares(reporte.eventosMasPopulares);
+          }
+          
           this.reporte = reporte;
           this.procesarDatosParaGraficos();
           this.isLoading = false;
@@ -267,6 +277,53 @@ export class Reportes implements OnInit, OnDestroy {
    */
   private formatearFechaParaInput(fecha: Date): string {
     return fecha.toISOString().split('T')[0];
+  }
+
+  /**
+   * Ordena los eventos más populares por cantidad de interesados (DESC) y luego por fecha de evento más reciente
+   */
+  private ordenarEventosPopulares(eventos: EventoPopularDTO[]): EventoPopularDTO[] {
+    return eventos.sort((a, b) => {
+      // Primero ordenar por cantidad de interesados (descendente)
+      if (a.cantidadInteresados !== b.cantidadInteresados) {
+        return b.cantidadInteresados - a.cantidadInteresados;
+      }
+      
+      // Si tienen la misma cantidad de interesados, ordenar por fecha de evento más reciente (planificación)
+      const fechaA = this.parsearFechaEvento(a.fechaEvento);
+      const fechaB = this.parsearFechaEvento(b.fechaEvento);
+      
+      // Validar fechas
+      if (isNaN(fechaA.getTime()) || isNaN(fechaB.getTime())) {
+        return 0;
+      }
+      
+      return fechaB.getTime() - fechaA.getTime();
+    });
+  }
+
+  /**
+   * Parsea una fecha en formato "DD/MM/YYYY HH:mm" a objeto Date
+   */
+  private parsearFechaEvento(fechaStr: string): Date {
+    // Formato esperado: "25/10/2025 13:15"
+    if (fechaStr.includes('/')) {
+      const [fechaParte, horaParte] = fechaStr.split(' ');
+      const [dia, mes, anio] = fechaParte.split('/');
+      const [hora, minuto] = (horaParte || '00:00').split(':');
+      
+      // Crear fecha con formato correcto (mes - 1 porque Date usa 0-11 para meses)
+      return new Date(
+        parseInt(anio), 
+        parseInt(mes) - 1, 
+        parseInt(dia), 
+        parseInt(hora), 
+        parseInt(minuto)
+      );
+    }
+    
+    // Si no está en el formato esperado, intentar parseo directo
+    return new Date(fechaStr);
   }
 
   /**

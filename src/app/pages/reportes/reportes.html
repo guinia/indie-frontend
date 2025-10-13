@@ -250,10 +250,14 @@
       <!-- Eventos más populares -->
       @if (reporte.eventosMasPopulares && reporte.eventosMasPopulares.length > 0) {
         <div class="section-card">
-          <h2>Eventos Más Populares</h2>
+          <h2>Top 5 - Eventos Más Populares</h2>
+          <p class="subtitle-info">Ordenados por cantidad de interesados y fecha de evento más reciente</p>
           <div class="eventos-populares">
-            @for (evento of reporte.eventosMasPopulares; track evento.eventoId) {
+            @for (evento of reporte.eventosMasPopulares.slice(0, 5); track evento.eventoId; let i = $index) {
               <div class="evento-item">
+                <div class="ranking-badge">
+                  <span class="ranking-number">#{{i + 1}}</span>
+                </div>
                 <div class="evento-info">
                   <h3>{{evento.tituloEvento}}</h3>
                   <p class="evento-descripcion">{{evento.descripcionEvento}}</p>
@@ -285,6 +289,10 @@
               </div>
             }
           </div>
+        </div>
+      } @else {
+        <div class="no-events-container">
+          <i class="bi bi-info-circle"> No se encontraron eventos populares en el período seleccionado.</i>
         </div>
       }
 

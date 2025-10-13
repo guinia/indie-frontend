@@ -38,9 +38,19 @@ export class ReportesService {
   generarReporteUsuario(usuarioId: string, solicitud: SolicitudReporteDTO): Observable<ReporteUsuarioDTO> {
     const headers = this.getAuthHeaders();
     
+    // Asegurar que el límite de eventos populares esté definido
+    const solicitudCompleta = {
+      ...solicitud,
+      limitEventosPopulares: solicitud.limitEventosPopulares || 5,
+      ordenarPor: solicitud.ordenarPor || 'cantidadInteresados',
+      direccionOrden: solicitud.direccionOrden || 'DESC',
+      ordenSecundario: solicitud.ordenSecundario || 'fechaEvento',
+      direccionOrdenSecundario: solicitud.direccionOrdenSecundario || 'DESC'
+    };
+    
     return this.http.post<ReporteUsuarioDTO>(
       `${this.baseUrl}/usuario/${usuarioId}`,
-      solicitud,
+      solicitudCompleta,
       { headers }
     ).pipe(
       catchError(this.handleError)
@@ -54,14 +64,20 @@ export class ReportesService {
     usuarioId: string, 
     fechaInicio: string, 
     fechaFin: string, 
-    incluirGraficos: boolean = true
+    incluirGraficos: boolean = true,
+    limitEventosPopulares: number = 5
   ): Observable<ReporteUsuarioDTO> {
     const headers = this.getAuthHeaders();
     
     let params = new HttpParams()
       .set('fechaInicio', fechaInicio)
       .set('fechaFin', fechaFin)
-      .set('incluirGraficos', incluirGraficos.toString());
+      .set('incluirGraficos', incluirGraficos.toString())
+      .set('limitEventosPopulares', limitEventosPopulares.toString())
+      .set('ordenarPor', 'cantidadInteresados')
+      .set('direccionOrden', 'DESC')
+      .set('ordenSecundario', 'fechaEvento')
+      .set('direccionOrdenSecundario', 'DESC');
 
     return this.http.get<ReporteUsuarioDTO>(
       `${this.baseUrl}/usuario/${usuarioId}`,
@@ -74,12 +90,19 @@ export class ReportesService {
   /**
    * Genera un reporte del último mes
    */
-  generarReporteUltimoMes(usuarioId: string): Observable<ReporteUsuarioDTO> {
+  generarReporteUltimoMes(usuarioId: string, limitEventosPopulares: number = 5): Observable<ReporteUsuarioDTO> {
     const headers = this.getAuthHeaders();
+    
+    let params = new HttpParams()
+      .set('limitEventosPopulares', limitEventosPopulares.toString())
+      .set('ordenarPor', 'cantidadInteresados')
+      .set('direccionOrden', 'DESC')
+      .set('ordenSecundario', 'fechaEvento')
+      .set('direccionOrdenSecundario', 'DESC');
     
     return this.http.get<ReporteUsuarioDTO>(
       `${this.baseUrl}/usuario/${usuarioId}/ultimo-mes`,
-      { headers }
+      { headers, params }
     ).pipe(
       catchError(this.handleError)
     );
@@ -88,12 +111,19 @@ export class ReportesService {
   /**
    * Genera un reporte de los últimos 7 días
    */
-  generarReporteUltimos7Dias(usuarioId: string): Observable<ReporteUsuarioDTO> {
+  generarReporteUltimos7Dias(usuarioId: string, limitEventosPopulares: number = 5): Observable<ReporteUsuarioDTO> {
     const headers = this.getAuthHeaders();
+    
+    let params = new HttpParams()
+      .set('limitEventosPopulares', limitEventosPopulares.toString())
+      .set('ordenarPor', 'cantidadInteresados')
+      .set('direccionOrden', 'DESC')
+      .set('ordenSecundario', 'fechaEvento')
+      .set('direccionOrdenSecundario', 'DESC');
     
     return this.http.get<ReporteUsuarioDTO>(
       `${this.baseUrl}/usuario/${usuarioId}/ultimos-7-dias`,
-      { headers }
+      { headers, params }
     ).pipe(
       catchError(this.handleError)
     );
