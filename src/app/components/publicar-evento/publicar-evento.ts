@@ -779,36 +779,38 @@ export class PublicarEvento implements OnInit {
             console.log('Procesando imágenes para el nuevo evento publicado');
             
             // Vamos a procesar las imágenes para el evento publicado
-            // 1. Si tenemos un borrador actual, copiar las imágenes desde el borrador
-            // 2. Si hay nuevas imágenes, subirlas
+            // Si es un borrador que estamos publicando, solo reasignar las imágenes existentes
+            // Si no, subir las nuevas imágenes
             
             const procesarImagenes = async () => {
               try {
                 // Variables para el seguimiento de operaciones
                 const promesas: Promise<any>[] = [];
                 
-                // 1. Si tenemos un ID de borrador, copiar imágenes desde el borrador al nuevo evento
+                // Si tenemos un ID de borrador, solo reasignar las imágenes existentes al nuevo evento
                 if (this.draftId) {
-                  console.log(`Copiando imágenes del borrador ${this.draftId} al evento publicado ${nuevoEventoId}`);
+                  console.log(`Reasignando imágenes del borrador ${this.draftId} al evento publicado ${nuevoEventoId}`);
                   promesas.push(
                     this.archivoEventoService.copyImagenes(this.draftId, nuevoEventoId).toPromise()
-                      .then(imagenes => console.log(`${imagenes?.length || 0} imágenes copiadas del borrador al evento publicado`))
-                      .catch(err => console.error('Error al copiar imágenes del borrador:', err))
+                      .then(imagenes => console.log(`${imagenes?.length || 0} imágenes reasignadas del borrador al evento publicado`))
+                      .catch(err => console.error('Error al reasignar imágenes del borrador:', err))
                   );
-                }
-                
-                // 2. Filtrar y subir las nuevas imágenes (con archivo File)
-                const imagenesNuevas = this.imagenes
-                  .filter(img => img.file)
-                  .map(img => img.file as File);
-                
-                if (imagenesNuevas.length > 0) {
-                  console.log(`Subiendo ${imagenesNuevas.length} imágenes nuevas al evento publicado`);
-                  promesas.push(
-                    this.archivoEventoService.uploadImagenes(nuevoEventoId, imagenesNuevas).toPromise()
-                      .then(imagenes => console.log(`${imagenes?.length || 0} imágenes nuevas subidas al evento publicado`))
-                      .catch(err => console.error('Error al subir imágenes nuevas:', err))
-                  );
+                } 
+                // Solo si NO estamos publicando desde un borrador, subimos las imágenes nuevas
+                else {
+                  // Filtrar y subir las nuevas imágenes (con archivo File)
+                  const imagenesNuevas = this.imagenes
+                    .filter(img => img.file)
+                    .map(img => img.file as File);
+                  
+                  if (imagenesNuevas.length > 0) {
+                    console.log(`Subiendo ${imagenesNuevas.length} imágenes nuevas al evento publicado`);
+                    promesas.push(
+                      this.archivoEventoService.uploadImagenes(nuevoEventoId, imagenesNuevas).toPromise()
+                        .then(imagenes => console.log(`${imagenes?.length || 0} imágenes nuevas subidas al evento publicado`))
+                        .catch(err => console.error('Error al subir imágenes nuevas:', err))
+                    );
+                  }
                 }
                 
                 // Esperar a que todas las operaciones de imágenes se completen

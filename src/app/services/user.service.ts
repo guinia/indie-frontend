@@ -128,4 +128,12 @@ export class UserService {
     return this.http.get(this.getMiFotoPerfilUrl(), { responseType: 'blob' });
   }
 
+  /**
+   * Obtiene los artistas más recientes, limitados a 4
+   * @returns Observable con los 4 artistas más recientes
+   */
+  getArtistasRecientes(): Observable<Usuario[]> {
+    return this.http.get<Usuario[]>(`${this.apiUrl}/artistas-recientes`);
+  }
+
 }

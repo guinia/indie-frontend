@@ -1,15 +1,17 @@
-﻿import { Component, OnInit, AfterViewInit, HostListener } from '@angular/core';
+﻿import { Component, OnInit, AfterViewInit, OnDestroy, HostListener } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { EventCard } from '../../components/event-card/event-card';
 import { EventoService } from '../../services/evento.service';
 import { ArchivoEventoService } from '../../services/archivo-evento.service';
 import { ColaboradoresService } from '../../services/colaboradores.service';
+import { UserService } from '../../services/user.service';
 import { forkJoin, of, switchMap, catchError, map } from 'rxjs';
 
 interface Artist {
   id: number;
   name: string;
+  username: string;
   genre: string;
   image: string;
 }
@@ -38,7 +40,9 @@ interface Event {
   standalone: true,
   styleUrls: ['./home.component.scss']
 })
-export class HomeComponent implements OnInit, AfterViewInit {
+export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
+  // Almacena URLs de objetos para liberarlas después
+  private objectUrls: string[] = [];
   featuredArtists: Artist[] = [];
   upcomingEvents: Event[] = [];
   imagesLoaded: boolean = false;
@@ -49,7 +53,8 @@ export class HomeComponent implements OnInit, AfterViewInit {
   constructor(
     private eventoService: EventoService,
     private archivoEventoService: ArchivoEventoService,
-    private colaboradoresService: ColaboradoresService
+    private colaboradoresService: ColaboradoresService,
+    private userService: UserService
   ) {}
 
   // TrackBy function for better rendering performance
@@ -61,33 +66,8 @@ export class HomeComponent implements OnInit, AfterViewInit {
     // Pre-load images to prevent glitches
     this.preloadImages();
     
-    // Mock data for artists
-    this.featuredArtists = [
-      {
-        id: 1,
-        name: 'Luna Nova',
-        genre: 'Indie Pop',
-        image: 'assets/logo/images/artist1.jpg'
-      },
-      {
-        id: 2,
-        name: 'Cosmic Waves',
-        genre: 'Synth Rock',
-        image: 'assets/logo/images/artist2.jpg'
-      },
-      {
-        id: 3,
-        name: 'Electric Pulse',
-        genre: 'Electronic',
-        image: 'assets/logo/images/artist3.jpg'
-      },
-      {
-        id: 4,
-        name: 'Velvet Sound',
-        genre: 'Alternative',
-        image: 'assets/logo/images/artist4.jpg'
-      }
-    ];
+    // Load real artist data from the backend
+    this.loadFeaturedArtists();
     
     // Fetch upcoming events from the backend
     this.loadUpcomingEvents();
@@ -304,8 +284,13 @@ export class HomeComponent implements OnInit, AfterViewInit {
     const imagePaths = [
       ...this.featuredArtists?.map(artist => artist.image) || [],
       ...this.upcomingEvents?.map(event => event.image) || [],
-      'assets/logo/images/hero-bg.jpg'
-    ];
+      'assets/logo/images/hero-bg.jpg',
+      // Add default artist images since they might be used as fallbacks
+      'assets/logo/images/artist1.jpg',
+      'assets/logo/images/artist2.jpg',
+      'assets/logo/images/artist3.jpg',
+      'assets/logo/images/artist4.jpg'
+    ].filter(path => path); // Filter out any undefined paths
     
     // Create a counter to track when all images are loaded
     let loadedCount = 0;
@@ -318,6 +303,13 @@ export class HomeComponent implements OnInit, AfterViewInit {
       }
     }, 2000);
     
+    // If no images to preload, mark as loaded
+    if (imagePaths.length === 0) {
+      this.imagesLoaded = true;
+      this.contentReady = true;
+      return;
+    }
+    
     // Preload all images
     imagePaths.forEach(path => {
       if (!path) return;
@@ -325,14 +317,14 @@ export class HomeComponent implements OnInit, AfterViewInit {
       const img = new Image();
       img.onload = () => {
         loadedCount++;
-        if (loadedCount === imagePaths.filter(p => p).length) {
+        if (loadedCount === imagePaths.length) {
           this.imagesLoaded = true;
           this.contentReady = true;
         }
       };
       img.onerror = () => {
         loadedCount++;
-        if (loadedCount === imagePaths.filter(p => p).length) {
+        if (loadedCount === imagePaths.length) {
           this.imagesLoaded = true;
           this.contentReady = true;
         }
@@ -398,5 +390,117 @@ export class HomeComponent implements OnInit, AfterViewInit {
     
     // TambiÃ©n se puede mostrar una notificaciÃ³n o mensaje al usuario
     // this.showNotification(`Te has ${eventData.isInterested ? 'interesado en' : 'desinteresado de'} este evento`);
+  }
+  
+  /**
+   * Carga los artistas destacados desde el backend
+   */
+  loadFeaturedArtists(): void {
+    this.userService.getArtistasRecientes().subscribe({
+      next: (artistas) => {
+        console.log('Artistas recientes cargados:', artistas);
+        
+        // Primero creamos los artistas con URL de imagen por defecto
+        this.featuredArtists = artistas.map((artista, index) => {
+          return {
+            id: artista.id ? parseInt(artista.id) : Math.floor(Math.random() * 1000),
+            name: artista.nombreUsuario || artista.username || 'Artista',
+            username: artista.username || '',
+            genre: artista.subTipoUsuario?.nombreSubTipoUsuario || artista.tipoUsuario?.nombreTipoUsuario || 'Indie',
+            // Usamos imagen por defecto temporalmente
+            image: `assets/logo/images/artist${(index % 4) + 1}.jpg`
+          };
+        });
+        
+        // Luego cargamos las fotos de perfil reales para cada artista
+        this.loadProfilePhotos(artistas);
+      },
+      error: (err) => {
+        console.error('Error al cargar artistas recientes:', err);
+        
+        // Fallback to sample data if API request fails
+        this.loadSampleArtists();
+      }
+    });
+  }
+
+  /**
+   * Carga las fotos de perfil reales de los artistas
+   * @param artistas Lista de usuarios del backend
+   */
+  loadProfilePhotos(artistas: any[]): void {
+    // Para cada artista, intentamos cargar su foto de perfil
+    artistas.forEach((artista, index) => {
+      if (!artista.id) return;
+
+      // Usamos el método que devuelve la foto como Blob
+      this.userService.getFotoPerfilBlobById(artista.id).subscribe({
+        next: (blob) => {
+          // Creamos una URL de objeto para el blob
+          const imageUrl = URL.createObjectURL(blob);
+          
+          // Guardamos la URL para liberarla después
+          this.objectUrls.push(imageUrl);
+          
+          // Buscamos el artista en nuestra lista y actualizamos su imagen
+          if (index < this.featuredArtists.length) {
+            this.featuredArtists[index].image = imageUrl;
+          }
+        },
+        error: (err) => {
+          console.log(`No se pudo cargar la foto de perfil del artista ${artista.nombreUsuario || artista.username}`, err);
+          // Mantenemos la imagen por defecto en caso de error
+        }
+      });
+    });
+  }
+  
+  /**
+   * Limpieza de recursos al destruir el componente
+   */
+  ngOnDestroy(): void {
+    // Revocamos todas las URLs de objeto creadas
+    this.objectUrls.forEach(url => {
+      if (url.startsWith('blob:')) {
+        URL.revokeObjectURL(url);
+      }
+    });
+    this.objectUrls = [];
+  }
+  
+  /**
+   * Carga datos de muestra para artistas en caso de error
+   */
+  loadSampleArtists(): void {
+    this.featuredArtists = [
+      {
+        id: 1,
+        name: 'Luna Nova',
+        username: 'lunanova',
+        genre: 'Indie Pop',
+        image: 'assets/logo/images/artist1.jpg'
+      },
+      {
+        id: 2,
+        name: 'Cosmic Waves',
+        username: 'cosmicwaves',
+        genre: 'Synth Rock',
+        image: 'assets/logo/images/artist2.jpg'
+      },
+      {
+        id: 3,
+        name: 'Electric Pulse',
+        username: 'electricpulse',
+        genre: 'Electronic',
+        image: 'assets/logo/images/artist3.jpg'
+      },
+      {
+        id: 4,
+        name: 'Velvet Sound',
+        username: 'velvetsound',
+        genre: 'Alternative',
+        image: 'assets/logo/images/artist4.jpg'
+      }
+    ];
   }
 }

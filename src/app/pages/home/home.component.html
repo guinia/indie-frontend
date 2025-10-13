@@ -35,7 +35,7 @@
           <div class="artist-info">
             <h3>{{artist.name}}</h3>
             <p>{{artist.genre}}</p>
-            <a [routerLink]="['/artists', artist.id]" class="profile-link">Ver perfil <i class="bi bi-arrow-right"></i></a>
+            <a [routerLink]="['/profile', artist.username]" class="profile-link">Ver perfil <i class="bi bi-arrow-right"></i></a>
           </div>
         </div>
       }
