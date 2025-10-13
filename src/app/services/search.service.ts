@@ -181,6 +181,24 @@ export class SearchService {
     return this.performSearchExpanded(term);
   }
 
+  // Método para búsqueda con filtro de tipo de usuario
+  getAllSearchResultsWithFilter(term: string, tipoUsuario: string): Observable<SearchSuggestion[]> {
+    console.log('Buscando con filtro:', { term, tipoUsuario });
+    
+    const params = new HttpParams()
+      .set('q', term || '')
+      .set('tipoUsuario', tipoUsuario)
+      .set('limite', '50');
+
+    return this.http.get<ResultadoBusquedaDTO>(`${this.apiUrl}`, { params }).pipe(
+      map(result => this.convertToSuggestions(result)),
+      catchError(error => {
+        console.error('Error en búsqueda con filtro:', error);
+        return of([]);
+      })
+    );
+  }
+
   // Métodos específicos para tipos de búsqueda
   
   // Buscar solo usuarios

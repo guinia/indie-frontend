@@ -203,6 +203,12 @@ export class Header implements OnInit, OnDestroy {
         return '/configuracion-profile/notificaciones';
     }
   }
+
+  onFilterChange(tipoUsuario: string): void {
+    console.log('Filtro seleccionado en header:', tipoUsuario);
+    // El componente Filter ahora maneja la navegación directamente
+    // Este método se mantiene para compatibilidad futura
+  }
 }
 
 

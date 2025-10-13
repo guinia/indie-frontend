@@ -4,7 +4,18 @@
         </button>
         <ul class="dropdown-menu">
             <h6 class="tipoUser">Tipo de Usuario</h6>
-            <li><a class="dropdown-item" href="#" (click)="onFilterSelect('Artista')">Artista</a></li>
-            <li><a class="dropdown-item" href="#" (click)="onFilterSelect('Establecimiento')">Establecimiento</a></li>
+            @if (isLoading) {
+                <li><span class="dropdown-item-text text-muted">Cargando...</span></li>
+            } @else {
+                @for (tipo of tiposUsuario; track tipo.id) {
+                    <li>
+                        <a class="dropdown-item" href="#" (click)="onFilterSelect(tipo); $event.preventDefault()">
+                            {{ tipo.nombreTipoUsuario }}
+                        </a>
+                    </li>
+                } @empty {
+                    <li><span class="dropdown-item-text text-muted">No hay tipos disponibles</span></li>
+                }
+            }
         </ul>
 </div>
