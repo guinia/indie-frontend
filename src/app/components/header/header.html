@@ -12,7 +12,7 @@
         </li>
       </ul>
       <form class="d-flex" role="search" (submit)="onSearch($event)">
-        <app-filter></app-filter>
+        <app-filter (filterChange)="onFilterChange($event)"></app-filter>
         <input 
           class="form-control me-2" 
           type="search" 

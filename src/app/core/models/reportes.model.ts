@@ -48,6 +48,11 @@ export interface SolicitudReporteDTO {
   tipoReporte?: string;
   formato?: string;
   incluirGraficos?: boolean;
+  limitEventosPopulares?: number;
+  ordenarPor?: 'cantidadInteresados' | 'fechaEvento';
+  direccionOrden?: 'ASC' | 'DESC';
+  ordenSecundario?: 'fechaEvento' | 'cantidadInteresados';
+  direccionOrdenSecundario?: 'ASC' | 'DESC';
 }
 
 export interface VisualizacionPerfilRequest {

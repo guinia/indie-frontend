@@ -13,6 +13,8 @@ import { SearchService, SearchSuggestion } from '../../services/search.service';
 })
 export class SearchResultsComponent implements OnInit {
   searchTerm = '';
+  tipoFiltro = '';
+  filtroActivo = false;
   allResults: SearchSuggestion[] = [];
   userResults: SearchSuggestion[] = [];
   eventResults: SearchSuggestion[] = [];
@@ -27,10 +29,14 @@ export class SearchResultsComponent implements OnInit {
   ) {}
 
   ngOnInit() {
-    // Obtener el término de búsqueda de los query params
+    // Obtener parámetros de búsqueda y filtros de los query params
     this.route.queryParams.subscribe(params => {
       this.searchTerm = params['q'] || '';
-      if (this.searchTerm) {
+      this.tipoFiltro = params['tipo'] || '';
+      this.filtroActivo = params['filtroActivo'] === 'true';
+      
+      // Si hay filtro activo o término de búsqueda, realizar búsqueda
+      if (this.searchTerm || this.filtroActivo) {
         this.performSearch();
       }
     });
@@ -40,20 +46,37 @@ export class SearchResultsComponent implements OnInit {
     this.loading = true;
     this.noResults = false;
 
-    // Usar el método expandido de búsqueda para obtener todos los resultados
-    this.searchService.getAllSearchResults(this.searchTerm).subscribe({
-      next: (results) => {
-        this.allResults = results;
-        this.categorizeResults();
-        this.loading = false;
-        this.noResults = results.length === 0;
-      },
-      error: (error) => {
-        console.error('Error en búsqueda:', error);
-        this.loading = false;
-        this.noResults = true;
-      }
-    });
+    // Usar el método expandido de búsqueda con filtro de tipo si está disponible
+    if (this.filtroActivo && this.tipoFiltro) {
+      this.searchService.getAllSearchResultsWithFilter(this.searchTerm || '', this.tipoFiltro).subscribe({
+        next: (results: SearchSuggestion[]) => {
+          this.allResults = results;
+          this.categorizeResults();
+          this.loading = false;
+          this.noResults = results.length === 0;
+        },
+        error: (error: any) => {
+          console.error('Error en búsqueda con filtro:', error);
+          this.loading = false;
+          this.noResults = true;
+        }
+      });
+    } else {
+      // Búsqueda normal sin filtro
+      this.searchService.getAllSearchResults(this.searchTerm).subscribe({
+        next: (results: SearchSuggestion[]) => {
+          this.allResults = results;
+          this.categorizeResults();
+          this.loading = false;
+          this.noResults = results.length === 0;
+        },
+        error: (error: any) => {
+          console.error('Error en búsqueda:', error);
+          this.loading = false;
+          this.noResults = true;
+        }
+      });
+    }
   }
 
   private categorizeResults() {
@@ -93,7 +116,20 @@ export class SearchResultsComponent implements OnInit {
   newSearch(event: Event) {
     event.preventDefault();
     if (this.searchTerm.trim()) {
-      this.performSearch();
+      // Actualizar URL con nuevo término de búsqueda
+      this.router.navigate(['/search-results'], {
+        queryParams: {
+          q: this.searchTerm,
+          ...(this.filtroActivo && this.tipoFiltro ? { tipo: this.tipoFiltro, filtroActivo: true } : {})
+        }
+      });
     }
+  }
+
+  clearFilter() {
+    // Remover el filtro y mantener solo el término de búsqueda si existe
+    this.router.navigate(['/search-results'], {
+      queryParams: this.searchTerm ? { q: this.searchTerm } : {}
+    });
   }
 }

@@ -673,7 +673,7 @@ export class PublicarEvento implements OnInit {
   }
 
   submitApplication() {
-    console.log('🚀 Iniciando submitApplication...');
+    console.log('Iniciando submitApplication...');
     
     if (!this.currentUserId) {
       Swal.fire({
@@ -690,7 +690,7 @@ export class PublicarEvento implements OnInit {
     const fechaControl = this.applyForm.get('fecha');
     const horaControl = this.applyForm.get('hora');
     
-    console.log('🔍 Verificando errores de formulario...');
+    console.log('Verificando errores de formulario...');
     console.log('Errores en fecha:', fechaControl?.errors);
     console.log('Errores en hora:', horaControl?.errors);
     
@@ -699,7 +699,7 @@ export class PublicarEvento implements OnInit {
     
     // Verificar si hay errores de conflicto
     if (fechaControl?.errors?.['fechaBloqueada']) {
-      console.log('❌ Bloqueando envío: fecha bloqueada detectada');
+      console.log('Bloqueando envío: fecha bloqueada detectada');
       Swal.fire({
         icon: 'error',
         title: 'Fecha bloqueada',
@@ -710,7 +710,7 @@ export class PublicarEvento implements OnInit {
     }
     
     if (fechaControl?.errors?.['eventoExistente']) {
-      console.log('❌ Bloqueando envío: evento existente detectado');
+      console.log('Bloqueando envío: evento existente detectado');
       Swal.fire({
         icon: 'error',
         title: 'Conflicto de eventos',
@@ -720,7 +720,7 @@ export class PublicarEvento implements OnInit {
       return;
     }
     
-    console.log('✅ No hay conflictos, procediendo con el envío...');
+    console.log('No hay conflictos, procediendo con el envío...');
 
     // Activar indicador de guardado
     this.isSaving = true;
@@ -742,7 +742,7 @@ export class PublicarEvento implements OnInit {
         Swal.fire({
           icon: 'warning',
           title: 'Fecha inválida',
-          text: 'La fecha debe ser mayor a la de hoy'
+          text: 'La fecha debe ser posterior a la de hoy'
         });
         return;
       }
@@ -1448,15 +1448,15 @@ export class PublicarEvento implements OnInit {
   
   // Cargar fechas bloqueadas
   private loadFechasBloqueadas(): void {
-    console.log('🔄 Cargando fechas bloqueadas...');
+    console.log('Cargando fechas bloqueadas...');
     console.log('Calendario ID:', this.calendarioId);
     
     if (this.calendarioId) {
-      console.log('� Usando calendario ID para obtener fechas bloqueadas:', this.calendarioId);
+      console.log('Usando calendario ID para obtener fechas bloqueadas:', this.calendarioId);
       this.calendarioService.obtenerFechasBloqueadasFuturas(this.calendarioId).subscribe({
         next: (fechas: FechaBloqueadaResponseDTO[]) => {
           this.fechasBloqueadas = fechas || [];
-          console.log('🚫 Fechas bloqueadas cargadas:', this.fechasBloqueadas.length, fechas);
+          console.log('Fechas bloqueadas cargadas:', this.fechasBloqueadas.length, fechas);
           
           // Verificar si hay validaciones pendientes después de cargar datos
           setTimeout(() => {
