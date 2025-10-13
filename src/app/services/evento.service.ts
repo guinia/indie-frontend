@@ -77,4 +77,9 @@ export class EventoService {
   getPublicadosFuturos(limit: number = 15): Observable<any[]> {
     return this.http.get<any[]>(`${this.baseApiUrl}/upcoming?limit=${limit}`);
   }
+  
+  // Obtiene eventos publicados con fechas futuras (a partir de hoy)
+  getProximosEventos(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseApiUrl}/proximos`);
+  }
 }

@@ -1,8 +1,11 @@
 ﻿import { Component, OnInit, AfterViewInit, HostListener } from '@angular/core';
-
 import { RouterModule } from '@angular/router';
+import { CommonModule } from '@angular/common';
 import { EventCard } from '../../components/event-card/event-card';
 import { EventoService } from '../../services/evento.service';
+import { ArchivoEventoService } from '../../services/archivo-evento.service';
+import { ColaboradoresService } from '../../services/colaboradores.service';
+import { forkJoin, of, switchMap, catchError, map } from 'rxjs';
 
 interface Artist {
   id: number;
@@ -20,6 +23,8 @@ interface Event {
   image: string;
   creator: string;
   collaborator: string;
+  collaborators: any[];  // Array of collaborator users
+  images?: any[];        // Array of event images
   interested: number;
   description: string;
   status?: 'creado' | 'borrador' | 'publicado' | 'finalizado';
@@ -28,7 +33,7 @@ interface Event {
 
 @Component({
   selector: 'app-home',
-  imports: [RouterModule, EventCard],
+  imports: [RouterModule, EventCard, CommonModule],
   templateUrl: './home.component.html',
   standalone: true,
   styleUrls: ['./home.component.scss']
@@ -41,7 +46,11 @@ export class HomeComponent implements OnInit, AfterViewInit {
   currentIndex: number = 0;
   visibleCount: number = 3;
 
-  constructor(private eventoService: EventoService) {}
+  constructor(
+    private eventoService: EventoService,
+    private archivoEventoService: ArchivoEventoService,
+    private colaboradoresService: ColaboradoresService
+  ) {}
 
   // TrackBy function for better rendering performance
   trackByArtistId(index: number, artist: Artist): number {
@@ -80,7 +89,109 @@ export class HomeComponent implements OnInit, AfterViewInit {
       }
     ];
     
-    // Sample data for events (6 items)
+    // Fetch upcoming events from the backend
+    this.loadUpcomingEvents();
+    
+    // Fijar cantidad visible
+    this.updateVisibleCount();
+  }
+  
+  loadUpcomingEvents(): void {
+    this.eventoService.getProximosEventos().pipe(
+      // Process each event to get collaborators and images
+      switchMap(eventos => {
+        console.log('Eventos próximos cargados:', eventos);
+        if (!eventos || eventos.length === 0) {
+          return of([]);
+        }
+        
+        // Create an observable for each event that will fetch its images and collaborators
+        const eventObservables = eventos.map(evento => {
+          // Get images for this event
+          const imagesObs = this.archivoEventoService.getImagenesEvento(evento.id).pipe(
+            catchError(error => {
+              console.error(`Error al cargar imágenes para evento ${evento.id}:`, error);
+              return of([]);
+            })
+          );
+          
+          // Get collaborators if there are any
+          const collaboratorsObs = evento.colaboradoresIds && evento.colaboradoresIds.length > 0 ? 
+            this.colaboradoresService.obtenerUsuariosPorIds(evento.colaboradoresIds).pipe(
+              catchError(error => {
+                console.error(`Error al cargar colaboradores para evento ${evento.id}:`, error);
+                return of([]);
+              })
+            ) : 
+            of([]);
+          
+          // Get creator information
+          const creatorObs = evento.idUsuario ? 
+            this.colaboradoresService.obtenerUsuarioPorId(evento.idUsuario).pipe(
+              catchError(error => {
+                console.error(`Error al cargar creador para evento ${evento.id}:`, error);
+                return of({ id: evento.idUsuario, username: 'Usuario' });
+              })
+            ) : 
+            of({ id: '', username: 'Usuario' });
+          
+          // Combine all observables for this event
+          return forkJoin({
+            evento: of(evento),
+            images: imagesObs,
+            collaborators: collaboratorsObs,
+            creator: creatorObs
+          });
+        });
+        
+        // Wait for all event observables to complete
+        return forkJoin(eventObservables);
+      })
+    ).subscribe({
+      next: (eventResults) => {
+        console.log('Processed event results:', eventResults);
+        
+        // Map the results to our Event interface
+        this.upcomingEvents = eventResults.map(result => {
+          const evento = result.evento;
+          const fechaHora = new Date(evento.fechaHoraEvento);
+          
+          // Get the first image URL if available
+          let imageUrl = 'assets/logo/images/event' + (Math.floor(Math.random() * 3) + 1) + '.jpg';
+          if (result.images && result.images.length > 0) {
+            imageUrl = result.images[0].url;
+          }
+          
+          return {
+            id: evento.id,
+            title: evento.titulo,
+            date: this.formatFecha(fechaHora),
+            time: this.formatHora(fechaHora),
+            location: evento.ubicacion || 'Sin ubicación',
+            image: imageUrl,
+            images: result.images,
+            creator: (result.creator as any).nombreUsuario || result.creator.username || evento.idUsuario,
+            collaborator: result.collaborators && result.collaborators.length > 0 ? 
+                          (result.collaborators[0] as any).nombreUsuario || result.collaborators[0].username || '' : '',
+            collaborators: result.collaborators || [],
+            interested: Math.floor(Math.random() * 1000) + 200, // Placeholder for interested count
+            description: evento.descripcion || 'Sin descripción',
+            status: 'publicado',
+            fechaHoraEvento: evento.fechaHoraEvento
+          };
+        });
+      },
+      error: (err) => {
+        console.error('Error al cargar eventos próximos:', err);
+        
+        // Fallback to sample data if API request fails
+        this.loadSampleEvents();
+      }
+    });
+  }
+  
+  loadSampleEvents(): void {
+    // Sample data for events (6 items) as fallback
     this.upcomingEvents = [
       {
         id: 1,
@@ -91,6 +202,7 @@ export class HomeComponent implements OnInit, AfterViewInit {
         image: 'assets/logo/images/event1.jpg',
         creator: 'Indie Collective',
         collaborator: 'Luna Nova',
+        collaborators: [{ id: '101', username: 'Luna Nova' }],
         interested: 1240,
         description: 'Festival con bandas emergentes, arte visual y food trucks. Viva la escena indie cordobesa.'
       },
@@ -103,6 +215,7 @@ export class HomeComponent implements OnInit, AfterViewInit {
         image: 'assets/logo/images/event2.jpg',
         creator: 'Cosmic Waves',
         collaborator: 'Electric Pulse',
+        collaborators: [{ id: '102', username: 'Electric Pulse' }],
         interested: 980,
         description: 'Sesiones al atardecer con sets acústicos y electrónica suave. Puestas de sol y buena vibra.'
       },
@@ -115,6 +228,7 @@ export class HomeComponent implements OnInit, AfterViewInit {
         image: 'assets/logo/images/event3.jpg',
         creator: 'Analog Society',
         collaborator: 'Velvet Sound',
+        collaborators: [{ id: '103', username: 'Velvet Sound' }],
         interested: 650,
         description: 'Noche dedicada a ediciones en vinilo, live sets y selecciones curadas de música alternativa.'
       },
@@ -127,6 +241,7 @@ export class HomeComponent implements OnInit, AfterViewInit {
         image: 'assets/logo/images/event1.jpg',
         creator: 'Indie Collective',
         collaborator: 'Luna Nova',
+        collaborators: [{ id: '101', username: 'Luna Nova' }],
         interested: 430,
         description: 'Ciclo íntimo en formato acústico con artistas locales. Cupos limitados.'
       },
@@ -139,6 +254,7 @@ export class HomeComponent implements OnInit, AfterViewInit {
         image: 'assets/logo/images/event2.jpg',
         creator: 'Cosmic Waves',
         collaborator: 'Electric Pulse',
+        collaborators: [{ id: '102', username: 'Electric Pulse' }, { id: '104', username: 'DJ Synth' }],
         interested: 1120,
         description: 'Fiesta con estética retro, sintetizadores y proyecciones. Dress code neon.'
       },
@@ -151,16 +267,20 @@ export class HomeComponent implements OnInit, AfterViewInit {
         image: 'assets/logo/images/event3.jpg',
         creator: 'Analog Society',
         collaborator: 'Velvet Sound',
+        collaborators: [{ id: '103', username: 'Velvet Sound' }],
         interested: 705,
         description: 'Showcase de proyectos que exploran texturas analógicas y fusiones experimentales.'
       }
     ];
-
-    // Fijar cantidad visible
-    this.updateVisibleCount();
   }
 
   private formatFecha(d: Date): string {
+    // Check if d is valid
+    if (!d || isNaN(d.getTime())) {
+      console.error('Invalid date object:', d);
+      return 'FECHA';
+    }
+    
     const day = d.getDate().toString().padStart(2, '0');
     const meses = ['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
     const mon = meses[d.getMonth()];
@@ -168,6 +288,12 @@ export class HomeComponent implements OnInit, AfterViewInit {
   }
 
   private formatHora(d: Date): string {
+    // Check if d is valid
+    if (!d || isNaN(d.getTime())) {
+      console.error('Invalid date object:', d);
+      return 'HORA';
+    }
+    
     const hh = d.getHours().toString().padStart(2, '0');
     const mm = d.getMinutes().toString().padStart(2, '0');
     return `${hh}:${mm} hs`;

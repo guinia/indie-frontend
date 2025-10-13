@@ -70,8 +70,13 @@
           [image]="event.image"
           [creator]="event.creator"
           [collaborator]="event.collaborator"
+          [collaborators]="event.collaborators"
           [interested]="event.interested"
           [description]="event.description"
+          [status]="event.status || 'publicado'"
+          [fechaHoraEvento]="event.fechaHoraEvento || ''"
+          [showEditButton]="false"
+          [showStatusLabel]="false"
           (interestChanged)="handleInterestChange($event)">
         </app-event-card>
       }

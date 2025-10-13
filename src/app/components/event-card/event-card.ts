@@ -28,6 +28,8 @@ export class EventCard implements OnInit {
   @Input() description: string = '';
   @Input() status: 'creado' | 'borrador' | 'publicado' | 'finalizado' = 'creado';
   @Input() fechaHoraEvento: string = ''; // Full ISO date from backend
+  @Input() showEditButton: boolean = true; // Controls if edit button appears in the modal
+  @Input() showStatusLabel: boolean = true; // Controls if status label appears in the card and modal
   @Output() interestChanged = new EventEmitter<{id: number | string, isInterested: boolean}>();
   @Output() draftEdited = new EventEmitter<string>();
   
