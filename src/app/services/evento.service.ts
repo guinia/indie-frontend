@@ -72,4 +72,14 @@ export class EventoService {
   getEventosPublicadosPorUsuario(idUsuario: string): Observable<EventoResponse[]> {
     return this.http.get<EventoResponse[]>(`${this.baseApiUrl}/usuario/${idUsuario}`);
   }
+
+  // Obtiene eventos publicados y futuros, globales (sin filtrar por usuario)
+  getPublicadosFuturos(limit: number = 15): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseApiUrl}/upcoming?limit=${limit}`);
+  }
+  
+  // Obtiene eventos publicados con fechas futuras (a partir de hoy)
+  getProximosEventos(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseApiUrl}/proximos`);
+  }
 }

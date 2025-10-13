@@ -11,7 +11,7 @@
     </button>
     
     <!-- Edit button for drafts or future published events -->
-    @if (status === 'borrador' || (status === 'publicado' && isEventInFuture)) {
+    @if ((status === 'borrador' || (status === 'publicado' && isEventInFuture)) && showEditButton) {
     <button class="edit-button" (click)="editDraft()" title="{{status === 'publicado' ? 'Modificar evento ' : 'Editar borrador'}}">
       <i class="bi bi-pencil-fill"></i>
     </button>
@@ -26,7 +26,7 @@
     
     <!-- Event title -->
     <h1 class="event-title">{{title}} 
-      @if (status !== 'creado') {
+      @if (status !== 'creado' && showStatusLabel) {
         <span class="event-status">[{{status | uppercase}}]</span>
       }
     </h1>
