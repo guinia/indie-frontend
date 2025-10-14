@@ -50,7 +50,7 @@
                class="profile-avatar" />
           <h2>{{ perfil?.username || perfil?.emailUsuario || 'Usuario' }}</h2>
         </div>
-        <p class="type">{{ perfil?.subTipoUsuario || 'Usuario' }}</p>
+        <p class="type">{{ perfil?.subTipoUsuario?.nombreSubTipoUsuario || perfil?.tipoUsuario?.nombreTipoUsuario || 'Usuario' }}</p>
 
         <div class="social-container">
           <div class="social">
@@ -157,7 +157,7 @@
     <app-carousel></app-carousel>
   </div>
 
-  <div class="profile-carousel" style="min-height: 420px;">
+  <div class="profile-carousel">
     <h3 class="titulo-carousel">Contenido Digital</h3>
     <app-galleria [userId]="perfil?.id" [canEdit]="esPerfilPropio"></app-galleria>
   </div>

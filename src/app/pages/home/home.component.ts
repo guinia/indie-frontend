@@ -6,7 +6,7 @@ import { EventoService } from '../../services/evento.service';
 import { ArchivoEventoService } from '../../services/archivo-evento.service';
 import { ColaboradoresService } from '../../services/colaboradores.service';
 import { UserService } from '../../services/user.service';
-import { forkJoin, of, switchMap, catchError, map } from 'rxjs';
+import { forkJoin, of, switchMap, catchError } from 'rxjs';
 
 interface Artist {
   id: number;
@@ -44,13 +44,15 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   // Almacena URLs de objetos para liberarlas después
   private objectUrls: string[] = [];
   featuredArtists: Artist[] = [];
+  featuredEstablishments: Artist[] = [];
   upcomingEvents: Event[] = [];
   imagesLoaded: boolean = false;
   contentReady: boolean = false;
   currentIndex: number = 0;
   visibleCount: number = 3;
-
-  constructor(
+  artistIndex: number = 0;
+  estIndex: number = 0;
+constructor(
     private eventoService: EventoService,
     private archivoEventoService: ArchivoEventoService,
     private colaboradoresService: ColaboradoresService,
@@ -68,6 +70,8 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     
     // Load real artist data from the backend
     this.loadFeaturedArtists();
+    // Load establishments destacados por seguidores
+    this.loadFeaturedEstablishments();
     
     // Fetch upcoming events from the backend
     this.loadUpcomingEvents();
@@ -79,17 +83,17 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   loadUpcomingEvents(): void {
     this.eventoService.getProximosEventos().pipe(
       // Process each event to get collaborators and images
-      switchMap(eventos => {
+      switchMap((eventos: any[]) => {
         console.log('Eventos próximos cargados:', eventos);
         if (!eventos || eventos.length === 0) {
           return of([]);
         }
         
         // Create an observable for each event that will fetch its images and collaborators
-        const eventObservables = eventos.map(evento => {
+        const eventObservables = eventos.map((evento: any) => {
           // Get images for this event
           const imagesObs = this.archivoEventoService.getImagenesEvento(evento.id).pipe(
-            catchError(error => {
+            catchError((error: any) => {
               console.error(`Error al cargar imágenes para evento ${evento.id}:`, error);
               return of([]);
             })
@@ -98,7 +102,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
           // Get collaborators if there are any
           const collaboratorsObs = evento.colaboradoresIds && evento.colaboradoresIds.length > 0 ? 
             this.colaboradoresService.obtenerUsuariosPorIds(evento.colaboradoresIds).pipe(
-              catchError(error => {
+              catchError((error: any) => {
                 console.error(`Error al cargar colaboradores para evento ${evento.id}:`, error);
                 return of([]);
               })
@@ -108,7 +112,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
           // Get creator information
           const creatorObs = evento.idUsuario ? 
             this.colaboradoresService.obtenerUsuarioPorId(evento.idUsuario).pipe(
-              catchError(error => {
+              catchError((error: any) => {
                 console.error(`Error al cargar creador para evento ${evento.id}:`, error);
                 return of({ id: evento.idUsuario, username: 'Usuario' });
               })
@@ -128,11 +132,11 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
         return forkJoin(eventObservables);
       })
     ).subscribe({
-      next: (eventResults) => {
+      next: (eventResults: any[]) => {
         console.log('Processed event results:', eventResults);
         
         // Map the results to our Event interface
-        this.upcomingEvents = eventResults.map(result => {
+        this.upcomingEvents = eventResults.map((result: any) => {
           const evento = result.evento;
           const fechaHora = new Date(evento.fechaHoraEvento);
           
@@ -283,6 +287,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     // Get all image paths
     const imagePaths = [
       ...this.featuredArtists?.map(artist => artist.image) || [],
+      ...this.featuredEstablishments?.map(est => est.image) || [],
       ...this.upcomingEvents?.map(event => event.image) || [],
       'assets/logo/images/hero-bg.jpg',
       // Add default artist images since they might be used as fallbacks
@@ -311,7 +316,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     
     // Preload all images
-    imagePaths.forEach(path => {
+    imagePaths.forEach((path: string) => {
       if (!path) return;
       
       const img = new Image();
@@ -339,17 +344,19 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
 
   // Navigation methods
   exploreEvents(): void {
-    const eventsSection = document.getElementById('events-section');
-    if (eventsSection) {
-      eventsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    // Navegar a página de eventos
+    try { (window as any).ng?.getInjector(document.body)?.get('Router').navigate(['/eventos']); } catch {}
+    location.assign('/eventos');
   }
 
   viewArtists(): void {
-    const artistsSection = document.getElementById('artists-section');
-    if (artistsSection) {
-      artistsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    try { (window as any).ng?.getInjector(document.body)?.get('Router').navigate(['/artistas']); } catch {}
+    location.assign('/artistas');
+  }
+
+  viewEstablishments(): void {
+    try { (window as any).ng?.getInjector(document.body)?.get('Router').navigate(['/establecimientos']); } catch {}
+    location.assign('/establecimientos');
   }
 
   // Asegurar que siempre se muestren exactamente 3 tarjetas
@@ -378,7 +385,52 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
       const idx = (this.currentIndex + i) % len;
       result.push(this.upcomingEvents[idx]);
     }
-    return result;
+    return result;  }
+
+  // Carousel artistas
+  prevArtist(): void {
+    const len = this.featuredArtists.length;
+    if (!len) return;
+    this.artistIndex = (this.artistIndex - 1 + len) % len;
+  }
+  nextArtist(): void {
+    const len = this.featuredArtists.length;
+    if (!len) return;
+    this.artistIndex = (this.artistIndex + 1) % len;
+  }
+  get visibleArtists(): Artist[] {
+    const len = this.featuredArtists.length || 0;
+    if (len <= this.visibleCount) return this.featuredArtists;
+    const count = Math.min(this.visibleCount, len);
+    const out: Artist[] = [];
+    for (let i = 0; i < count; i++) {
+      const idx = (this.artistIndex + i) % len;
+      out.push(this.featuredArtists[idx]);
+    }
+    return out;
+  }
+
+  // Carousel establecimientos
+  prevEst(): void {
+    const len = this.featuredEstablishments.length;
+    if (!len) return;
+    this.estIndex = (this.estIndex - 1 + len) % len;
+  }
+  nextEst(): void {
+    const len = this.featuredEstablishments.length;
+    if (!len) return;
+    this.estIndex = (this.estIndex + 1) % len;
+  }
+  get visibleEstablishments(): Artist[] {
+    const len = this.featuredEstablishments.length || 0;
+    if (len <= this.visibleCount) return this.featuredEstablishments;
+    const count = Math.min(this.visibleCount, len);
+    const out: Artist[] = [];
+    for (let i = 0; i < count; i++) {
+      const idx = (this.estIndex + i) % len;
+      out.push(this.featuredEstablishments[idx]);
+    }
+    return out;
   }
   
   // Maneja los cambios en el interÃ©s de los eventos
@@ -396,12 +448,12 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
    * Carga los artistas destacados desde el backend
    */
   loadFeaturedArtists(): void {
-    this.userService.getArtistasRecientes().subscribe({
-      next: (artistas) => {
+    this.userService.getTopPorSeguidores('ARTISTA', 10).subscribe({
+      next: (artistas: any[]) => {
         console.log('Artistas recientes cargados:', artistas);
         
         // Primero creamos los artistas con URL de imagen por defecto
-        this.featuredArtists = artistas.map((artista, index) => {
+        this.featuredArtists = artistas.map((artista: any, index: number) => {
           return {
             id: artista.id ? parseInt(artista.id) : Math.floor(Math.random() * 1000),
             name: artista.nombreUsuario || artista.username || 'Artista',
@@ -425,17 +477,53 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   /**
+   * Carga los establecimientos destacados (Top por seguidores)
+   */
+  loadFeaturedEstablishments(): void {
+    this.userService.getTopPorSeguidores('ESTABLECIMIENTO', 10).subscribe({
+      next: (establecimientos: any[]) => {
+        // Primero mapeamos con imágenes por defecto
+        this.featuredEstablishments = (establecimientos || []).map((e: any, index: number) => ({
+          id: e.id ? parseInt(e.id) : Math.floor(Math.random() * 100000),
+          name: e.nombreUsuario || e.username || 'Establecimiento',
+          username: e.username || '',
+          genre: e.subTipoUsuario?.nombreSubTipoUsuario || 'Establecimiento',
+          image: `assets/logo/images/artist${(index % 4) + 1}.jpg`
+        }));
+        // Luego reemplazamos por fotos reales si existen
+        (establecimientos || []).forEach((e: any, idx: number) => {
+          if (!e.id) return;
+          this.userService.getFotoPerfilBlobById(e.id).subscribe({
+            next: (blob: Blob) => {
+              if (!blob || (blob as Blob).size === 0) return;
+              const url = URL.createObjectURL(blob);
+              this.objectUrls.push(url);
+              if (idx < this.featuredEstablishments.length) {
+                this.featuredEstablishments[idx].image = url;
+              }
+            },
+            error: () => {}
+          });
+        });
+      },
+      error: (err) => {
+        console.error('Error al cargar establecimientos destacados:', err);
+      }
+    });
+  }
+
+  /**
    * Carga las fotos de perfil reales de los artistas
    * @param artistas Lista de usuarios del backend
    */
   loadProfilePhotos(artistas: any[]): void {
     // Para cada artista, intentamos cargar su foto de perfil
-    artistas.forEach((artista, index) => {
+    artistas.forEach((artista: any, index: number) => {
       if (!artista.id) return;
 
       // Usamos el método que devuelve la foto como Blob
       this.userService.getFotoPerfilBlobById(artista.id).subscribe({
-        next: (blob) => {
+        next: (blob: Blob) => {
           // Creamos una URL de objeto para el blob
           const imageUrl = URL.createObjectURL(blob);
           
@@ -447,7 +535,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
             this.featuredArtists[index].image = imageUrl;
           }
         },
-        error: (err) => {
+        error: (err: any) => {
           console.log(`No se pudo cargar la foto de perfil del artista ${artista.nombreUsuario || artista.username}`, err);
           // Mantenemos la imagen por defecto en caso de error
         }
@@ -460,7 +548,7 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
    */
   ngOnDestroy(): void {
     // Revocamos todas las URLs de objeto creadas
-    this.objectUrls.forEach(url => {
+    this.objectUrls.forEach((url: string) => {
       if (url.startsWith('blob:')) {
         URL.revokeObjectURL(url);
       }
@@ -504,3 +592,6 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
     ];
   }
 }
+
+
+

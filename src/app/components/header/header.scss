@@ -69,6 +69,42 @@ form.d-flex {
   font-size: 1.2rem;
 }
 
+// Nav shortcuts (Eventos, Artistas, Establecimientos)
+.nav-shortcuts {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: 12px;
+  margin-right: 20px; // separa de los controles del formulario
+}
+
+.nav-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #2a2133;
+  color: #fbeffc;
+  border: 1px solid rgba(197,103,255,0.25);
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 0.95rem;
+  transition: background .2s ease, color .2s ease, border-color .2s ease, box-shadow .2s ease;
+
+  &:hover {
+    background: #3a2a4b;
+    color: #ffffff;
+    border-color: rgba(197,103,255,0.45);
+    box-shadow: 0 0 0 2px rgba(197,103,255,0.15) inset;
+  }
+
+  &.active {
+    background: linear-gradient(90deg, #8d3cff, #c567ff);
+    color: #ffffff;
+    border-color: transparent;
+  }
+}
+
 // Dropdown de notificaciones
 .notif-menu {
   position: absolute;

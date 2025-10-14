@@ -51,6 +51,15 @@ export class UserService {
     }
   }
 
+  /** Actualiza el cache local y notifica a los suscriptores con un usuario ya conocido */
+  publishUsuarioActual(u: Usuario): void {
+    if (!u) return;
+    try {
+      localStorage.setItem('usuarioActual', JSON.stringify(u));
+    } catch {}
+    this.usuarioActualSubject.next(u);
+  }
+
   /** Guardar token y resolver /me; publica el usuario */
   async hydrateFromToken(token: string): Promise<void> {
     localStorage.setItem('token', token);
@@ -134,6 +143,14 @@ export class UserService {
    */
   getArtistasRecientes(): Observable<Usuario[]> {
     return this.http.get<Usuario[]>(`${this.apiUrl}/artistas-recientes`);
+  }
+
+  /**
+   * Top usuarios por cantidad de seguidores para un tipo (ARTISTA / ESTABLECIMIENTO)
+   */
+  getTopPorSeguidores(tipo: 'ARTISTA'|'ESTABLECIMIENTO', limit: number = 10): Observable<Usuario[]> {
+    const params = { tipo, limit: String(limit) } as any;
+    return this.http.get<Usuario[]>(`${this.apiUrl}/top-por-seguidores`, { params });
   }
 
 }
