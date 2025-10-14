@@ -24,6 +24,7 @@ export class UsuariosSeguidos implements OnInit {
   filteredUsuarios: UsuarioSeguidoExtendido[] = [];
   errorMsg = '';
   currentUsername = '';
+  usuarioActual: Usuario | null = null; // Para validaciones
   avatarMap: Record<string, string> = {};
   private _avatarObjs: string[] = [];
 
@@ -37,6 +38,7 @@ export class UsuariosSeguidos implements OnInit {
     this.userService.getUsuarioActual().subscribe((user: Usuario | null) => {
       if (user?.username) {
         this.currentUsername = user.username;
+        this.usuarioActual = user; // Almacenar para validaciones
         this.cargarUsuariosSeguidos();
       }
     });
@@ -158,6 +160,28 @@ export class UsuariosSeguidos implements OnInit {
         usuario.cargando = false;
       }
     });
+  }
+
+  // Método para verificar si un usuario seguido es el usuario actual
+  esUsuarioActual(usuario: UsuarioSeguidoExtendido): boolean {
+    if (!this.usuarioActual || !usuario) return false;
+    
+    // Comparar por ID si ambos lo tienen
+    if (this.usuarioActual.id && usuario.id) {
+      return this.usuarioActual.id === usuario.id;
+    }
+    
+    // Fallback: comparar por username
+    if (this.usuarioActual.username && usuario.username) {
+      return this.usuarioActual.username === usuario.username;
+    }
+    
+    // Fallback: comparar por email
+    if (this.usuarioActual.emailUsuario && usuario.emailUsuario) {
+      return this.usuarioActual.emailUsuario === usuario.emailUsuario;
+    }
+    
+    return false;
   }
 
   ngOnDestroy(): void {

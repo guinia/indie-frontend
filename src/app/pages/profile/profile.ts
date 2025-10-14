@@ -399,6 +399,22 @@ export class ProfileComponent implements OnInit, OnDestroy {
     });
   }
 
+  // Métodos para las listas de seguimiento
+  abrirLista(tipo: 'seguidores' | 'seguidos'): void {
+    this.listaAbierta = tipo;
+  }
+
+  cerrarLista(): void {
+    this.listaAbierta = null;
+  }
+
+  onRelacionChange(tipo: 'follow' | 'unfollow' | 'block'): void {
+    // Recargar estadísticas si es necesario
+    if (this.perfil?.username && (tipo === 'follow' || tipo === 'unfollow')) {
+      this.cargarEstadisticas(this.perfil.username);
+    }
+  }
+
   /**
    * Registra una visualización del perfil para métricas de reportes
    */

@@ -57,33 +57,41 @@
           </div>
 
           <div class="actions">
-            <div class="action-buttons">
-              <button 
-                class="btn btn-outline" 
-                (click)="dejarDeSeguir(usuario)"
-                [disabled]="usuario.cargando">
-                @if (usuario.cargando) {
-                  <span class="spinner-small"></span>
-                  Dejando de seguir...
-                }
-                @if (!usuario.cargando) {
-                  <i class="bi bi-person-dash"></i>
-                  Dejar de seguir
-                }
-              </button>
-              <button 
-                class="btn btn-danger" 
-                (click)="bloquear(usuario)"
-                [disabled]="usuario.cargando">
-                @if (usuario.cargando) {
-                  <span class="spinner-small"></span>
-                }
-                @if (!usuario.cargando) {
-                  <i class="bi bi-person-x"></i>
-                  Bloquear
-                }
-              </button>
-            </div>
+            <!-- Solo mostrar botones si NO es el usuario actual -->
+            @if (!esUsuarioActual(usuario)) {
+              <div class="action-buttons">
+                <button 
+                  class="btn btn-outline" 
+                  (click)="dejarDeSeguir(usuario)"
+                  [disabled]="usuario.cargando">
+                  @if (usuario.cargando) {
+                    <span class="spinner-small"></span>
+                    Dejando de seguir...
+                  }
+                  @if (!usuario.cargando) {
+                    <i class="bi bi-person-dash"></i>
+                    Dejar de seguir
+                  }
+                </button>
+                <button 
+                  class="btn btn-danger" 
+                  (click)="bloquear(usuario)"
+                  [disabled]="usuario.cargando">
+                  @if (usuario.cargando) {
+                    <span class="spinner-small"></span>
+                  }
+                  @if (!usuario.cargando) {
+                    <i class="bi bi-person-x"></i>
+                    Bloquear
+                  }
+                </button>
+              </div>
+            } @else {
+              <!-- Mostrar indicador para el usuario actual -->
+              <div class="self-indicator">
+                <span class="badge">Tú</span>
+              </div>
+            }
           </div>
         </div>
       }
