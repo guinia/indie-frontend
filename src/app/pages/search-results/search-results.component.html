@@ -140,4 +140,25 @@
 
     </div>
   }
+
+  <!-- Event Detail Modal -->
+  @if (selectedEvent) {
+    <app-event-detail-modal
+      [isOpen]="showEventModal"
+      [id]="selectedEvent.id"
+      [title]="selectedEvent.text"
+      [date]="extractDate(selectedEvent.eventDate)"
+      [time]="extractTime(selectedEvent.eventDate)"
+      [location]="selectedEvent.location || ''"
+      [image]="''"
+      [creator]="selectedEvent.organizerName || ''"
+      [collaborator]="''"
+      [collaborators]="[]"
+      [interested]="0"
+      [description]="selectedEvent.description || ''"
+      [status]="'publicado'"
+      [fechaHoraEvento]="selectedEvent.eventDate || ''"
+      (closed)="closeEventModal()">
+    </app-event-detail-modal>
+  }
 </div>
