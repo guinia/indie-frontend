@@ -82,4 +82,11 @@ export class EventoService {
   getProximosEventos(): Observable<any[]> {
     return this.http.get<any[]>(`${this.baseApiUrl}/proximos`);
   }
+
+  /**
+   * Obtiene todos los eventos publicados de un usuario usando el endpoint /publicados?usuario=
+   */
+  getPublicadosPorUsuarioQuery(idUsuario: string): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseApiUrl}/publicados`, { params: { usuario: idUsuario } });
+  }
 }

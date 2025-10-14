@@ -152,9 +152,44 @@
     </div>
   </section>
 
-  <div class="profile-carousel">
+  <div class="profile-carousel upcoming-events-container" [class.is-empty]="(upcomingEvents.length || 0) === 0">
     <h3 class="titulo-carousel">Próximos Eventos</h3>
-    <app-carousel></app-carousel>
+     <div class="events-carousel">
+      @if ((upcomingEvents.length || 0) === 0) {
+        <div class="no-events">
+          <p>El usuario no tiene eventos próximos</p>
+        </div>
+      } @else {
+        @if ((upcomingEvents.length || 0) >= 4) {
+          <button class="carousel-nav prev" (click)="prev()"><i class="bi bi-chevron-left"></i></button>
+        }
+      <div class="event-cards">
+        @for (event of visibleEvents; track event.id) {
+          <app-event-card
+            [id]="event.id"
+            [title]="event.title"
+            [date]="event.date"
+            [time]="event.time"
+            [location]="event.location"
+            [image]="event.image"
+            [creator]="event.creator"
+            [collaborator]="event.collaborator"
+            [collaborators]="event.collaborators"
+            [interested]="event.interested"
+            [description]="event.description"
+            [status]="event.status || 'publicado'"
+            [fechaHoraEvento]="event.fechaHoraEvento || ''"
+            [showEditButton]="false"
+            [showStatusLabel]="false"
+            (interestChanged)="handleInterestChange($event)">
+          </app-event-card>
+        }
+      </div>
+      @if ((upcomingEvents.length || 0) >= 4) {
+        <button class="carousel-nav next" (click)="next()"><i class="bi bi-chevron-right"></i></button>
+      }
+      }
+    </div>
   </div>
 
   <div class="profile-carousel" style="min-height: 420px;">
