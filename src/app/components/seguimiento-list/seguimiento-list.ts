@@ -1,8 +1,9 @@
-import { Component, EventEmitter, Input, OnChanges, Output, OnDestroy } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnInit, Output, OnDestroy, SimpleChanges } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { SeguimientoService, UsuarioBasico } from '../../services/seguimiento.service';
 import { Observable } from 'rxjs';
 import { UserService } from '../../services/user.service';
+import { Usuario } from '../../core/models/usuario.model';
 
 
 @Component({
@@ -13,7 +14,7 @@ templateUrl: './seguimiento-list.html',
 styleUrls: ['./seguimiento-list.scss'],
 })
 
-export class SeguimientoListComponent implements OnChanges, OnDestroy {
+export class SeguimientoListComponent implements OnInit, OnChanges, OnDestroy {
 /** username del perfil que estoy viendo */
   @Input() username!: string;
   @Input() tipo!: 'seguidores'|'seguidos';
@@ -31,27 +32,74 @@ avatarMap: Record<string, string> = {};
 private _avatarObjs: string[] = [];
 // Estado: si YO sigo a este usuario (clave: username)
 followMap: Record<string, boolean> = {};
+// Usuario actual para validaciones
+usuarioActual: Usuario | null = null;
 
 
-constructor(private segSrv: SeguimientoService, private userService: UserService) {}
+constructor(private segSrv: SeguimientoService, private userService: UserService) {
+  // Obtener usuario actual para validaciones
+  this.userService.getUsuarioActual().subscribe({
+    next: (usuario: Usuario | null) => {
+      this.usuarioActual = usuario;
+    },
+    error: (err) => console.error('Error al obtener usuario actual:', err)
+  });
+}
 
+ngOnInit() {
+  if (this.username && this.tipo) {
+    this.cargar();
+  }
+}
 
-ngOnChanges(): void { this.cargar(); }
+  ngOnChanges(changes: SimpleChanges) {
+    // Si cambian las propiedades principales, recargar
+    if ((changes['username'] || changes['tipo']) && this.username && this.tipo) {
+      this.cargar();
+    }
+    
+    if (this.usuarios?.length) {
+      // Primero obtener usuario actual si no lo tenemos
+      if (!this.usuarioActual) {
+        this.userService.getUsuarioActual().subscribe({
+          next: (user: Usuario | null) => {
+            this.usuarioActual = user;
+            this.verificarSeguimientos();
+          },
+          error: (err: any) => {
+            console.error('Error obteniendo usuario actual:', err);
+            this.verificarSeguimientos(); // Continuar sin usuario actual
+          }
+        });
+      } else {
+        this.verificarSeguimientos();
+      }
+    }
+  }
 
 
 private cargar() {
   this.loading = true; this.errorMsg = ''; this.usuarios = []; this.total = 0;
 
+  if (!this.username || !this.tipo) {
+    this.loading = false;
+    this.errorMsg = 'Faltan parámetros requeridos';
+    return;
+  }
 
   const obs$: Observable<any> = this.tipo === 'seguidores'
   ? this.segSrv.seguidoresDe(this.username)
   : this.segSrv.seguidosDe(this.username);
 
-
   obs$.subscribe({
     next: (r: any) => {
-      if (this.tipo === 'seguidores') { this.usuarios = r.seguidores || []; this.total = r.totalSeguidores || 0; }
-      else { this.usuarios = r.seguidos || []; this.total = r.totalSeguidos || 0; }
+      if (this.tipo === 'seguidores') { 
+        this.usuarios = r.seguidores || []; 
+        this.total = r.totalSeguidores || 0; 
+      } else { 
+        this.usuarios = r.seguidos || []; 
+        this.total = r.totalSeguidos || 0; 
+      }
       this.loading = false;
 
       // cargar avatares
@@ -68,6 +116,10 @@ private cargar() {
           error: () => { /* no avatar */ }
         });
       });
+      
+      // Verificar seguimientos después de cargar usuarios
+      this.verificarSeguimientos();
+      
       // Si el backend ya adjunta 'usuarioActualLoSigue', usarlo para poblar el mapa
       const withFlag = (this.usuarios || []).filter(u => typeof (u as any).usuarioActualLoSigue !== 'undefined');
       if (withFlag.length > 0) {
@@ -80,18 +132,28 @@ private cargar() {
         this.verificarSeguimientos();
       }
     },
-    error: (e) => { this.errorMsg = e?.error?.error || 'No se pudo cargar la lista'; this.loading = false; }
+    error: (e) => { 
+      this.errorMsg = e?.error?.error || 'No se pudo cargar la lista'; 
+      this.loading = false; 
+    }
     });
   }
 
   private verificarSeguimientos() {
     this.followMap = {};
     if (!this.usuarios?.length) return;
+    
     const usernames = Array.from(new Set(this.usuarios.map(u => u.username || '').filter(Boolean)));
+    
     usernames.forEach(un => {
       this.segSrv.verificar(un).subscribe({
-        next: (res) => { this.followMap[un] = !!res?.sigue; },
-        error: () => { this.followMap[un] = false; }
+        next: (res) => { 
+          const sigue = !!res?.sigue;
+          this.followMap[un] = sigue;
+        },
+        error: (err) => { 
+          this.followMap[un] = false; 
+        }
       });
     });
   }
@@ -107,6 +169,28 @@ private cargar() {
       next: () => { this.followMap[username] = false; this.cargar(); this.changed.emit('unfollow');},
       error: (e) => this.errorMsg = e?.error?.error || 'No se pudo dejar de seguir'
     });
+  }
+
+  // Método para verificar si un usuario es el usuario actual
+  esUsuarioActual(usuario: UsuarioBasico): boolean {
+    if (!this.usuarioActual || !usuario) return false;
+    
+    // Comparar por ID si ambos lo tienen
+    if (this.usuarioActual.id && usuario.id) {
+      return this.usuarioActual.id === usuario.id;
+    }
+    
+    // Fallback: comparar por username
+    if (this.usuarioActual.username && usuario.username) {
+      return this.usuarioActual.username === usuario.username;
+    }
+    
+    // Fallback: comparar por email
+    if (this.usuarioActual.emailUsuario && usuario.emailUsuario) {
+      return this.usuarioActual.emailUsuario === usuario.emailUsuario;
+    }
+    
+    return false;
   }
 
   seguir(u: UsuarioBasico) {

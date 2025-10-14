@@ -52,58 +52,66 @@
           </div>
 
           <div class="actions">
-            @if (seguidor.verificando) {
-              <div class="spinner-small"></div>
-            }
-            
-            @if (!seguidor.verificando) {
-              <!-- Si me sigue pero yo no lo sigo: mostrar botón Seguir -->
-              @if (!seguidor.sigueDeVuelta) {
-                <button 
-                  class="btn btn-primary" 
-                  (click)="seguir(seguidor)"
-                  [disabled]="seguidor.cargando">
-                  @if (seguidor.cargando) {
-                    <span class="spinner-small"></span>
-                  }
-                  @if (!seguidor.cargando) {
-                    Seguir
-                  }
-                </button>
+            <!-- Solo mostrar botones si NO es el usuario actual -->
+            @if (!esUsuarioActual(seguidor)) {
+              @if (seguidor.verificando) {
+                <div class="spinner-small"></div>
               }
               
-              <!-- Si es seguimiento mutuo: mostrar botones Dejar de seguir y Bloquear -->
-              @if (seguidor.sigueDeVuelta) {
-                <div class="action-buttons">
+              @if (!seguidor.verificando) {
+                <!-- Si me sigue pero yo no lo sigo: mostrar botón Seguir -->
+                @if (!seguidor.sigueDeVuelta) {
                   <button 
-                    class="btn btn-outline" 
-                    (click)="dejarDeSeguir(seguidor)"
+                    class="btn btn-primary" 
+                    (click)="seguir(seguidor)"
                     [disabled]="seguidor.cargando">
                     @if (seguidor.cargando) {
                       <span class="spinner-small"></span>
                     }
                     @if (!seguidor.cargando) {
-                      Dejar de seguir
+                      Seguir
                     }
                   </button>
+                }
+                
+                <!-- Si es seguimiento mutuo: mostrar botones Dejar de seguir y Bloquear -->
+                @if (seguidor.sigueDeVuelta) {
+                  <div class="action-buttons">
+                    <button 
+                      class="btn btn-outline" 
+                      (click)="dejarDeSeguir(seguidor)"
+                      [disabled]="seguidor.cargando">
+                      @if (seguidor.cargando) {
+                        <span class="spinner-small"></span>
+                      }
+                      @if (!seguidor.cargando) {
+                        Dejar de seguir
+                      }
+                    </button>
+                    <button 
+                      class="btn btn-danger" 
+                      (click)="bloquear(seguidor)"
+                      [disabled]="seguidor.cargando">
+                      Bloquear
+                    </button>
+                  </div>
+                }
+                
+                <!-- Botón bloquear siempre disponible para cualquier seguidor -->
+                @if (!seguidor.sigueDeVuelta) {
                   <button 
-                    class="btn btn-danger" 
+                    class="btn btn-danger btn-small" 
                     (click)="bloquear(seguidor)"
                     [disabled]="seguidor.cargando">
                     Bloquear
                   </button>
-                </div>
+                }
               }
-              
-              <!-- Botón bloquear siempre disponible para cualquier seguidor -->
-              @if (!seguidor.sigueDeVuelta) {
-                <button 
-                  class="btn btn-danger btn-small" 
-                  (click)="bloquear(seguidor)"
-                  [disabled]="seguidor.cargando">
-                  Bloquear
-                </button>
-              }
+            } @else {
+              <!-- Mostrar indicador para el usuario actual -->
+              <div class="self-indicator">
+                <span class="badge">Tú</span>
+              </div>
             }
           </div>
         </div>

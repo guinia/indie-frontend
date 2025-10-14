@@ -26,6 +26,7 @@ export class SeguidoresComponent implements OnInit {
   filteredSeguidores: SeguidorExtendido[] = [];
   errorMsg = '';
   currentUsername = '';
+  usuarioActual: Usuario | null = null; // Para validaciones
   avatarMap: Record<string, string> = {};
   private _avatarObjs: string[] = [];
 
@@ -39,6 +40,7 @@ export class SeguidoresComponent implements OnInit {
     this.userService.getUsuarioActual().subscribe((user: Usuario | null) => {
       if (user?.username) {
         this.currentUsername = user.username;
+        this.usuarioActual = user; // Almacenar para validaciones
         this.cargarSeguidores();
       }
     });
@@ -198,6 +200,28 @@ export class SeguidoresComponent implements OnInit {
         seguidor.cargando = false;
       }
     });
+  }
+
+  // Método para verificar si un seguidor es el usuario actual
+  esUsuarioActual(seguidor: SeguidorExtendido): boolean {
+    if (!this.usuarioActual || !seguidor) return false;
+    
+    // Comparar por ID si ambos lo tienen
+    if (this.usuarioActual.id && seguidor.id) {
+      return this.usuarioActual.id === seguidor.id;
+    }
+    
+    // Fallback: comparar por username
+    if (this.usuarioActual.username && seguidor.username) {
+      return this.usuarioActual.username === seguidor.username;
+    }
+    
+    // Fallback: comparar por email
+    if (this.usuarioActual.emailUsuario && seguidor.emailUsuario) {
+      return this.usuarioActual.emailUsuario === seguidor.emailUsuario;
+    }
+    
+    return false;
   }
 
   ngOnDestroy(): void {
