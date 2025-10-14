@@ -10,6 +10,7 @@ import { SearchService } from '../../services/search.service';
 import { ChatServiceFacade } from '../../services/chat.service';
 import { NotificationService } from '../../services/notification.service';
 import { NotificationApiService } from '../../core/services/notification-api.service';
+import { HostListener, ElementRef, ViewChild } from '@angular/core';
 import { NotificacionDto } from '../../core/models/notification.models';
 import { UserService } from '../../services/user.service';
 
@@ -31,6 +32,8 @@ export class Header implements OnInit, OnDestroy {
   showNotif = false;
   recentNotifs: (NotificacionDto & { read?: boolean })[] = [];
   loadingNotifs = false;
+  @ViewChild('notifMenu') notifMenu?: ElementRef<HTMLElement>;
+  @ViewChild('notifBtn') notifBtn?: ElementRef<HTMLElement>;
 
   constructor(
     private router: Router,
@@ -115,6 +118,24 @@ export class Header implements OnInit, OnDestroy {
   toggleNotifMenu() {
     this.showNotif = !this.showNotif;
     if (this.showNotif) this.loadRecentNotifs();
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent) {
+    if (!this.showNotif) return;
+    const target = event.target as Node;
+    const menuEl = this.notifMenu?.nativeElement;
+    const btnEl = this.notifBtn?.nativeElement;
+    const clickInsideMenu = menuEl ? menuEl.contains(target) : false;
+    const clickOnButton = btnEl ? btnEl.contains(target) : false;
+    if (!clickInsideMenu && !clickOnButton) {
+      this.showNotif = false;
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape() {
+    if (this.showNotif) this.showNotif = false;
   }
 
   private loadRecentNotifs() {
