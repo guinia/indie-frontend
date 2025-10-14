@@ -1,0 +1,19 @@
+<a class="user-card" [routerLink]="['/profile', username]">
+  <div class="avatar">
+    @if (image) {
+      <img [src]="image" [alt]="name || username" />
+    } @else {
+      <div class="placeholder">{{ initials }}</div>
+    }
+  </div>
+  <div class="info">
+    <div class="name">{{ name }}</div>
+    <div class="username">@{{ username }}</div>
+    @if (subtitle) { <div class="subtitle">{{ subtitle }}</div> }
+  </div>
+  <div class="metric" *ngIf="followers !== undefined">
+    <i class="bi bi-people"></i> {{ followers }}
+  </div>
+  <div class="arrow"><i class="bi bi-arrow-right"></i></div>
+</a>
+

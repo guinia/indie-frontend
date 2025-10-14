@@ -11,6 +11,11 @@
           <a class="nav-link" aria-current="page" [routerLink]="['/home']" routerLinkActive="active"><i class="bi bi-house"></i></a>
         </li>
       </ul>
+      <div class="nav-shortcuts d-none d-md-flex">
+        <a class="nav-pill" [routerLink]="['/eventos']" routerLinkActive="active">Eventos</a>
+        <a class="nav-pill" [routerLink]="['/artistas']" routerLinkActive="active">Artistas</a>
+        <a class="nav-pill" [routerLink]="['/establecimientos']" routerLinkActive="active">Establecimientos</a>
+      </div>
       <form class="d-flex" role="search" (submit)="onSearch($event)">
         <app-filter (filterChange)="onFilterChange($event)"></app-filter>
         <input 
@@ -23,7 +28,7 @@
           (keydown)="onKeyDown($event)"
           name="search"/>
         <button class="btn" type="submit"><i class="bi bi-search"></i></button>
-        <button class="btn btn-primary position-relative" type="button" (click)="toggleNotifMenu()">
+        <button #notifBtn class="btn btn-primary position-relative" type="button" (click)="toggleNotifMenu()">
           <i class="bi bi-bell"></i>
           @if (notif.unreadCount$ | async; as ncount) {
             @if (ncount > 0) {
@@ -35,7 +40,7 @@
           }
         </button>
         @if (showNotif) {
-          <div class="notif-menu">
+          <div #notifMenu class="notif-menu">
             <div class="notif-header">Notificaciones</div>
             @if (loadingNotifs) {
               <div class="notif-empty">Cargando...</div>

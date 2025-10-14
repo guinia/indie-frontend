@@ -3,11 +3,12 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SearchService, SearchSuggestion } from '../../services/search.service';
+import { EventDetailModalComponent } from '../../components/event-detail-modal/event-detail-modal';
 
 @Component({
   selector: 'app-search-results',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, EventDetailModalComponent],
   templateUrl: './search-results.component.html',
   styleUrl: './search-results.component.scss'
 })
@@ -21,6 +22,10 @@ export class SearchResultsComponent implements OnInit {
   locationResults: SearchSuggestion[] = [];
   loading = false;
   noResults = false;
+
+  // Propiedades para el modal de eventos
+  showEventModal = false;
+  selectedEvent: SearchSuggestion | null = null;
 
   constructor(
     private route: ActivatedRoute,
@@ -43,13 +48,30 @@ export class SearchResultsComponent implements OnInit {
   }
 
   private performSearch() {
+    console.log('🔍 SearchResults.performSearch() iniciado con:', {
+      searchTerm: this.searchTerm,
+      tipoFiltro: this.tipoFiltro,
+      filtroActivo: this.filtroActivo
+    });
+
     this.loading = true;
     this.noResults = false;
 
     // Usar el método expandido de búsqueda con filtro de tipo si está disponible
     if (this.filtroActivo && this.tipoFiltro) {
+      console.log(`🎯 Aplicando filtro por tipo de usuario: "${this.tipoFiltro}"`);
       this.searchService.getAllSearchResultsWithFilter(this.searchTerm || '', this.tipoFiltro).subscribe({
         next: (results: SearchSuggestion[]) => {
+          console.log(`📊 Resultados recibidos con filtro "${this.tipoFiltro}":`, {
+            totalResultados: results.length,
+            resultados: results.map(r => ({
+              id: r.id,
+              text: r.text,
+              type: r.type,
+              username: r.username,
+              realName: r.realName
+            }))
+          });
           this.allResults = results;
           this.categorizeResults();
           this.loading = false;
@@ -83,6 +105,13 @@ export class SearchResultsComponent implements OnInit {
     this.userResults = this.allResults.filter(r => r.type === 'user');
     this.eventResults = this.allResults.filter(r => r.type === 'event');
     this.locationResults = this.allResults.filter(r => r.type === 'location');
+    
+    console.log('📈 Resultados categorizados:', {
+      usuarios: this.userResults.length,
+      eventos: this.eventResults.length,
+      ubicaciones: this.locationResults.length,
+      filtroAplicado: this.filtroActivo ? this.tipoFiltro : 'ninguno'
+    });
   }
 
   onUserClick(user: SearchSuggestion) {
@@ -91,9 +120,35 @@ export class SearchResultsComponent implements OnInit {
   }
 
   onEventClick(event: SearchSuggestion) {
-    // Navegar a la página del evento
-    console.log('Navegando a evento:', event.text);
-    // this.router.navigate(['/evento', event.id]);
+    console.log('Abriendo modal para evento:', event.text);
+    this.selectedEvent = event;
+    this.showEventModal = true;
+  }
+
+  closeEventModal() {
+    this.showEventModal = false;
+    this.selectedEvent = null;
+  }
+
+  // Métodos para extraer fecha y hora del formato ISO
+  extractDate(dateTime: string | undefined): string {
+    if (!dateTime) return '';
+    try {
+      const date = new Date(dateTime);
+      return date.toISOString().split('T')[0]; // YYYY-MM-DD
+    } catch {
+      return '';
+    }
+  }
+
+  extractTime(dateTime: string | undefined): string {
+    if (!dateTime) return '';
+    try {
+      const date = new Date(dateTime);
+      return date.toTimeString().split(' ')[0].substring(0, 5); // HH:MM
+    } catch {
+      return '';
+    }
   }
 
   onLocationClick(location: SearchSuggestion) {
