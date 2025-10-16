@@ -1,11 +1,12 @@
 ﻿import { Component, OnInit, AfterViewInit, OnDestroy, HostListener } from '@angular/core';
-import { RouterModule } from '@angular/router';
+import { RouterModule, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { EventCard } from '../../components/event-card/event-card';
 import { EventoService } from '../../services/evento.service';
 import { ArchivoEventoService } from '../../services/archivo-evento.service';
 import { ColaboradoresService } from '../../services/colaboradores.service';
 import { UserService } from '../../services/user.service';
+import { AuthAlertService } from '../../core/services/auth-alert.service';
 import { forkJoin, of, switchMap, catchError } from 'rxjs';
 
 interface Artist {
@@ -56,7 +57,9 @@ constructor(
     private eventoService: EventoService,
     private archivoEventoService: ArchivoEventoService,
     private colaboradoresService: ColaboradoresService,
-    private userService: UserService
+    private userService: UserService,
+    private authAlertService: AuthAlertService,
+    private router: Router
   ) {}
 
   // TrackBy function for better rendering performance
@@ -344,14 +347,17 @@ constructor(
 
   // Navigation methods
   exploreEvents(): void {
-    // Navegar a página de eventos
-    try { (window as any).ng?.getInjector(document.body)?.get('Router').navigate(['/eventos']); } catch {}
-    location.assign('/eventos');
+    if (this.authAlertService.showLoginRequiredAlert()) {
+      // Only navigate if authenticated
+      this.router.navigate(['/eventos']);
+    }
   }
 
   viewArtists(): void {
-    try { (window as any).ng?.getInjector(document.body)?.get('Router').navigate(['/artistas']); } catch {}
-    location.assign('/artistas');
+    if (this.authAlertService.showLoginRequiredAlert()) {
+      // Only navigate if authenticated
+      this.router.navigate(['/artistas']);
+    }
   }
 
   viewEstablishments(): void {
@@ -433,14 +439,19 @@ constructor(
     return out;
   }
   
-  // Maneja los cambios en el interÃ©s de los eventos
+  // Maneja los cambios en el interés de los eventos
   handleInterestChange(eventData: {id: number | string, isInterested: boolean}): void {
+    // Check if user is authenticated before proceeding
+    if (!this.authAlertService.showLoginRequiredAlert()) {
+      return; // Stop if not authenticated
+    }
+    
     console.log(`Usuario ${eventData.isInterested ? 'interesado' : 'ya no interesado'} en evento ID: ${eventData.id}`);
     
-    // AquÃ­ se puede implementar la lÃ³gica para guardar el interÃ©s en el backend
-    // Por ejemplo, una llamada a la API para registrar el interÃ©s del usuario
+    // Aquí se puede implementar la lógica para guardar el interés en el backend
+    // Por ejemplo, una llamada a la API para registrar el interés del usuario
     
-    // TambiÃ©n se puede mostrar una notificaciÃ³n o mensaje al usuario
+    // También se puede mostrar una notificación o mensaje al usuario
     // this.showNotification(`Te has ${eventData.isInterested ? 'interesado en' : 'desinteresado de'} este evento`);
   }
   

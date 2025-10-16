@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { AuthGuard } from './core/guards/auth.guard';
+import { AuthAlertGuard } from './core/guards/auth-alert.guard';
 import { NotFoundRedirectGuard } from './core/guards/not-found-redirect.guard';
 import { ConfiguracionProfile } from './pages/configuracion-profile/configuracion-profile';
 import { Calendario } from './pages/calendario/calendario';
@@ -11,10 +12,22 @@ import { Notificaciones } from './pages/notificaciones/notificaciones';
 import { UsuariosSeguidos } from './pages/usuarios-seguidos/usuarios-seguidos';
 
 export const routes: Routes = [
-  // Ruta padre con hijas (protegida)
+  // Home page (public)
+  { 
+    path: '', 
+    redirectTo: 'home', 
+    pathMatch: 'full' 
+  },
+  { 
+    path: 'home', 
+    loadComponent: () => import('./pages/home/home.component').then(m => m.HomeComponent),
+    title: 'Inicio'
+  },
+  
+  // Protected routes (with authentication alert)
   { 
     path: '',
-    canActivate: [AuthGuard],
+    canActivate: [AuthAlertGuard],
     children: [
       { path: 'profile', component: ProfileComponent },          
       { path: 'profile/:username', component: ProfileComponent },
@@ -22,11 +35,6 @@ export const routes: Routes = [
         path: 'search-results', 
         loadComponent: () => import('./pages/search-results/search-results.component').then(m => m.SearchResultsComponent),
         title: 'Resultados de Búsqueda'
-      },
-      { path: '', redirectTo: 'home', pathMatch: 'full' },
-      { 
-        path: 'home', 
-        loadComponent: () => import('./pages/home/home.component').then(m => m.HomeComponent)
       },
       {
         path: 'eventos',

@@ -1,0 +1,70 @@
+/* Estilos personalizados para los popups de autenticación */
+.auth-popup {
+  border-radius: 15px !important;
+  padding: 20px !important;
+  box-shadow: 0 10px 30px rgba(156, 39, 176, 0.3) !important;
+  border: 1px solid rgba(156, 39, 176, 0.1) !important;
+}
+
+.auth-popup-title {
+  color: #9c27b0 !important;
+  font-weight: 600 !important;
+  font-size: 1.6rem !important;
+  margin-bottom: 15px !important;
+  text-transform: none !important;
+}
+
+.auth-popup-confirm {
+  padding: 10px 25px !important;
+  border-radius: 30px !important;
+  font-weight: 500 !important;
+  transition: transform 0.2s ease !important;
+}
+
+.auth-popup-confirm:hover {
+  transform: translateY(-2px) !important;
+  box-shadow: 0 5px 15px rgba(156, 39, 176, 0.4) !important;
+}
+
+.auth-popup-cancel {
+  padding: 10px 20px !important;
+  border-radius: 30px !important;
+  font-weight: 400 !important;
+  opacity: 0.9 !important;
+  transition: opacity 0.2s ease !important;
+}
+
+.auth-popup-cancel:hover {
+  opacity: 1 !important;
+}
+
+/* Animación de entrada y salida */
+.swal2-show {
+  animation: popup-in 0.4s !important;
+}
+
+.swal2-hide {
+  animation: popup-out 0.3s !important;
+}
+
+@keyframes popup-in {
+  0% {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes popup-out {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+}

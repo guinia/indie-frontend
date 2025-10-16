@@ -67,7 +67,7 @@
               <div class="follow-section">
                 <app-follow-button
                   [perfilUsername]="uname"
-                  (changed)="onRelacionChange($event)">
+                  (changed)="onRelacionChange($event === 'unblock' ? 'block' : $event)">
                 </app-follow-button>
                 <button class="btn-chat" (click)="iniciarChat()">
                   <i class="bi bi-chat"></i> Chatear

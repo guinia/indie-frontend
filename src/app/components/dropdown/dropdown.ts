@@ -19,7 +19,7 @@ export class Dropdown {
   }
   protected logout(){
     this.auth.logout();
-    this.router.navigate(['/login']);
+    // No necesitamos navegar aquí ya que el servicio de autenticación se encarga de esto
   }
 
 }

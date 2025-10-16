@@ -287,30 +287,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
     });
   }
 
-  abrirLista(tipo: 'seguidores' | 'seguidos') {
-    const cant = (tipo === 'seguidores') ? this.totalSeguidores : this.totalSeguidos;
-    if (cant > 0 && this.perfil?.username) {
-      this.listaAbierta = tipo;
-    }
-  }
 
-  cerrarLista() {
-    this.listaAbierta = null;
-  }
-
-  onRelacionChange(_: 'follow' | 'unfollow' | 'block' | 'unblock') {
-    if (this.perfil?.username) {
-      this.cargarEstadisticas(this.perfil.username);
-      this.cargarEstadoSeguimiento(this.perfil.username);
-
-      // Si la lista está abierta, la re-montamos para forzar reload
-      if (this.listaAbierta) {
-        const t = this.listaAbierta;
-        this.listaAbierta = null;
-        setTimeout(() => this.listaAbierta = t, 0);
-      }
-    }
-  }
 
   volverAtras(): void {
     if (window.history.length > 1) {
