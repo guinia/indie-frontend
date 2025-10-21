@@ -74,7 +74,12 @@ export const routes: Routes = [
               title: 'Usuarios Bloqueados' 
             },
             { path: 'notificaciones', component: Notificaciones, title: 'Notificaciones' },
-            { path: 'reportes', component: Reportes, title: 'Reportes' }
+            { path: 'reportes', component: Reportes, title: 'Reportes' },
+            { 
+              path: 'eventos-interesados', 
+              loadComponent: () => import('./pages/eventos-interesados/eventos-interesados').then(m => m.EventosInteresadosComponent),
+              title: 'Eventos Interesados' 
+            }
         ] },
       { path: 'calendario', component: Calendario, title: 'Calendario' },
       { 
