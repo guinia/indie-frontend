@@ -180,6 +180,10 @@ export class PublicarEvento implements OnInit {
     descripcion: new FormControl(''),
     usuarioSearch: new FormControl('')
   });
+  
+  // Variables para mostrar errores de validación
+  formSubmitted = false;
+  camposRequeridos = ['nombreEvento', 'fecha', 'hora', 'direccion', 'descripcion'];
 
 
 
@@ -587,6 +591,7 @@ export class PublicarEvento implements OnInit {
 
   private dialogRef = inject(DialogRef, {optional: true});
   protected closeModal() {
+    this.formSubmitted = false; // Reset el estado de validación al cerrar
     this.dialogRef?.close();
   }
 
@@ -675,6 +680,9 @@ export class PublicarEvento implements OnInit {
   submitApplication() {
     console.log('Iniciando submitApplication...');
     
+    // Marcar el formulario como enviado para mostrar mensajes de validación
+    this.formSubmitted = true;
+    
     if (!this.currentUserId) {
       Swal.fire({
         icon: 'warning',
@@ -684,6 +692,17 @@ export class PublicarEvento implements OnInit {
         showConfirmButton: false
       });
       return; // Cancelar la operación si no hay usuario
+    }
+    
+    // Verificar que todos los campos requeridos estén completos
+    const camposFaltantes = this.camposRequeridos.filter(campo => 
+      !this.applyForm.get(campo)?.value
+    );
+    
+    if (camposFaltantes.length > 0) {
+      console.log('Campos faltantes:', camposFaltantes);
+      // No mostramos alerta, los mensajes de error aparecerán debajo de cada campo
+      return;
     }
 
     // Verificar errores de conflicto antes de proceder
@@ -1406,6 +1425,7 @@ export class PublicarEvento implements OnInit {
   // Método auxiliar para finalizar la publicación del evento
   private finalizarPublicacion(): void {
     this.isSaving = false;
+    this.formSubmitted = false; // Reset de validación
     this.closeModal();
     
     // Notificar al usuario que el evento se publicó correctamente
