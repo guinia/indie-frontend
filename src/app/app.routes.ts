@@ -43,7 +43,7 @@ export const routes: Routes = [
       },
       {
         path: 'evento/:id',
-        loadComponent: () => import('./pages/eventos/evento-detalle/evento-detalle.component').then(m => m.EventoDetalleComponent),
+        loadComponent: () => import('./pages/eventos/evento-detalle.component').then(m => m.EventoDetalleComponent),
         title: 'Detalle de Evento'
       },
       {

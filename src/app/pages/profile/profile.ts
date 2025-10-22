@@ -426,7 +426,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
   // =====================
   loadUpcomingEvents(): void {
     if (!this.perfil?.id) { return; }
-    this.eventoService.getPublicadosPorUsuarioQuery(this.perfil.id).pipe(
+    this.eventoService.getEventosPublicadosPorUsuario(this.perfil.id).pipe(
       switchMap((eventos: any[]) => {
         if (!eventos || eventos.length === 0) {
           return of([]);
