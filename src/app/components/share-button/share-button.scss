@@ -1,0 +1,164 @@
+@import '../../_variables.scss';
+
+.share-container {
+  position: relative;
+}
+
+.share-button {
+  background-color: $color-primary;
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  transition: all 0.2s ease;
+  
+  &:hover {
+    background-color: darken($color-primary, 10%);
+    transform: scale(1.05);
+  }
+  
+  i {
+    font-size: 1rem;
+  }
+}
+
+.share-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1500;
+  animation: fadeIn 0.2s ease-out;
+}
+
+.share-modal {
+  position: relative;
+  width: 400px; // Modal más ancho
+  background-color: #1a1a2e; // Color más claro que el oscuro original
+  color: $color-white;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  padding: 24px; // Padding más grande
+  border: 1px solid rgba($color-primary, 0.3);
+  animation: scaleIn 0.2s ease-out;
+  
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  
+  @keyframes scaleIn {
+    from { 
+      opacity: 0; 
+      transform: scale(0.9);
+    }
+    to { 
+      opacity: 1; 
+      transform: scale(1);
+    }
+  }
+  
+  @media (max-width: 576px) {
+    width: 320px; // Un poco más ancho en móvil
+    max-width: 90vw; // Asegurarse que no se salga de la pantalla
+  }
+}
+
+.share-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px; // Mayor espacio abajo
+  
+  h3 {
+    margin: 0;
+    font-size: 1.1rem; // Fuente más grande
+    font-weight: 500;
+    color: #e0e0e0; // Color más claro para mejor legibilidad
+  }
+  
+  .close-button {
+    background-color: rgba($color-primary, 0.2);
+    border: none;
+    cursor: pointer;
+    padding: 4px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: $color-white;
+    transition: all 0.2s ease;
+    
+    &:hover {
+      background-color: $color-primary;
+      transform: scale(1.05);
+    }
+  }
+}
+
+.share-link-container {
+  display: flex;
+  margin-bottom: 12px;
+}
+
+.share-link-input {
+  flex: 1;
+  padding: 12px 14px; // Padding más grande
+  border: 1px solid rgba($color-primary, 0.5);
+  background-color: rgba(255, 255, 255, 0.1); // Fondo más claro
+  color: $color-white;
+  border-radius: 6px 0 0 6px; // Radio de borde más grande
+  outline: none;
+  font-size: 15px; // Fuente más grande
+  
+  &:focus {
+    border-color: $color-primary;
+    background-color: rgba(255, 255, 255, 0.15); // Fondo más claro al enfocar
+  }
+}
+
+.copy-button {
+  background-color: $color-primary;
+  color: white;
+  border: none;
+  border-radius: 0 6px 6px 0; // Radio de borde más grande
+  padding: 0 16px; // Padding horizontal más grande
+  cursor: pointer;
+  transition: all 0.2s ease;
+  
+  &:hover {
+    background-color: lighten($color-primary, 5%); // Color más claro al hacer hover
+    transform: scale(1.02);
+  }
+  
+  i {
+    font-size: 1.1rem; // Icono más grande
+  }
+}
+
+.copy-message {
+  color: $color-success;
+  font-size: 15px; // Fuente más grande
+  text-align: center;
+  padding: 10px 0; // Padding vertical más grande
+  font-weight: 500;
+  animation: fadeIn 0.3s ease-out;
+  border-radius: 6px; // Radio de borde más grande
+  background-color: rgba($color-success, 0.15); // Fondo un poco más visible
+  margin-top: 12px; // Más espacio superior
+  letter-spacing: 0.5px; // Mejor legibilidad
+}

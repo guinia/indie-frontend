@@ -48,7 +48,12 @@
                (error)="onAvatarError()"
                alt="Perfil"
                class="profile-avatar" />
-          <h2>{{ perfil?.username || perfil?.emailUsuario || 'Usuario' }}</h2>
+          <div class="profile-name-share">
+            <h2>{{ perfil?.username || perfil?.emailUsuario || 'Usuario' }}</h2>
+          </div>
+          <div class="profile-actions">
+            <app-share-button [entityType]="'user'" [username]="perfil?.username || ''" [entityId]="perfil?.id || ''"></app-share-button>
+          </div>
         </div>
         <p class="type">{{ perfil?.subTipoUsuario?.nombreSubTipoUsuario || perfil?.tipoUsuario?.nombreTipoUsuario || 'Usuario' }}</p>
 

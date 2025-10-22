@@ -14,6 +14,7 @@ import { CommonModule } from '@angular/common';
 import { SeguimientoService } from '../../services/seguimiento.service';
 import { FollowButtonComponent } from "../../components/follow-button/follow-button";
 import { SeguimientoListComponent } from '../../components/seguimiento-list/seguimiento-list';
+import { ShareButtonComponent } from "../../components/share-button/share-button";
 import Swal from 'sweetalert2';
 import { ChatApiService } from '../../core/services/chat-api.service';
 import { UbicacionesService } from '../../services/ubicaciones.service';
@@ -44,7 +45,7 @@ interface ProfileEvent {
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [CommonModule, EventCard, Calendar, Galleria, PopupMessageComponent, CommentsComponent, FollowButtonComponent, SeguimientoListComponent, RouterLink, MapViewComponent],
+  imports: [CommonModule, EventCard, Calendar, Galleria, PopupMessageComponent, CommentsComponent, FollowButtonComponent, SeguimientoListComponent, RouterLink, MapViewComponent, ShareButtonComponent],
   templateUrl: './profile.html',
   styleUrls: ['./profile.scss']
 })

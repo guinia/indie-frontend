@@ -10,6 +10,10 @@
       <i class="bi bi-x-lg"></i>
     </button>
     
+    <div class="action-buttons">
+      <app-share-button [entityType]="'event'" [entityId]="id"></app-share-button>
+    </div>
+    
     <!-- Edit button for drafts or future published events -->
     @if ((status === 'borrador' || (status === 'publicado' && isEventInFuture)) && showEditButton) {
     <button class="edit-button" (click)="editDraft()" title="{{status === 'publicado' ? 'Modificar evento ' : 'Editar borrador'}}">

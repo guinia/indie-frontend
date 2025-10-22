@@ -59,6 +59,15 @@ export class EventoService {
   }
   
   /**
+   * Obtiene todos los eventos futuros de un usuario (como creador y como colaborador aceptado)
+   * @param idUsuario ID del usuario
+   * @returns Observable con la lista de eventos futuros
+   */
+  getEventosFuturosPorUsuario(idUsuario: string): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseApiUrl}/usuario/${idUsuario}/futuros`);
+  }
+  
+  /**
    * Obtiene todos los eventos filtrados por estado
    */
   getEventosPorEstado(estado: string): Observable<EventoResponse[]> {
@@ -81,12 +90,5 @@ export class EventoService {
   // Obtiene eventos publicados con fechas futuras (a partir de hoy)
   getProximosEventos(): Observable<any[]> {
     return this.http.get<any[]>(`${this.baseApiUrl}/proximos`);
-  }
-
-  /**
-   * Obtiene todos los eventos publicados de un usuario usando el endpoint /publicados?usuario=
-   */
-  getPublicadosPorUsuarioQuery(idUsuario: string): Observable<any[]> {
-    return this.http.get<any[]>(`${this.baseApiUrl}/publicados`, { params: { usuario: idUsuario } });
   }
 }

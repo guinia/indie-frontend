@@ -42,6 +42,11 @@ export const routes: Routes = [
         title: 'Eventos'
       },
       {
+        path: 'evento/:id',
+        loadComponent: () => import('./pages/eventos/evento-detalle/evento-detalle.component').then(m => m.EventoDetalleComponent),
+        title: 'Detalle de Evento'
+      },
+      {
         path: 'artistas',
         loadComponent: () => import('./pages/artistas/artistas-list.component').then(m => m.ArtistasListComponent),
         title: 'Artistas'

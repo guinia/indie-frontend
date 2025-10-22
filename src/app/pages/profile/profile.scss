@@ -25,6 +25,8 @@ $dark-background: #0e0517;
     .profile-info { flex: 1; min-width: 0; }
     .profile-avatar-name { display: flex; align-items: center; gap: 18px; padding-bottom: 8px; }
     .profile-avatar-name h2 { margin: 0; }
+    .profile-name-share { display: flex; align-items: center; gap: 10px; }
+    .profile-actions { margin-top: 10px; margin-bottom: 10px; }
     .type { margin: 0 0 6px 0; opacity: .85; }
     .social-container { display: inline-flex; align-items: center; gap: 12px; margin: 4px 12px 0 0; vertical-align: middle; flex-wrap: wrap; row-gap: 10px; }
 
@@ -195,6 +197,7 @@ $dark-background: #0e0517;
       color: rgba(251, 239, 252, 0.9);
       display: -webkit-box;
       -webkit-line-clamp: 3;
+      line-clamp: 3;
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
