@@ -88,9 +88,11 @@
                   Eliminar
                 </button>
               }
-              <button class="comment__link" (click)="denunciar(c)">
-                  Denunciar
-              </button>
+              @if (puedeDenunciar(c)) {
+                <button class="comment__link" (click)="denunciar(c)">
+                    Denunciar
+                </button>
+              }
           </div>
         </div>
       </article>
