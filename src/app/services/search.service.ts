@@ -114,8 +114,8 @@ export class SearchService {
       eventos: busquedaEventos
     }).pipe(
       map(results => {
-        console.log('🎯 Respuesta usuarios:', results.usuarios);
-        console.log('🎯 Respuesta eventos publicados:', results.eventos);
+        console.log('Respuesta usuarios:', results.usuarios);
+        console.log('Respuesta eventos publicados:', results.eventos);
 
         // Combinar resultados
         const resultadoCombinado: ResultadoBusquedaDTO = {
@@ -137,7 +137,7 @@ export class SearchService {
 
   // Método para obtener eventos publicados y filtrarlos por término de búsqueda
   private obtenerEventosPublicadosConBusqueda(term: string): Observable<ResultadoBusquedaDTO> {
-    console.log('🔍 Obteniendo eventos publicados para filtrar con término:', term);
+    console.log('Obteniendo eventos publicados para filtrar con término:', term);
     
     // Primero obtenemos todos los usuarios para luego obtener sus eventos publicados
     return this.http.get<ResultadoBusquedaDTO>(`${this.apiUrl}`, { 
@@ -145,7 +145,7 @@ export class SearchService {
     }).pipe(
       switchMap(usuariosResponse => {
         const usuarios = usuariosResponse.usuarios || [];
-        console.log(`📋 Encontrados ${usuarios.length} usuarios, obteniendo sus eventos publicados...`);
+        console.log(`Encontrados ${usuarios.length} usuarios, obteniendo sus eventos publicados...`);
         
         if (usuarios.length === 0) {
           return of({
@@ -171,7 +171,7 @@ export class SearchService {
           map(eventosArrays => {
             // Combinar todos los eventos de todos los usuarios
             const todosEventos = eventosArrays.flat();
-            console.log(`📅 Total eventos publicados encontrados: ${todosEventos.length}`);
+            console.log(` Total eventos publicados encontrados: ${todosEventos.length}`);
             
             // Filtrar eventos que coincidan con el término de búsqueda
             const eventosFiltrados = todosEventos.filter(evento => {
@@ -185,7 +185,7 @@ export class SearchService {
               );
             });
             
-            console.log(`🎯 Eventos filtrados por término '${term}': ${eventosFiltrados.length}`);
+            console.log(` Eventos filtrados por término '${term}': ${eventosFiltrados.length}`);
             
             // Convertir al formato esperado (EventoBusquedaDTO)
             const eventosConvertidos: EventoBusquedaDTO[] = eventosFiltrados.map(evento => ({
@@ -209,7 +209,7 @@ export class SearchService {
         );
       }),
       catchError(error => {
-        console.error('❌ Error al obtener eventos publicados:', error);
+        console.error('Error al obtener eventos publicados:', error);
         return of({
           usuarios: [],
           eventos: [],
@@ -314,21 +314,21 @@ export class SearchService {
 
   // Método para búsqueda con filtro de tipo de usuario
   getAllSearchResultsWithFilter(term: string, tipoUsuario: string): Observable<SearchSuggestion[]> {
-    console.log('🔍 Buscando con filtro:', { term, tipoUsuario });
-    console.log('🚀 NUEVA ESTRATEGIA: Usando AdminUsuariosService para obtener usuarios con tipos completos');
+    console.log('Buscando con filtro:', { term, tipoUsuario });
+    console.log('NUEVA ESTRATEGIA: Usando AdminUsuariosService para obtener usuarios con tipos completos');
     
     // NUEVA ESTRATEGIA: Usar AdminUsuariosService que devuelve usuarios con tipos completos
     return this.adminUsuariosService.obtenerUsuarios().pipe(
       map(usuariosCompletos => {
-        console.log('📋 Usuarios completos del AdminService:', usuariosCompletos);
-        console.log(`🔍 Total usuarios recibidos: ${usuariosCompletos?.length || 0}`);
+        console.log('Usuarios completos del AdminService:', usuariosCompletos);
+        console.log(`Total usuarios recibidos: ${usuariosCompletos?.length || 0}`);
         
         // Primero filtrar por tipo de usuario
         let usuariosFiltrados = usuariosCompletos || [];
         
         // LOGGING DETALLADO: Mostrar estructura de cada usuario
         if (usuariosFiltrados.length > 0) {
-          console.log('👥 ANÁLISIS DETALLADO DE USUARIOS COMPLETOS:');
+          console.log('ANÁLISIS DETALLADO DE USUARIOS COMPLETOS:');
           usuariosFiltrados.slice(0, 3).forEach((usuario: any, index: number) => {
             console.log(`Usuario ${index + 1}:`, {
               id: usuario.id,
@@ -344,7 +344,7 @@ export class SearchService {
             });
           });
           
-          console.log(`🎯 Filtro objetivo: "${tipoUsuario}"`);
+          console.log(`Filtro objetivo: "${tipoUsuario}"`);
           
           // Filtrar por tipo de usuario
           usuariosFiltrados = usuariosFiltrados.filter((usuario: any) => {
@@ -353,11 +353,11 @@ export class SearchService {
             const targetTipo = tipoUsuario.toLowerCase();
             const coincide = tipoUsuario1 === targetTipo || nombreTipoUsuario === targetTipo;
             
-            console.log(`🔍 Usuario "${usuario.username || usuario.nombreUsuario}": tipoUsuario="${tipoUsuario1}", nombreTipoUsuario="${nombreTipoUsuario}", coincide con "${targetTipo}": ${coincide}`);
+            console.log(`Usuario "${usuario.username || usuario.nombreUsuario}": tipoUsuario="${tipoUsuario1}", nombreTipoUsuario="${nombreTipoUsuario}", coincide con "${targetTipo}": ${coincide}`);
             return coincide;
           });
           
-          console.log(`🎯 Usuarios filtrados por tipo: ${usuariosFiltrados.length}`);
+          console.log(`Usuarios filtrados por tipo: ${usuariosFiltrados.length}`);
           
           // Si hay término de búsqueda, filtrar también por texto
           if (term && term.trim()) {
@@ -373,14 +373,14 @@ export class SearchService {
                              email.includes(termLower) || 
                              descripcion.includes(termLower);
               
-              console.log(`🔤 Filtro texto "${term}" en "${username}": ${coincide ? 'INCLUIDO' : 'EXCLUIDO'}`);
+              console.log(`Filtro texto "${term}" en "${username}": ${coincide ? 'INCLUIDO' : 'EXCLUIDO'}`);
               return coincide;
             });
             
-            console.log(`🎯 Usuarios filtrados por texto: ${usuariosFiltrados.length}`);
+            console.log(`Usuarios filtrados por texto: ${usuariosFiltrados.length}`);
           }
         } else {
-          console.log('⚠️ No se recibieron usuarios del AdminService');
+          console.log('⚠No se recibieron usuarios del AdminService');
         }
         
         // Convertir usuarios del AdminService al formato UsuarioBusquedaDTO
@@ -397,7 +397,7 @@ export class SearchService {
           subTipoUsuario: usuario.subtipo || usuario.subTipoUsuario
         }));
         
-        console.log(`✅ Usuarios convertidos finales: ${usuariosConvertidos.length}`);
+        console.log(`Usuarios convertidos finales: ${usuariosConvertidos.length}`);
         
         // Crear resultado en formato ResultadoBusquedaDTO
         const resultadoFiltrado: ResultadoBusquedaDTO = {
@@ -411,7 +411,7 @@ export class SearchService {
         return this.convertToSuggestions(resultadoFiltrado);
       }),
       catchError(error => {
-        console.error('❌ Error al obtener usuarios del AdminService:', error);
+        console.error('Error al obtener usuarios del AdminService:', error);
         return of([]);
       })
     );
