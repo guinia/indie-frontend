@@ -1,0 +1,36 @@
+﻿<div class="explore-users">
+  <header class="page-header">
+    <h1>Artistas</h1>
+    <p>Explora artistas y ordena por seguidores o nombre.</p>
+  </header>
+
+  <section class="filters">
+    <input type="text" [(ngModel)]="searchTerm" (ngModelChange)="applyFilters()" placeholder="Buscar por nombre o @usuario…" />
+    <select [(ngModel)]="sortBy" (change)="applyFilters()">
+      <option value="mas_seguidores">De mayor a menor seguidores</option>
+      <option value="nombre_asc">Nombre A-Z</option>
+    </select>
+  </section>
+
+  @if (loading) { <div class="loading">Cargando…</div> }
+  @if (error && !loading) { <div class="error">{{ error }}</div> }
+
+  <section class="grid" *ngIf="!loading && !error">
+    @for (u of shown; track u.id) {
+      <div class="artist-card">
+        <div class="artist-img">
+          <img [src]="(u.image || 'assets/logo/images/blank-profile-picture-973460_1280.png')" [alt]="u.name" loading="lazy" />
+        </div>
+        <div class="artist-info">
+          <h3>{{ u.name }}</h3>
+          <p>@{{ u.username }}</p>
+          <a class="profile-link" [routerLink]="['/profile', u.username]">
+            Ver perfil <i class="bi bi-arrow-right"></i>
+          </a>
+        </div>
+      </div>
+    }
+    @if (shown.length === 0) { <div class="empty">No hay artistas que coincidan.</div> }
+  </section>
+</div>
+

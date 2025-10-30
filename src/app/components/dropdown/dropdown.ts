@@ -3,6 +3,7 @@ import { Router, RouterLink, RouterLinkActive } from "@angular/router";
 import {Dialog} from '@angular/cdk/dialog';
 import { PublicarEvento } from '../publicar-evento/publicar-evento';
 import { AuthService } from '../../core/services/auth.service';
+import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-dropdown',
@@ -18,8 +19,20 @@ export class Dropdown {
     this.dialog.open(PublicarEvento, {disableClose: true});
   }
   protected logout(){
-    this.auth.logout();
-    this.router.navigate(['/login']);
+    // Mostrar confirmación con SweetAlert2 antes de cerrar sesión
+    Swal.fire({
+      title: '¿Desea cerrar sesión?',
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: 'Aceptar',
+      cancelButtonText: 'Cancelar',
+      reverseButtons: true
+    }).then(result => {
+      if (result.isConfirmed) {
+        this.auth.logout();
+      }
+    });
+    // No necesitamos navegar aquí ya que el servicio de autenticación se encarga de esto
   }
 
 }

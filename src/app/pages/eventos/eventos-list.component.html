@@ -1,0 +1,53 @@
+<div class="explore-page">
+  <header class="page-header">
+    <h1>Eventos</h1>
+    <p>Explora eventos, filtra por fecha y ordena como prefieras.</p>
+  </header>
+
+  <section class="filters">
+    <input type="text" [(ngModel)]="searchTerm" (ngModelChange)="applyFilters()" placeholder="Buscar por nombre…" />
+    <select [(ngModel)]="sortBy" (change)="applyFilters()">
+      <option value="proximos">Más próximos</option>
+      <option value="creados_reciente">Recientemente creados</option>
+      <option value="mas_interesados">Mayor cantidad de interesados</option>
+    </select>
+    <div class="date-range">
+      <label>Desde <input type="date" [(ngModel)]="fechaDesde" (change)="applyFilters()" /></label>
+      <label>Hasta <input type="date" [(ngModel)]="fechaHasta" (change)="applyFilters()" /></label>
+    </div>
+  </section>
+
+  @if (loading) {
+    <div class="loading">Cargando eventos…</div>
+  }
+  @if (error && !loading) {
+    <div class="error">{{ error }}</div>
+  }
+
+  <section class="results" *ngIf="!loading && !error">
+    <div class="cards">
+      @for (e of filtered; track e.id) {
+        <app-event-card
+          [id]="e.id"
+          [title]="e.title"
+          [date]="e.date"
+          [time]="e.time"
+          [location]="e.location"
+          [image]="e.image"
+          [creator]="e.creator"
+          [collaborators]="e.collaborators"
+          [interested]="e.interested"
+          [description]="e.description"
+          [status]="e.status"
+          [fechaHoraEvento]="e.fechaHoraEvento"
+          [showEditButton]="false"
+          [showStatusLabel]="false"
+        ></app-event-card>
+      }
+    </div>
+    @if (filtered.length === 0) {
+      <div class="empty">No se encontraron eventos con esos filtros.</div>
+    }
+  </section>
+</div>
+

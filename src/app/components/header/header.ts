@@ -1,7 +1,7 @@
 ﻿import { Component, OnInit, OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { Router, NavigationEnd } from '@angular/router';
+import { Subscription, filter } from 'rxjs';
 import { RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { Dropdown } from "../dropdown/dropdown";
@@ -10,8 +10,10 @@ import { SearchService } from '../../services/search.service';
 import { ChatServiceFacade } from '../../services/chat.service';
 import { NotificationService } from '../../services/notification.service';
 import { NotificationApiService } from '../../core/services/notification-api.service';
+import { HostListener, ElementRef, ViewChild } from '@angular/core';
 import { NotificacionDto } from '../../core/models/notification.models';
 import { UserService } from '../../services/user.service';
+import { AuthService } from '../../core/services/auth.service';
 
 @Component({
   selector: 'app-header',
@@ -24,13 +26,18 @@ export class Header implements OnInit, OnDestroy {
   searchTerm = '';
   searchResults: any[] = [];
   isSearching = false;
-
+  isHomePage = false;
+  isLoggedIn = false;
+  
   private searchSubscription?: Subscription;
+  private routerSubscription?: Subscription;
 
   // Notificaciones dropdown
   showNotif = false;
   recentNotifs: (NotificacionDto & { read?: boolean })[] = [];
   loadingNotifs = false;
+  @ViewChild('notifMenu') notifMenu?: ElementRef<HTMLElement>;
+  @ViewChild('notifBtn') notifBtn?: ElementRef<HTMLElement>;
 
   constructor(
     private router: Router,
@@ -38,19 +45,44 @@ export class Header implements OnInit, OnDestroy {
     public chatFacade: ChatServiceFacade,
     public notif: NotificationService,
     private notifApi: NotificationApiService,
-    private userService: UserService
+    private userService: UserService,
+    private authService: AuthService
   ) {}
 
   ngOnInit(): void {
-    this.chatFacade.loadChats();
-    this.chatFacade.startAutoRefresh(4000);
-    this.notif.startPolling(7000);
+    // Comprobar estado de autenticación
+    this.isLoggedIn = this.authService.isAuthenticated();
+    
+    // Si el usuario está autenticado, inicializar servicios de chat y notificaciones
+    if (this.isLoggedIn) {
+      this.chatFacade.loadChats();
+      this.chatFacade.startAutoRefresh(4000);
+      this.notif.startPolling(7000);
+    }
+
+    // Detectar la ruta actual y cambios de ruta
+    this.isHomePage = this.router.url === '/' || this.router.url === '/home';
+    
+    this.routerSubscription = this.router.events
+      .pipe(filter(event => event instanceof NavigationEnd))
+      .subscribe((event: any) => {
+        this.isHomePage = event.url === '/' || event.url === '/home';
+        // Actualizar estado de autenticación cuando cambia la ruta
+        this.isLoggedIn = this.authService.isAuthenticated();
+      });
   }
 
   ngOnDestroy(): void {
     if (this.searchSubscription) {
       this.searchSubscription.unsubscribe();
     }
+    if (this.routerSubscription) {
+      this.routerSubscription.unsubscribe();
+    }
+  }
+  
+  goToLogin(): void {
+    this.router.navigate(['/login']);
   }
 
   onSearch(event: Event): void {
@@ -115,6 +147,24 @@ export class Header implements OnInit, OnDestroy {
   toggleNotifMenu() {
     this.showNotif = !this.showNotif;
     if (this.showNotif) this.loadRecentNotifs();
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent) {
+    if (!this.showNotif) return;
+    const target = event.target as Node;
+    const menuEl = this.notifMenu?.nativeElement;
+    const btnEl = this.notifBtn?.nativeElement;
+    const clickInsideMenu = menuEl ? menuEl.contains(target) : false;
+    const clickOnButton = btnEl ? btnEl.contains(target) : false;
+    if (!clickInsideMenu && !clickOnButton) {
+      this.showNotif = false;
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape() {
+    if (this.showNotif) this.showNotif = false;
   }
 
   private loadRecentNotifs() {
@@ -202,6 +252,12 @@ export class Header implements OnInit, OnDestroy {
         if (n.usuarioEmisor?.username && !n.eventoRelacionado?.id) return `/profile/${n.usuarioEmisor.username}`;
         return '/configuracion-profile/notificaciones';
     }
+  }
+
+  onFilterChange(tipoUsuario: string): void {
+    console.log('Filtro seleccionado en header:', tipoUsuario);
+    // El componente Filter ahora maneja la navegación directamente
+    // Este método se mantiene para compatibilidad futura
   }
 }
 

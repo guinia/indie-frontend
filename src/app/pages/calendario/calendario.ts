@@ -31,7 +31,13 @@ export class Calendario implements OnInit {
   
   protected openModal(){
     console.log('Opening modal...');
-    this.dialog.open(PublicarEvento, {disableClose: true});
+    const dialogRef = this.dialog.open(PublicarEvento, {disableClose: true});
+    
+    // Recargar el calendario cuando se cierre el modal de publicar evento
+    dialogRef.closed.subscribe(() => {
+      console.log('Modal de publicar evento cerrado, recargando calendario...');
+      this.reloadCalendar();
+    });
   }
 
   protected openBloquearFechasModal(selectedDate?: string, calendarioId?: string){

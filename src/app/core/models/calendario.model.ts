@@ -1,10 +1,11 @@
 export interface Calendario {
   id: string;
   zonaHoraria: string;
-  fechasCalendario?: FechaCalendario[];
-  createdAt?: string; // LocalDateTime serializado como string
-  updatedAt?: string; // LocalDateTime serializado como string
-  deletedAt?: string; // LocalDateTime serializado como string
+  fechas?: FechaCalendarioDTO[];  // Cambiado para usar DTO
+  fechasCalendario?: FechaCalendario[];  // Mantener por compatibilidad
+  createdAt?: string;
+  updatedAt?: string;
+  deletedAt?: string;
 }
 
 export interface FechaCalendario {
@@ -20,6 +21,30 @@ export interface FechaCalendario {
   createdAt?: string;
   updatedAt?: string; 
   deletedAt?: string; 
+}
+
+// DTO que coincide con el backend
+export interface FechaCalendarioDTO {
+  id: string;
+  fechaDesde: string;  // LocalDate
+  fechaHasta: string;  // LocalDate
+  horaDesde?: string;  // LocalTime
+  horaHasta?: string;  // LocalTime
+  todoElDia: boolean;
+  motivo?: string;
+  
+  // Información del evento (si aplica)
+  eventoId?: string;
+  eventoTitulo?: string;
+  eventoDescripcion?: string;
+  eventoFechaHora?: string;  // LocalDateTime
+  eventoUbicacion?: string;
+  eventoUsuarioId?: string;
+  eventoUsuarioNombre?: string;
+  eventoUsername?: string;
+  
+  // Tipo de entrada
+  tipo: string; // "EVENTO" o "BLOQUEO"
 }
 
 export interface BloquearFechasDTO {

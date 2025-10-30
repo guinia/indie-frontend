@@ -7,11 +7,12 @@ import { PublicarEvento } from '../publicar-evento/publicar-evento';
 import { InteresService } from '../../services/interes.service';
 import { UserService } from '../../services/user.service';
 import { Usuario } from '../../core/models/usuario.model';
+import { ShareButtonComponent } from '../share-button/share-button';
 
 @Component({
   selector: 'app-event-detail-modal',
   standalone: true,
-  imports: [CommonModule, ImageDisplayComponent],
+  imports: [CommonModule, ImageDisplayComponent, ShareButtonComponent],
   templateUrl: './event-detail-modal.html',
   styleUrls: ['./event-detail-modal.scss']
 })
@@ -30,6 +31,8 @@ export class EventDetailModalComponent implements OnInit, OnChanges {
   @Input() description: string = '';
   @Input() status: 'creado' | 'borrador' | 'publicado' | 'finalizado' = 'creado';
   @Input() fechaHoraEvento: string = ''; // Original ISO date string from the backend
+  @Input() showEditButton: boolean = true; // Set to false to hide the edit button
+  @Input() showStatusLabel: boolean = true; // Set to false to hide the status label
   
   @Output() closed = new EventEmitter<void>();
   @Output() interestChanged = new EventEmitter<{id: number | string, isInterested: boolean}>();

@@ -1,3 +1,8 @@
+@use "sass:color";
+$purple-primary: #7b27cb;
+$light-text: #ffffff;
+$dark-background: #0e0517;
+
 .profile-page {
   max-width: 1200px;
   margin: auto;
@@ -20,6 +25,8 @@
     .profile-info { flex: 1; min-width: 0; }
     .profile-avatar-name { display: flex; align-items: center; gap: 18px; padding-bottom: 8px; }
     .profile-avatar-name h2 { margin: 0; }
+    .profile-name-share { display: flex; align-items: center; gap: 10px; }
+    .profile-actions { margin-top: 10px; margin-bottom: 10px; }
     .type { margin: 0 0 6px 0; opacity: .85; }
     .social-container { display: inline-flex; align-items: center; gap: 12px; margin: 4px 12px 0 0; vertical-align: middle; flex-wrap: wrap; row-gap: 10px; }
 
@@ -190,6 +197,7 @@
       color: rgba(251, 239, 252, 0.9);
       display: -webkit-box;
       -webkit-line-clamp: 3;
+      line-clamp: 3;
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
@@ -297,6 +305,102 @@
     color: #fbeffc; 
     margin-bottom: 20px;
   }
+
+  // Mayor alto para que entren las cards del carrusel
+  .profile-carousel.upcoming-events-container {
+    min-height: 560px;
+  }
+
+  // Cuando no hay eventos, achicar el contenedor y centrar mensaje
+  .profile-carousel.upcoming-events-container.is-empty {
+    min-height: 240px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+
+    .events-carousel {
+      padding: 0 1rem;
+    }
+
+    .no-events {
+      text-align: center;
+      color: #c0b8cc;
+      font-size: 1rem;
+      padding: 1rem 0;
+    }
+  }
+
+  // Carrusel de eventos (clonado de Home)
+  .events-carousel {
+    position: relative;
+    // Layout fijo para 3 tarjetas + separaciones
+    --gap: 1.5rem;
+    --card-width: 330px; // Ancho de cada tarjeta
+    max-width: calc(3 * var(--card-width) + 2 * var(--gap) + 6rem); // 3 tarjetas + 2 gaps + padding
+    margin: 0 auto;
+    padding: 0 3rem; // espacio para flechas laterales
+
+    .carousel-nav {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      background: white;
+      color: $purple-primary;
+      border: none;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 5;
+      transition: background 0.2s ease;
+
+      &:hover { background: $light-text; }
+
+      &.prev { left: 0.5rem; }
+      &.next { right: 0.5rem; }
+
+      i { font-size: 1.2rem; }
+    }
+
+    .event-cards {
+      display: grid;
+      grid-template-columns: repeat(3, var(--card-width)); // usar ancho fijo
+      gap: var(--gap);
+      padding: 0; // el contenedor externo maneja el padding lateral
+      overflow: hidden; // la navegación rota elementos
+      margin: 0 auto; // centrar
+      width: fit-content; // ancho exacto de las tarjetas
+
+      // Forzar ancho del wrapper y de la tarjeta interna
+      ::ng-deep app-event-card {
+        width: var(--card-width);
+        min-width: var(--card-width);
+        max-width: var(--card-width);
+        display: block;
+
+        .event-card {
+          width: var(--card-width) !important;
+          min-width: var(--card-width) !important;
+          max-width: var(--card-width) !important;
+        }
+      }
+
+      .event-card {
+        min-width: var(--card-width); // ancho fijo
+        width: var(--card-width); // ancho fijo
+        max-width: var(--card-width); // ancho fijo
+        background: color.adjust($dark-background, $lightness: 5%);
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        position: relative;
+      }
+    }
+  }
 }
 
 // Responsive: apilar en pantallas medianas/pequeñas
@@ -307,6 +411,8 @@
       .right-col { flex: 1 1 auto; width: 100%; }
       .map { width: 100%; }
     }
+    // Ajuste de padding del carrusel en pantallas medianas
+    .events-carousel { padding: 0 2rem; }
   }
 }
 
@@ -399,4 +505,24 @@
   border-radius:6px;
   padding:6px 10px;
   cursor:pointer;
+}
+
+// Ajustes responsive adicionales para móviles
+@media (max-width: 480px) {
+  .profile-page {
+    .events-carousel {
+      padding: 0 1rem;
+      overflow-x: auto; // permitir scroll horizontal en móvil
+
+      .carousel-nav {
+        width: 30px;
+        height: 30px;
+      }
+
+      .event-cards {
+        gap: 0.75rem;
+        width: fit-content;
+      }
+    }
+  }
 }

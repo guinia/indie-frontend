@@ -143,6 +143,48 @@
             }
           }
         }
+
+        .conflict-error {
+          background: rgba(245, 101, 101, 0.1);
+          border: 1px solid rgba(245, 101, 101, 0.3);
+          border-radius: 6px;
+          padding: 12px;
+          margin-top: 8px;
+          animation: fadeIn 0.3s ease;
+
+          .conflict-message {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #f56565;
+            font-weight: 500;
+            font-size: 13px;
+
+            i {
+              font-size: 14px;
+              color: #f56565;
+            }
+          }
+
+          .conflict-details {
+            color: rgba(251, 239, 252, 0.8);
+            font-size: 12px;
+            margin-top: 6px;
+            line-height: 1.4;
+            padding-left: 22px; // Alinear con el texto del mensaje
+          }
+
+          @keyframes fadeIn {
+            from {
+              opacity: 0;
+              transform: translateY(-5px);
+            }
+            to {
+              opacity: 1;
+              transform: translateY(0);
+            }
+          }
+        }
       }
     }
   }

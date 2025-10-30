@@ -1,11 +1,11 @@
 import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { Subscription, forkJoin, of, switchMap, catchError } from 'rxjs';
 import { PopupService } from '../../services/popup.service';
 import { UserService } from '../../services/user.service';
 import { ReportesService } from '../../services/reportes.service';
 import { Usuario } from '../../core/models/usuario.model';
-import { Carousel } from "../../components/carousel/carousel";
+import { EventCard } from '../../components/event-card/event-card';
 import { Calendar } from "../../components/calendar/calendar";
 import { Galleria } from "../../components/galleria/galleria";
 import { PopupMessageComponent } from '../../components/popup-message/popup-message';
@@ -14,16 +14,38 @@ import { CommonModule } from '@angular/common';
 import { SeguimientoService } from '../../services/seguimiento.service';
 import { FollowButtonComponent } from "../../components/follow-button/follow-button";
 import { SeguimientoListComponent } from '../../components/seguimiento-list/seguimiento-list';
+import { ShareButtonComponent } from "../../components/share-button/share-button";
 import Swal from 'sweetalert2';
 import { ChatApiService } from '../../core/services/chat-api.service';
 import { UbicacionesService } from '../../services/ubicaciones.service';
 import { MapViewComponent } from '../../components/map-view/map-view';
+import { EventoService } from '../../services/evento.service';
+import { ArchivoEventoService } from '../../services/archivo-evento.service';
+import { ColaboradoresService } from '../../services/colaboradores.service';
+
+
+interface ProfileEvent {
+  id: number | string;
+  title: string;
+  date: string;
+  time: string;
+  location: string;
+  image: string;
+  creator: string;
+  collaborator: string;
+  collaborators: any[];
+  images?: any[];
+  interested: number;
+  description: string;
+  status?: 'creado' | 'borrador' | 'publicado' | 'finalizado';
+  fechaHoraEvento?: string;
+}
 
 
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [CommonModule, Carousel, Calendar, Galleria, PopupMessageComponent, CommentsComponent, FollowButtonComponent, SeguimientoListComponent, RouterLink, MapViewComponent],
+  imports: [CommonModule, EventCard, Calendar, Galleria, PopupMessageComponent, CommentsComponent, FollowButtonComponent, SeguimientoListComponent, RouterLink, MapViewComponent, ShareButtonComponent],
   templateUrl: './profile.html',
   styleUrls: ['./profile.scss']
 })
@@ -56,6 +78,11 @@ export class ProfileComponent implements OnInit, OnDestroy {
   mapMarkers: { lat: number; lon: number; title?: string }[] = [];
   // Listado legible de ubicaciones mostradas bajo el mapa
   ubicacionesTexto: string[] = [];
+  
+  // Próximos eventos (carrusel)
+  upcomingEvents: ProfileEvent[] = [];
+  currentIndex: number = 0;
+  visibleCount: number = 3;
 
   
   private popupSub?: Subscription;
@@ -72,7 +99,10 @@ export class ProfileComponent implements OnInit, OnDestroy {
     private cdr: ChangeDetectorRef,
     private reportesService: ReportesService,
     private chatApi: ChatApiService,
-    private ubicacionesService: UbicacionesService
+    private ubicacionesService: UbicacionesService,
+    private eventoService: EventoService,
+    private archivoEventoService: ArchivoEventoService,
+    private colaboradoresService: ColaboradoresService
   ) {}
 
   // Listener para cerrar menú al hacer clic fuera
@@ -118,6 +148,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
           if (this.perfil.id) this.cargarAvatar(this.perfil.id);
           if (this.perfil.id) this.cargarUbicacionesMapa(this.perfil.id);
           if (this.perfil.username) this.cargarEstadisticas(this.perfil.username);
+          if (this.perfil.id) this.loadUpcomingEvents();
         } else {
           this.perfil = {
             id: 'usuario-demo',
@@ -129,6 +160,9 @@ export class ProfileComponent implements OnInit, OnDestroy {
       }
     });
 
+    // Ajustar cantidad visible fija
+    this.updateVisibleCount();
+  
    
     this.popupSub = this.popupService.message$.subscribe(msg => this.popupMessage = msg);
     this.visibleSub = this.popupService.visible$.subscribe(v => this.popupVisible = v);
@@ -181,6 +215,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
         }
         
         if (usuario.id) { this.cargarAvatar(usuario.id); this.cargarUbicacionesMapa(usuario.id); }
+        if (usuario.id) { this.loadUpcomingEvents(); }
         if (usuario.username) {
           this.cargarEstadisticas(usuario.username);
           this.cargarEstadoSeguimiento(usuario.username);
@@ -253,30 +288,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
     });
   }
 
-  abrirLista(tipo: 'seguidores' | 'seguidos') {
-    const cant = (tipo === 'seguidores') ? this.totalSeguidores : this.totalSeguidos;
-    if (cant > 0 && this.perfil?.username) {
-      this.listaAbierta = tipo;
-    }
-  }
 
-  cerrarLista() {
-    this.listaAbierta = null;
-  }
-
-  onRelacionChange(_: 'follow' | 'unfollow' | 'block' | 'unblock') {
-    if (this.perfil?.username) {
-      this.cargarEstadisticas(this.perfil.username);
-      this.cargarEstadoSeguimiento(this.perfil.username);
-
-      // Si la lista está abierta, la re-montamos para forzar reload
-      if (this.listaAbierta) {
-        const t = this.listaAbierta;
-        this.listaAbierta = null;
-        setTimeout(() => this.listaAbierta = t, 0);
-      }
-    }
-  }
 
   volverAtras(): void {
     if (window.history.length > 1) {
@@ -365,6 +377,22 @@ export class ProfileComponent implements OnInit, OnDestroy {
     });
   }
 
+  // Métodos para las listas de seguimiento
+  abrirLista(tipo: 'seguidores' | 'seguidos'): void {
+    this.listaAbierta = tipo;
+  }
+
+  cerrarLista(): void {
+    this.listaAbierta = null;
+  }
+
+  onRelacionChange(tipo: 'follow' | 'unfollow' | 'block'): void {
+    // Recargar estadísticas si es necesario
+    if (this.perfil?.username && (tipo === 'follow' || tipo === 'unfollow')) {
+      this.cargarEstadisticas(this.perfil.username);
+    }
+  }
+
   /**
    * Registra una visualización del perfil para métricas de reportes
    */
@@ -391,6 +419,107 @@ export class ProfileComponent implements OnInit, OnDestroy {
       },
       error: () => { this.mapMarkers = []; this.ubicacionesTexto = ['UTN FR Mendoza']; }
     });
+  }
+
+  // =====================
+  // Eventos (carrusel)
+  // =====================
+  loadUpcomingEvents(): void {
+    if (!this.perfil?.id) { return; }
+    this.eventoService.getEventosPublicadosPorUsuario(this.perfil.id).pipe(
+      switchMap((eventos: any[]) => {
+        if (!eventos || eventos.length === 0) {
+          return of([]);
+        }
+        const eventObservables = eventos.map((evento: any) => {
+          const imagesObs = this.archivoEventoService.getImagenesEvento(evento.id).pipe(catchError(() => of([])));
+          const collaboratorsObs = evento.colaboradoresIds && evento.colaboradoresIds.length > 0
+            ? this.colaboradoresService.obtenerUsuariosPorIds(evento.colaboradoresIds).pipe(catchError(() => of([])))
+            : of([]);
+          const creatorObs = evento.idUsuario
+            ? this.colaboradoresService.obtenerUsuarioPorId(evento.idUsuario).pipe(catchError(() => of({ id: evento.idUsuario, username: 'Usuario' })))
+            : of({ id: '', username: 'Usuario' });
+          return forkJoin({ evento: of(evento), images: imagesObs, collaborators: collaboratorsObs, creator: creatorObs });
+        });
+        return forkJoin(eventObservables);
+      })
+    ).subscribe({
+      next: (results: any[]) => {
+        this.upcomingEvents = results.map((r: any) => {
+          const e = r.evento;
+          const fechaHora = new Date(e.fechaHoraEvento);
+          let imageUrl = 'assets/logo/images/event' + (Math.floor(Math.random() * 3) + 1) + '.jpg';
+          if (r.images && r.images.length > 0) {
+            imageUrl = r.images[0].url;
+          }
+          return {
+            id: e.id,
+            title: e.titulo,
+            date: this.formatFecha(fechaHora),
+            time: this.formatHora(fechaHora),
+            location: e.ubicacion || 'Sin ubicación',
+            image: imageUrl,
+            images: r.images,
+            creator: (r.creator as any).nombreUsuario || r.creator.username || e.idUsuario,
+            collaborator: r.collaborators && r.collaborators.length > 0 ? ((r.collaborators[0] as any).nombreUsuario || r.collaborators[0].username || '') : '',
+            collaborators: r.collaborators || [],
+            interested: Math.floor(Math.random() * 1000) + 200,
+            description: e.descripcion || 'Sin descripción',
+            status: 'publicado',
+            fechaHoraEvento: e.fechaHoraEvento
+          } as ProfileEvent;
+        });
+      },
+      error: () => {
+        this.upcomingEvents = [];
+      }
+    });
+  }
+
+  private formatFecha(d: Date): string {
+    if (!d || isNaN(d.getTime())) return 'FECHA';
+    const day = d.getDate().toString().padStart(2, '0');
+    const meses = ['ENE','FEB','MAR','ABR','MAY','JUN','JUL','AGO','SEP','OCT','NOV','DIC'];
+    const mon = meses[d.getMonth()];
+    return `${day} ${mon}`;
+  }
+
+  private formatHora(d: Date): string {
+    if (!d || isNaN(d.getTime())) return 'HORA';
+    const hh = d.getHours().toString().padStart(2, '0');
+    const mm = d.getMinutes().toString().padStart(2, '0');
+    return `${hh}:${mm} hs`;
+  }
+
+  updateVisibleCount(): void {
+    this.visibleCount = 3;
+  }
+
+  prev(): void {
+    const len = this.upcomingEvents.length || 0;
+    if (len === 0) return;
+    this.currentIndex = (this.currentIndex - 1 + len) % len;
+  }
+
+  next(): void {
+    const len = this.upcomingEvents.length || 0;
+    if (len === 0) return;
+    this.currentIndex = (this.currentIndex + 1) % len;
+  }
+
+  get visibleEvents(): ProfileEvent[] {
+    const len = this.upcomingEvents.length || 0;
+    const count = Math.min(this.visibleCount, len);
+    const result: ProfileEvent[] = [];
+    for (let i = 0; i < count; i++) {
+      const idx = (this.currentIndex + i) % (len || 1);
+      if (len) result.push(this.upcomingEvents[idx]);
+    }
+    return result;
+  }
+
+  handleInterestChange(_: {id: number | string, isInterested: boolean}): void {
+    // Manejo opcional del cambio de interés
   }
 
   ngOnDestroy(): void {

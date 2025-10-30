@@ -142,7 +142,7 @@
 
 /* Eventos normales */
 ::ng-deep .evento-normal {
-  background-color: #483186 !important;
+
   border: none !important;
   border-radius: 8px;
   padding: 4px;
@@ -150,7 +150,7 @@
 
 /* Eventos importantes */
 ::ng-deep .evento-importante {
-  background-color: #483186 !important;
+
   border: none !important;
   border-radius: 8px;
   padding: 4px;
@@ -214,7 +214,7 @@
 
 ::ng-deep .fc .fc-event-title,
 ::ng-deep .fc .fc-event-time {
-  color: #fbeffc !important;  /* 👈 color de letra */
+  color: #fbeffc !important;  
   font-weight: 600;
 }
 
@@ -267,4 +267,39 @@
 .calendar-error i {
   font-size: 48px;
   margin-bottom: 16px;
+}
+
+/* Diferenciación visual usando nuestras clases personalizadas */
+
+/* Eventos CON HORARIO ESPECÍFICO - tienen punto rosa y borde */
+::ng-deep .evento-con-horario {
+  position: relative !important;
+  padding-left: 15px !important;
+
+}
+
+::ng-deep .bloqueo-con-horario {
+  position: relative !important;
+  padding-left: 15px !important;
+}
+
+/* Puntito rosa para eventos con horario específico */
+::ng-deep .evento-con-horario:before,
+::ng-deep .bloqueo-con-horario:before {
+  content: '' !important;
+  position: absolute !important;
+  left: 2px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  width: 6px !important;
+  height: 6px !important;
+  background-color: #c567ff !important;
+  border-radius: 50% !important;
+  z-index: 10 !important;
+}
+
+/* Asegurar que eventos de todo el día NO tengan puntito */
+::ng-deep .evento-todo-dia:before,
+::ng-deep .bloqueo-todo-dia:before {
+  display: none !important;
 }

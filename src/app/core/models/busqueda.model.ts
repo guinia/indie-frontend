@@ -6,6 +6,8 @@ export interface UsuarioBusquedaDTO {
   nombreCompleto: string;
   emailUsuario: string;
   descripcionUsuario?: string;
+  tipoUsuario?: string;
+  subTipoUsuario?: string;
 }
 
 export interface EventoBusquedaDTO {

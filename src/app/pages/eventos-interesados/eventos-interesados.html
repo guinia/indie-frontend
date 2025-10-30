@@ -1,0 +1,67 @@
+<div class="eventos-interesados-container">
+  <h1 class="section-title">Mis Eventos Interesados</h1>
+  
+  <!-- Barra de búsqueda -->
+  <div class="search-bar">
+    <input
+      type="text"
+      placeholder="Buscar en eventos interesados..."
+      (input)="search($event)"
+      [value]="searchTerm"
+      class="search-input">
+    <i class="bi bi-search search-icon"></i>
+  </div>
+  
+  <!-- Mostrar spinner durante la carga -->
+  @if (isLoading) {
+    <app-loading-spinner></app-loading-spinner>
+  }
+  
+  <!-- Mostrar mensaje de error si hay -->
+  @if (error && !isLoading) {
+    <div class="error-container">
+      <p>{{ error }}</p>
+      <button class="btn retry-btn" (click)="cargarEventosInteresados()">Reintentar</button>
+    </div>
+  }
+  
+  <!-- Mostrar mensaje si no hay eventos -->
+  @if (eventos.length === 0 && !isLoading && !error) {
+    <div class="no-results">
+      <i class="bi bi-calendar-heart"></i>
+      @if (searchTerm) {
+        <p>No se encontraron eventos que coincidan con "<strong>{{searchTerm}}</strong>"</p>
+      }
+      @if (!searchTerm && eventosOriginales.length === 0) {
+        <p>No tienes eventos marcados como interesados.</p>
+        <small>Explora eventos y marca como "Me interesa" para verlos aquí.</small>
+        <a routerLink="/eventos" class="btn btn-primary mt-3">Explorar Eventos</a>
+      }
+    </div>
+  }
+  
+  <!-- Mostrar lista de eventos -->
+  @if (eventos.length > 0 && !isLoading) {
+    <div class="eventos-grid">
+      @for (evento of eventos; track evento.id) {
+        <app-event-card
+          [id]="evento.id"
+          [title]="evento.title"
+          [description]="evento.description"
+          [image]="evento.image"
+          [date]="evento.date"
+          [time]="evento.time"
+          [location]="evento.location"
+          [creator]="evento.creator"
+          [collaborator]="evento.collaborator"
+          [collaborators]="evento.collaborators"
+          [interested]="evento.interested"
+          [status]="evento.status"
+          [fechaHoraEvento]="evento.fechaHoraEvento"
+          [showStatusLabel]="false"
+          [showEditButton]="false"
+        ></app-event-card>
+      }
+    </div>
+  }
+</div>

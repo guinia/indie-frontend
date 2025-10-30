@@ -108,10 +108,19 @@ $white: #ffffff;
   }
 }
 
-.edit-button {
+.action-buttons {
   position: absolute;
   top: 10px;
   right: 48px;
+  z-index: 10;
+  display: flex;
+  gap: 10px;
+}
+
+.edit-button {
+  position: absolute;
+  top: 10px;
+  right: 86px; // Ajustado para dejar espacio para el botón de compartir
   background-color: #4CAF50; // Green color for edit button
   color: white;
   border: none;

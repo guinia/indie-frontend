@@ -18,21 +18,42 @@
       <div>
         <label for="nombreEvento">Nombre del Evento</label>
         <input id="nombreEvento" formControlName="nombreEvento" placeholder="Ingrese el nombre del evento" />
+        <div class="validation-messages" *ngIf="formSubmitted && !applyForm.get('nombreEvento')?.value">
+          <div class="error-message">Este campo es obligatorio</div>
+        </div>
       </div>
 
       <div>
         <label for="hora">Hora del Evento</label>
         <input id="hora" type="time" formControlName="hora" />
+        <div class="validation-messages" *ngIf="formSubmitted && !applyForm.get('hora')?.value">
+          <div class="error-message">Este campo es obligatorio</div>
+        </div>
       </div>
 
       <div>
         <label for="fecha">Fecha del Evento</label>
         <input id="fecha" type="date" formControlName="fecha" />
+        <!-- Mensajes de validación de conflictos -->
+        <div class="validation-messages" *ngIf="applyForm.get('fecha')?.errors">
+          <div class="error-message" *ngIf="applyForm.get('fecha')?.errors?.['fechaBloqueada']">
+            ⚠️ Esta fecha/hora está bloqueada en tu calendario
+          </div>
+          <div class="error-message" *ngIf="applyForm.get('fecha')?.errors?.['eventoExistente']">
+            ⚠️ Ya tienes un evento programado en esta fecha/hora
+          </div>
+        </div>
+        <div class="validation-messages" *ngIf="formSubmitted && !applyForm.get('fecha')?.value && !applyForm.get('fecha')?.errors">
+          <div class="error-message">Este campo es obligatorio</div>
+        </div>
       </div>
 
       <div>
         <label for="direccion">Dirección del Evento</label>
         <input id="direccion" formControlName="direccion" placeholder="Ingrese la dirección del evento" />
+        <div class="validation-messages" *ngIf="formSubmitted && !applyForm.get('direccion')?.value">
+          <div class="error-message">Este campo es obligatorio</div>
+        </div>
       </div>
 
       <div>
@@ -118,6 +139,9 @@
       <div class="col-span-2">
         <label for="descripcion">Descripción del Evento</label>
         <textarea id="descripcion" formControlName="descripcion" [maxLength]="300" placeholder="Este evento será..."></textarea>
+        <div class="validation-messages" *ngIf="formSubmitted && !applyForm.get('descripcion')?.value">
+          <div class="error-message">Este campo es obligatorio</div>
+        </div>
       </div>
     </div>
 
