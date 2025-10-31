@@ -80,17 +80,6 @@ export class Reportes implements OnInit, OnDestroy {
   datosSeguidores: ChartDataPoint[] = [];
   datosInteresados: ChartDataPoint[] = [];
 
-  // Formatos de exportación disponibles
-  formatosExportacion = [
-    { valor: 'pdf' as FormatoExportacion, nombre: 'PDF', icono: 'bi-file-earmark-pdf', descripcion: 'Documento PDF' },
-    { valor: 'excel' as FormatoExportacion, nombre: 'Excel', icono: 'bi-file-earmark-excel', descripcion: 'Hoja de cálculo' }
-  ];
-  
-  // Datos procesados para gráficos
-  datosVisualizaciones: ChartDataPoint[] = [];
-  datosSeguidores: ChartDataPoint[] = [];
-  datosInteresados: ChartDataPoint[] = [];
-
   constructor(
     private reportesService: ReportesService,
     private authService: AuthService,
