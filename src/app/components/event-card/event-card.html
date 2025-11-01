@@ -8,7 +8,7 @@
     <app-image-display [src]="image" [altText]="title"></app-image-display>
   </div>
   <div class="event-details">
-    <h3>{{title}} @if (status !== 'creado') {<span class="event-status">[{{status | uppercase}}]</span>}</h3>
+    <h3>{{title}} @if (status !== 'creado' && showStatusLabel) {<span class="event-status">[{{status | uppercase}}]</span>}</h3>
     <div class="organizers">
       <div>
         <h4>Creador</h4>
@@ -68,6 +68,8 @@
   [description]="description"
   [status]="status"
   [fechaHoraEvento]="fechaHoraEvento"
+  [showEditButton]="showEditButton"
+  [showStatusLabel]="showStatusLabel"
   (closed)="closeEventModal()"
   (interestChanged)="onInterestChanged($event)"
   (edited)="onDraftEdited($event)"

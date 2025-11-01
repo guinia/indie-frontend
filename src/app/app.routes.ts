@@ -1,6 +1,8 @@
 import { Routes } from '@angular/router';
 import { AuthGuard } from './core/guards/auth.guard';
 import { AdminGuard } from './core/guards/admin.guard';
+import { AuthAlertGuard } from './core/guards/auth-alert.guard';
+import { NotFoundRedirectGuard } from './core/guards/not-found-redirect.guard';
 import { ConfiguracionProfile } from './pages/configuracion-profile/configuracion-profile';
 import { Calendario } from './pages/calendario/calendario';
 import { DatosPersonales } from './pages/datos-personales/datos-personales';
@@ -11,24 +13,49 @@ import { Notificaciones } from './pages/notificaciones/notificaciones';
 import { UsuariosSeguidos } from './pages/usuarios-seguidos/usuarios-seguidos';
 
 export const routes: Routes = [
-  // Rutas publicas
-  {
-    path: 'home',
-    loadComponent: () => import('./pages/home/home.component').then(m => m.HomeComponent)
+  // Home page (public)
+  { 
+    path: '', 
+    redirectTo: 'home', 
+    pathMatch: 'full' 
   },
-  { path: '', redirectTo: 'home', pathMatch: 'full' },
-
-  // Rutas protegidas para usuarios autenticados
-  {
+  { 
+    path: 'home', 
+    loadComponent: () => import('./pages/home/home.component').then(m => m.HomeComponent),
+    title: 'Inicio'
+  },
+  
+  // Protected routes (with authentication alert)
+  { 
     path: '',
-    canActivate: [AuthGuard],
+    canActivate: [AuthAlertGuard],
     children: [
       { path: 'profile', component: ProfileComponent },
       { path: 'profile/:username', component: ProfileComponent },
       {
         path: 'search-results',
         loadComponent: () => import('./pages/search-results/search-results.component').then(m => m.SearchResultsComponent),
-        title: 'Resultados de Busqueda'
+        title: 'Resultados de Búsqueda'
+      },
+      {
+        path: 'eventos',
+        loadComponent: () => import('./pages/eventos/eventos-list.component').then(m => m.EventosListComponent),
+        title: 'Eventos'
+      },
+      {
+        path: 'evento/:id',
+        loadComponent: () => import('./pages/eventos/evento-detalle.component').then(m => m.EventoDetalleComponent),
+        title: 'Detalle de Evento'
+      },
+      {
+        path: 'artistas',
+        loadComponent: () => import('./pages/artistas/artistas-list.component').then(m => m.ArtistasListComponent),
+        title: 'Artistas'
+      },
+      {
+        path: 'establecimientos',
+        loadComponent: () => import('./pages/establecimientos/establecimientos-list.component').then(m => m.EstablecimientosListComponent),
+        title: 'Establecimientos'
       },
       {
         path: 'chat',
@@ -40,23 +67,27 @@ export const routes: Routes = [
         component: ConfiguracionProfile,
         title: 'Configuracion de Perfil',
         children: [
-          { path: '', redirectTo: 'datos-personales', pathMatch: 'full' },
-          { path: 'datos-personales', component: DatosPersonales, title: 'Datos Personales' },
-          { path: 'usuarios-seguidos', component: UsuariosSeguidos, title: 'Usuarios Seguidos' },
-          {
-            path: 'seguidores',
-            loadComponent: () => import('./pages/seguidores/seguidores').then(m => m.SeguidoresComponent),
-            title: 'Seguidores'
-          },
-          {
-            path: 'usuarios-bloqueados',
-            loadComponent: () => import('./pages/usuarios-bloqueados/usuarios-bloqueados').then(m => m.UsuariosBloqueadosComponent),
-            title: 'Usuarios Bloqueados'
-          },
-          { path: 'notificaciones', component: Notificaciones, title: 'Notificaciones' },
-          { path: 'reportes', component: Reportes, title: 'Reportes' }
-        ]
-      },
+            { path: '', redirectTo: 'datos-personales', pathMatch: 'full' },
+            { path: 'datos-personales', component: DatosPersonales, title: 'Datos Personales' },
+            { path: 'usuarios-seguidos', component: UsuariosSeguidos, title: 'Usuarios Seguidos' },
+            { 
+              path: 'seguidores', 
+              loadComponent: () => import('./pages/seguidores/seguidores').then(m => m.SeguidoresComponent), 
+              title: 'Seguidores' 
+            },
+            { 
+              path: 'usuarios-bloqueados', 
+              loadComponent: () => import('./pages/usuarios-bloqueados/usuarios-bloqueados').then(m => m.UsuariosBloqueadosComponent), 
+              title: 'Usuarios Bloqueados' 
+            },
+            { path: 'notificaciones', component: Notificaciones, title: 'Notificaciones' },
+            { path: 'reportes', component: Reportes, title: 'Reportes' },
+            { 
+              path: 'eventos-interesados', 
+              loadComponent: () => import('./pages/eventos-interesados/eventos-interesados').then(m => m.EventosInteresadosComponent),
+              title: 'Eventos Interesados' 
+            }
+        ] },
       { path: 'calendario', component: Calendario, title: 'Calendario' },
       {
         path: 'mis-eventos',

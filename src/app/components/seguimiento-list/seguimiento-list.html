@@ -24,7 +24,9 @@
           <div class="username">@{{ u.username || u.emailUsuario }}</div>
         </div>
         <div class="actions">
-          @if (tipo==='seguidores') {
+          <!-- Solo mostrar botones si NO es el usuario actual -->
+          @if (!esUsuarioActual(u)) {
+            <!-- Para todos los casos, usar followMap para determinar el botón correcto -->
             @if (followMap[(u.username || '')] === true) {
               <div>
                 <button class="btn" (click)="dejarDeSeguir(u)">Dejar de seguir</button>
@@ -36,15 +38,10 @@
                 <button class="btn btn-danger" (click)="bloquear(u)">Bloquear</button>
               </div>
             }
-          } @else if (esPerfilPropio && tipo==='seguidos') {
-            <div>
-              <button class="btn" (click)="dejarDeSeguir(u)">Dejar de seguir</button>
-              <button class="btn btn-danger" (click)="bloquear(u)">Bloquear</button>
-            </div>
           } @else {
-            <div>
-              <button class="btn" (click)="seguir(u)">Seguir</button>
-              <button class="btn btn-danger" (click)="bloquear(u)">Bloquear</button>
+            <!-- Mostrar indicador para el usuario actual -->
+            <div class="self-indicator">
+              <span class="badge">Tú</span>
             </div>
           }
         </div>

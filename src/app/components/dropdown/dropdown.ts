@@ -6,6 +6,7 @@ import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { PublicarEvento } from '../publicar-evento/publicar-evento';
 import { AuthService } from '../../core/services/auth.service';
+import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-dropdown',
@@ -25,9 +26,20 @@ export class Dropdown {
   protected openModal(): void {
     this.dialog.open(PublicarEvento, { disableClose: true });
   }
-
-  protected logout(): void {
-    this.auth.logout();
-    this.router.navigate(['/login']);
+  protected logout(){
+    // Mostrar confirmación con SweetAlert2 antes de cerrar sesión
+    Swal.fire({
+      title: '¿Desea cerrar sesión?',
+      icon: 'question',
+      showCancelButton: true,
+      confirmButtonText: 'Aceptar',
+      cancelButtonText: 'Cancelar',
+      reverseButtons: true
+    }).then(result => {
+      if (result.isConfirmed) {
+        this.auth.logout();
+      }
+    });
+    // No necesitamos navegar aquí ya que el servicio de autenticación se encarga de esto
   }
 }

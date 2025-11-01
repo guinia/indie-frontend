@@ -162,3 +162,6 @@ body { margin: 0; font-family: Poppins, "Helvetica Neue", sans-serif; }
   --color-border: rgba(255, 255, 255, 0.12);
   --color-border-light: rgba(255, 255, 255, 0.08);
 }
+
+// Importando estilos personalizados para popups de autenticación
+@import './app/core/services/auth-alert.scss';

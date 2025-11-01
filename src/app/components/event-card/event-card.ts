@@ -5,6 +5,7 @@ import { ImageDisplayComponent } from './image-display.component';
 import { EventDetailModalComponent } from '../event-detail-modal/event-detail-modal';
 import { InteresService } from '../../services/interes.service';
 import { UserService } from '../../services/user.service';
+import { AuthAlertService } from '../../core/services/auth-alert.service';
 import { Usuario } from '../../core/models/usuario.model';
 
 @Component({
@@ -28,6 +29,8 @@ export class EventCard implements OnInit {
   @Input() description: string = '';
   @Input() status: 'creado' | 'borrador' | 'publicado' | 'finalizado' = 'creado';
   @Input() fechaHoraEvento: string = ''; // Full ISO date from backend
+  @Input() showEditButton: boolean = true; // Controls if edit button appears in the modal
+  @Input() showStatusLabel: boolean = true; // Controls if status label appears in the card and modal
   @Output() interestChanged = new EventEmitter<{id: number | string, isInterested: boolean}>();
   @Output() draftEdited = new EventEmitter<string>();
   
@@ -37,7 +40,8 @@ export class EventCard implements OnInit {
   
   constructor(
     private interesService: InteresService,
-    private userService: UserService
+    private userService: UserService,
+    private authAlertService: AuthAlertService
   ) {}
   
   ngOnInit() {
@@ -71,6 +75,10 @@ export class EventCard implements OnInit {
   }
   
   openEventModal() {
+    // Check if user is authenticated for event details
+    if (!this.authAlertService.showLoginRequiredAlert()) {
+      return; // Don't open modal if not authenticated
+    }
     this.showModal = true;
   }
   
@@ -107,9 +115,9 @@ export class EventCard implements OnInit {
       return; // Solo los eventos publicados pueden tener intereses
     }
     
-    if (!this.userService.estaLogueado()) {
-      alert('Debe iniciar sesión para marcar interés en un evento');
-      return;
+    // Use our alert service to check authentication
+    if (!this.authAlertService.showLoginRequiredAlert()) {
+      return; // Don't proceed if not authenticated
     }
     
     const userId = this.userService.getIdUsuarioActual();

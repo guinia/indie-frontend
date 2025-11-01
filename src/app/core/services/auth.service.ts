@@ -6,6 +6,7 @@ import { JwtHelperService } from '@auth0/angular-jwt';
 import { SubTipoUsuario } from '../models/subTipoUsuario.model';
 import { environment } from '../../../environments/environment';
 import { Usuario } from '../models/usuario.model';
+import { Router } from '@angular/router';
 
 interface DecodedToken {
   sub: string; // email del usuario
@@ -33,7 +34,10 @@ export class AuthService {
   currentUser$ = this.currentUserSubject.asObservable();
   userRole$ = this.userRoleSubject.asObservable();
 
-  constructor(private http: HttpClient) {
+  constructor(
+    private http: HttpClient,
+    private router: Router
+  ) {
     // Verificar token al iniciar servicio
     if (this.getToken()) {
       this.updateUserDetails();
@@ -111,6 +115,14 @@ export class AuthService {
     localStorage.removeItem('token');
     this.currentUserSubject.next(null);
     this.resetUserRoleCache();
+    
+    // Si estamos en la página de inicio, recargar la página en lugar de solo navegar
+    if (this.router.url === '/' || this.router.url === '/home') {
+      window.location.reload();
+    } else {
+      // Para otras páginas, redireccionar al home
+      this.router.navigate(['/home']);
+    }
   }
 
   getToken() {

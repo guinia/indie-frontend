@@ -28,17 +28,51 @@ export class CalendarioService {
   }
 
   /**
-   * Obtener calendario por ID de usuario
+   * Obtener calendario por ID de usuario (usando endpoint DTO para evitar referencias circulares)
    */
   obtenerCalendarioPorUsuarioId(usuarioId: string | null): Observable<Calendario> {
     if (!usuarioId) {
       throw new Error('ID de usuario es requerido');
     }
     
-    const url = `${this.apiUrl}/usuario/id/${usuarioId}`;
+    const url = `${this.apiUrl}/dto/usuario/id/${usuarioId}`;
+    console.log('Obteniendo calendario DTO para usuario ID:', usuarioId);
+    
     return this.http.get<Calendario>(url).pipe(
       catchError(error => {
-        console.error('Error al obtener calendario:', error);
+        console.error('Error al obtener calendario DTO:', error);
+        throw error;
+      })
+    );
+  }
+
+  /**
+   * Obtener calendario por ID del calendario directamente (usando endpoint DTO)
+   */
+  obtenerCalendarioPorCalendarioId(calendarioId: string | null): Observable<Calendario> {
+    if (!calendarioId) {
+      throw new Error('ID del calendario es requerido');
+    }
+    
+    const url = `${this.apiUrl}/dto/${calendarioId}`;
+    console.log('Obteniendo calendario DTO para calendario ID:', calendarioId);
+    
+    return this.http.get<Calendario>(url).pipe(
+      catchError(error => {
+        console.error('Error al obtener calendario DTO por ID:', error);
+        throw error;
+      })
+    );
+  }
+
+  /**
+   * Obtener calendario DTO por username (sin referencias circulares)
+   */
+  obtenerCalendarioDTOPorUsername(username: string): Observable<Calendario> {
+    const url = `${this.apiUrl}/dto/usuario/${username}`;
+    return this.http.get<Calendario>(url).pipe(
+      catchError(error => {
+        console.error('Error al obtener calendario DTO por username:', error);
         throw error;
       })
     );
@@ -244,25 +278,25 @@ export class CalendarioService {
   eliminarFechaBloqueada(id: string): Observable<void> {
     // Try different endpoint patterns based on backend REST structure
     const url = `${this.apiUrl}/${id}`;  // Match pattern used in obtenerFechaBloqueadaPorId and actualizarFechaBloqueada
-    console.log('🗑️ Eliminando fecha bloqueada:', id);
-    console.log('🌐 URL DELETE:', url);
+    console.log('Eliminando fecha bloqueada:', id);
+    console.log('URL DELETE:', url);
     
     return this.http.delete<void>(url).pipe(
       catchError(error => {
-        console.error('❌ Error en DELETE fecha bloqueada:', error);
+        console.error('Error en DELETE fecha bloqueada:', error);
         console.error('Status:', error.status);
         console.error('Message:', error.message);
         console.error('URL:', error.url);
         
         // If this pattern fails, try alternative endpoint
         if (error.status === 404) {
-          console.log('🔄 Trying alternative endpoint pattern...');
+          console.log('Trying alternative endpoint pattern...');
           const alternativeUrl = `${this.apiUrl}/fechas-bloqueadas/${id}`;
-          console.log('🌐 Alternative URL DELETE:', alternativeUrl);
+          console.log('Alternative URL DELETE:', alternativeUrl);
           
           return this.http.delete<void>(alternativeUrl).pipe(
             catchError(altError => {
-              console.error('❌ Alternative endpoint also failed:', altError);
+              console.error('Alternative endpoint also failed:', altError);
               throw altError;
             })
           );

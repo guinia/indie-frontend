@@ -61,6 +61,7 @@ export class DatosPersonales implements OnInit {
   subTiposUsuario: SubTipoUsuario[] = [];
   tiposUsuario: string[] = []
   private _pfObjUrl?: string;
+  private _fotoChequeada = false;
 
   // Ubicaciones
   ubicaciones: Ubicacion[] = [];
@@ -140,7 +141,7 @@ export class DatosPersonales implements OnInit {
       youtubeUsuario: [''],
       spotifyUsuario: [''],
       instagramUsuario: [''],
-      subTipoUsuario: [''],
+      subTipoUsuario: ['', [Validators.required]],
       apellidoUsuario: [''],
       descripcionUsuario: [''],
       ubicacion: [''],
@@ -160,25 +161,29 @@ export class DatosPersonales implements OnInit {
   loadUserData() {
     if (!this.currentUser) return;
 
-    // Consultar si el usuario tiene foto en el backend y bajarla como blob
-    this.userService.tieneFotoPerfil().subscribe({
-      next: (has) => {
-        if (has) {
-          this.userService.getMiFotoPerfilBlob().subscribe({
-            next: (blob) => {
-              if (!blob || blob.size === 0) { this.profileImageUrl = null; return; }
-              if (this._pfObjUrl) URL.revokeObjectURL(this._pfObjUrl);
-              this._pfObjUrl = URL.createObjectURL(blob);
-              this.profileImageUrl = this._pfObjUrl;
-            },
-            error: () => this.profileImageUrl = null
-          });
-        } else {
-          this.profileImageUrl = null;
-        }
-      },
-      error: () => this.profileImageUrl = null
-    });
+    // Consultar y descargar foto solo una vez o cuando realmente cambie
+    if (!this._fotoChequeada) {
+      this.userService.tieneFotoPerfil().subscribe({
+        next: (has) => {
+          if (has) {
+            this.userService.getMiFotoPerfilBlob().subscribe({
+              next: (blob) => {
+                if (!blob || blob.size === 0) { this.profileImageUrl = null; this._fotoChequeada = true; return; }
+                if (this._pfObjUrl) URL.revokeObjectURL(this._pfObjUrl);
+                this._pfObjUrl = URL.createObjectURL(blob);
+                this.profileImageUrl = this._pfObjUrl;
+                this._fotoChequeada = true;
+              },
+              error: () => { this.profileImageUrl = null; this._fotoChequeada = true; }
+            });
+          } else {
+            this.profileImageUrl = null;
+            this._fotoChequeada = true;
+          }
+        },
+        error: () => { this.profileImageUrl = null; this._fotoChequeada = true; }
+      });
+    }
 
     const defaultDescription = 'Artista y productor musical con mas de 5 anos de experiencia en la escena indie.';
 
@@ -230,6 +235,7 @@ export class DatosPersonales implements OnInit {
               if (this._pfObjUrl) URL.revokeObjectURL(this._pfObjUrl);
               this._pfObjUrl = URL.createObjectURL(blob);
               this.profileImageUrl = this._pfObjUrl;
+              this._fotoChequeada = true;
               this.popupService.show('Foto de perfil actualizada');
             },
             error: () => this.popupService.show('Foto subida, pero no se pudo refrescar la vista')
@@ -284,7 +290,7 @@ export class DatosPersonales implements OnInit {
       nombreUsuario: formValue.nombreUsuario,
       apellidoUsuario: formValue.apellidoUsuario,
       emailUsuario: formValue.emailUsuario,
-      subtipoUsuario: this.subTiposUsuario.find(stu => stu.nombreSubTipoUsuario === formValue.subTipoUsuario) || null,
+      subTipoUsuario: this.subTiposUsuario.find(stu => stu.nombreSubTipoUsuario === formValue.subTipoUsuario) || null,
       descripcionUsuario: formValue.descripcionUsuario,
       ubicacion: formValue.ubicacion,
       sitioWeb: formValue.sitioWeb,
@@ -296,10 +302,11 @@ export class DatosPersonales implements OnInit {
     console.log(userData);
 
     this.userService.updatePerfil(this.currentUser?.emailUsuario || '', userData as Usuario).subscribe({
-      next: async (updatedUser) => {
+      next: (updatedUser) => {
         this.currentUser = updatedUser;
         this.popupService.show('Datos guardados correctamente');
-        await this.userService.setMe();
+        // actualizar cache y publicar al resto de la app sin pedir /me nuevamente
+        this.userService.publishUsuarioActual(updatedUser);
         this.submitted = false;
       },
       error: () => {
@@ -391,11 +398,9 @@ export class DatosPersonales implements OnInit {
     if (!tipoCtrl || !subCtrl) return;
     const applyEnabled = (val: string) => {
       const isArtista = this.sanitize(val) === 'artista';
-      if (isArtista) {
+      if (true) {
         subCtrl.enable({ emitEvent: false });
-      } else {
-        subCtrl.disable({ emitEvent: false });
-      }
+      } 
     };
     // Aplicar estado inicial
     applyEnabled(tipoCtrl.value as any);
@@ -413,8 +418,17 @@ export class DatosPersonales implements OnInit {
 
   // Helpers para plantilla
   isSubtipoVisible(st: SubTipoUsuario): boolean {
-    const sel = this.sanitize(this.profileForm.get('tipoUsuario')?.value);
-    return this.eqCanon(st?.nombreTipoUsuario, sel);
+    console.log('isSubtipoVisible', st);
+    const tipoUsuario = this.subTiposUsuario.find(stu => stu.nombreSubTipoUsuario === st.nombreSubTipoUsuario)?.nombreTipoUsuario;
+    console.log('  tipoUsuario', tipoUsuario);
+    const selectedTipo = this.profileForm.get('tipoUsuario')?.value;
+    console.log('  selectedTipo', selectedTipo);
+    if(tipoUsuario && selectedTipo && this.sanitize(tipoUsuario) === this.sanitize(selectedTipo)) {
+      console.log('  isSubtipoVisible: true');
+      return true;
+
+    }
+    return false;
   }
 
   private sanitize(v: any): string {

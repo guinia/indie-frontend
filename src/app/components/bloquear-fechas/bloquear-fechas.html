@@ -22,7 +22,12 @@
           class="form-control">
         @if (rangoForm.get('fechaDesde')?.invalid && rangoForm.get('fechaDesde')?.touched) {
           <div class="error-message">
-            La fecha desde es requerida y debe ser igual o posterior a hoy.
+            @if (rangoForm.get('fechaDesde')?.errors?.['required']) {
+              La fecha desde es requerida.
+            }
+            @if (rangoForm.get('fechaDesde')?.errors?.['pastDate']) {
+              No se pueden bloquear fechas pasadas.
+            }
           </div>
         }
       </div>
@@ -45,12 +50,25 @@
             }
           </div>
         }
+        
+        <!-- Mostrar errores de conflicto -->
+        @if (hasConflictError) {
+          <div class="conflict-error">
+            <div class="conflict-message">
+              <i class="bi bi-exclamation-triangle"></i>
+              {{ conflictErrorMessage }}
+            </div>
+            <div class="conflict-details">
+              {{ conflictErrorDetails }}
+            </div>
+          </div>
+        }
       </div>
 
       <!-- Sección de horarios -->
       <div class="time-section">
         <div class="form-group checkbox-group">
-          <label class="checkbox-label">
+          <label class="checkbox-label" [class.disabled]="isMultiDayRange">
             <input 
               type="checkbox" 
               formControlName="todoElDia"
@@ -58,6 +76,12 @@
             <span class="checkmark"></span>
             Todo el día
           </label>
+          @if (isMultiDayRange) {
+            <div class="multi-day-info">
+              <i class="bi bi-info-circle"></i>
+              Los rangos de múltiples días solo pueden bloquearse por día completo.
+            </div>
+          }
         </div>
 
         @if (!rangoForm.get('todoElDia')?.value) {

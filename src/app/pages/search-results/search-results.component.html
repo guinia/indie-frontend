@@ -8,23 +8,25 @@
     
     <div class="search-info">
       <h1>Resultados de búsqueda</h1>
-      <p class="search-term">Resultados para: "<strong>{{ searchTerm }}</strong>"</p>
+      @if (filtroActivo && tipoFiltro) {
+        <p class="search-term">
+          Filtrando por tipo: <strong>{{ tipoFiltro }}</strong>
+          @if (searchTerm) {
+            <span> - Término: "<strong>{{ searchTerm }}</strong>"</span>
+          }
+        </p>
+        <div class="filter-badge">
+          <span class="badge bg-primary">
+            <i class="bi bi-funnel"></i> {{ tipoFiltro }}
+            <button class="btn-close-filter" (click)="clearFilter()" type="button">
+              <i class="bi bi-x"></i>
+            </button>
+          </span>
+        </div>
+      } @else {
+        <p class="search-term">Resultados para: "<strong>{{ searchTerm }}</strong>"</p>
+      }
     </div>
-  </div>
-
-  <!-- Nueva búsqueda -->
-  <div class="new-search-section">
-    <form (submit)="newSearch($event)" class="search-form">
-      <input 
-        type="text" 
-        [(ngModel)]="searchTerm" 
-        placeholder="Buscar usuarios, eventos, ubicaciones..."
-        class="search-input"
-        name="search">
-      <button type="submit" class="search-button">
-        <i class="bi bi-search"></i>
-      </button>
-    </form>
   </div>
 
   <!-- Loading state -->
@@ -137,5 +139,26 @@
       }
 
     </div>
+  }
+
+  <!-- Event Detail Modal -->
+  @if (selectedEvent) {
+    <app-event-detail-modal
+      [isOpen]="showEventModal"
+      [id]="selectedEvent.id"
+      [title]="selectedEvent.text"
+      [date]="extractDate(selectedEvent.eventDate)"
+      [time]="extractTime(selectedEvent.eventDate)"
+      [location]="selectedEvent.location || ''"
+      [image]="''"
+      [creator]="selectedEvent.organizerName || ''"
+      [collaborator]="''"
+      [collaborators]="[]"
+      [interested]="0"
+      [description]="selectedEvent.description || ''"
+      [status]="'publicado'"
+      [fechaHoraEvento]="selectedEvent.eventDate || ''"
+      (closed)="closeEventModal()">
+    </app-event-detail-modal>
   }
 </div>

@@ -98,9 +98,13 @@ export class CommentsComponent implements OnInit, OnDestroy {
     return !!this.usuarioActualId && c.idUsuarioComentador === this.usuarioActualId;
   }
 
+  puedeDenunciar(c: ComentarioDTO): boolean {
+    return !!this.usuarioActualId && c.idUsuarioComentador !== this.usuarioActualId;
+  }
+
   async eliminar(c: ComentarioDTO): Promise<void> {
     if (!c.idComentario) return;
-    const { isConfirmed } = await Swal.fire({ title: '¿Eliminar comentario?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Sí, eliminar' });
+    const { isConfirmed } = await Swal.fire({ title: '¿Eliminar comentario?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Sí, eliminar', cancelButtonText: 'Cancelar'});
     if (!isConfirmed) return;
 
     try {
@@ -115,9 +119,9 @@ export class CommentsComponent implements OnInit, OnDestroy {
   async denunciar(c: ComentarioDTO): Promise<void> {
     if (!c.idComentario) return;
     const { isConfirmed, value } = await Swal.fire({
-      title: 'Denunciar comentario', input: 'textarea',
+      title: 'Denunciar comentario', text: 'Motivo: ', input: 'textarea',
       inputValidator: v => !v?.trim() ? 'El motivo es obligatorio.' : undefined,
-      showCancelButton: true, confirmButtonText: 'Enviar denuncia'
+      showCancelButton: true, confirmButtonText: 'Enviar denuncia', cancelButtonText: 'Cancelar'
     });
     if (!isConfirmed) return;
 

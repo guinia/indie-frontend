@@ -144,4 +144,31 @@ export class InteresService {
         })
       );
   }
+  
+  /**
+   * Obtiene los eventos en los que un usuario está interesado
+   * @param idUsuario ID del usuario
+   * @returns Observable con la lista de eventos
+   */
+  obtenerEventosInteresados(idUsuario?: string): Observable<any[]> {
+    // Si no se proporciona un ID de usuario, usar el usuario actual
+    const userId = idUsuario || this.userService.getIdUsuarioActual();
+    if (!userId) {
+      return of([]);
+    }
+    
+    return this.http.get<InteresResponse>(`${this.apiUrl}/usuario/${userId}`)
+      .pipe(
+        map(response => {
+          if (response.success && response.data) {
+            return response.data as any[] || [];
+          }
+          return [];
+        }),
+        catchError(error => {
+          console.error('Error al obtener eventos interesados:', error);
+          return of([]);
+        })
+      );
+  }
 }

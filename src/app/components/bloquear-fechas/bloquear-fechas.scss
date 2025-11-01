@@ -143,6 +143,48 @@
             }
           }
         }
+
+        .conflict-error {
+          background: rgba(245, 101, 101, 0.1);
+          border: 1px solid rgba(245, 101, 101, 0.3);
+          border-radius: 6px;
+          padding: 12px;
+          margin-top: 8px;
+          animation: fadeIn 0.3s ease;
+
+          .conflict-message {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #f56565;
+            font-weight: 500;
+            font-size: 13px;
+
+            i {
+              font-size: 14px;
+              color: #f56565;
+            }
+          }
+
+          .conflict-details {
+            color: rgba(251, 239, 252, 0.8);
+            font-size: 12px;
+            margin-top: 6px;
+            line-height: 1.4;
+            padding-left: 22px; // Alinear con el texto del mensaje
+          }
+
+          @keyframes fadeIn {
+            from {
+              opacity: 0;
+              transform: translateY(-5px);
+            }
+            to {
+              opacity: 1;
+              transform: translateY(0);
+            }
+          }
+        }
       }
     }
   }
@@ -218,16 +260,57 @@
         font-weight: 500;
         font-size: 16px;
 
+        &.disabled {
+          cursor: not-allowed;
+          opacity: 0.6;
+        }
+
         .checkbox-input {
           margin-right: 12px;
           width: 18px;
           height: 18px;
           accent-color: #c567ff;
           cursor: pointer;
+
+          &:disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+          }
         }
 
         .checkmark {
           margin-left: 4px;
+        }
+      }
+
+      .multi-day-info {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(54, 162, 235, 0.1);
+        border: 1px solid rgba(54, 162, 235, 0.3);
+        border-radius: 6px;
+        padding: 8px 12px;
+        margin-top: 8px;
+        font-size: 13px;
+        color: #36a2eb;
+        animation: fadeIn 0.3s ease;
+
+        i {
+          font-size: 14px;
+          color: #36a2eb;
+          flex-shrink: 0;
+        }
+
+        @keyframes fadeIn {
+          from {
+            opacity: 0;
+            transform: translateY(-5px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
         }
       }
     }

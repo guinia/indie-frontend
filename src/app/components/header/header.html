@@ -1,41 +1,61 @@
 
-<nav class="navbar navbar-expand-lg" margin-top="0">
-  <div class="container">
-    <a class="navbar-brand" href="#"><img src="assets/logo/light-theme/1.png" width="130" alt="indie-light"></a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="collapse navbar-collapse" id="navbarSupportedContent">
-      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
-        <li class="nav-item">
-          <a class="nav-link" aria-current="page" [routerLink]="['/home']" routerLinkActive="active"><i class="bi bi-house"></i></a>
-        </li>
-      </ul>
-      <form class="d-flex" role="search" (submit)="onSearch($event)">
-        <app-filter></app-filter>
-        <input 
-          class="form-control me-2" 
-          type="search" 
-          placeholder="Buscar usuarios..." 
-          aria-label="Search"
-          [(ngModel)]="searchTerm"
-          (input)="onSearchInput()"
-          (keydown)="onKeyDown($event)"
-          name="search"/>
-        <button class="btn" type="submit"><i class="bi bi-search"></i></button>
-        <button class="btn btn-primary position-relative" type="button" (click)="toggleNotifMenu()">
-          <i class="bi bi-bell"></i>
-          @if (notif.unreadCount$ | async; as ncount) {
-            @if (ncount > 0) {
-              <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill">
-                {{ ncount }}
-                <span class="visually-hidden">unread notifications</span>
-              </span>
-            }
-          }
+<!-- Header simplificado para la página de inicio cuando no hay sesión iniciada -->
+@if (isHomePage && !isLoggedIn) {
+  <nav class="navbar navbar-expand-lg simple-header" margin-top="0">
+    <div class="container">
+      <a class="navbar-brand" href="#"><img src="assets/logo/light-theme/1.png" width="150" alt="indie-light"></a>
+      <div class="ms-auto">
+        <button class="btn btn-login" (click)="goToLogin()">
+          <span>Iniciar sesión / Registrarse</span>
+          <i class="bi bi-box-arrow-in-right ms-2"></i>
         </button>
+      </div>
+    </div>
+  </nav>
+} @else {
+  <!-- Header completo para el resto de casos -->
+  <nav class="navbar navbar-expand-lg" margin-top="0">
+    <div class="container">
+      <a class="navbar-brand" href="#"><img src="assets/logo/light-theme/1.png" width="130" alt="indie-light"></a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="navbarSupportedContent">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+          <li class="nav-item">
+            <a class="nav-link" aria-current="page" [routerLink]="['/home']" routerLinkActive="active"><i class="bi bi-house"></i></a>
+          </li>
+        </ul>
+        <div class="nav-shortcuts d-none d-md-flex">
+          <a class="nav-pill" [routerLink]="['/eventos']" routerLinkActive="active">Eventos</a>
+          <a class="nav-pill" [routerLink]="['/artistas']" routerLinkActive="active">Artistas</a>
+          <a class="nav-pill" [routerLink]="['/establecimientos']" routerLinkActive="active">Establecimientos</a>
+        </div>
+        <form class="d-flex" role="search" (submit)="onSearch($event)">
+          <app-filter (filterChange)="onFilterChange($event)"></app-filter>
+          <input 
+            class="form-control me-2" 
+            type="search" 
+            placeholder="Buscar usuarios..." 
+            aria-label="Search"
+            [(ngModel)]="searchTerm"
+            (input)="onSearchInput()"
+            (keydown)="onKeyDown($event)"
+            name="search"/>
+          <button class="btn" type="submit"><i class="bi bi-search"></i></button>
+          <button #notifBtn class="btn btn-primary position-relative" type="button" (click)="toggleNotifMenu()">
+            <i class="bi bi-bell"></i>
+            @if (notif.unreadCount$ | async; as ncount) {
+              @if (ncount > 0) {
+                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill">
+                  {{ ncount }}
+                  <span class="visually-hidden">unread notifications</span>
+                </span>
+              }
+            }
+          </button>
         @if (showNotif) {
-          <div class="notif-menu">
+          <div #notifMenu class="notif-menu">
             <div class="notif-header">Notificaciones</div>
             @if (loadingNotifs) {
               <div class="notif-empty">Cargando...</div>
@@ -72,4 +92,5 @@
     </div>
   </div>
 </nav>
+}
 

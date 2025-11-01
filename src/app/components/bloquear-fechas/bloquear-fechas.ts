@@ -21,6 +21,8 @@ export class BloquearFechas implements OnInit {
   today = new Date().toISOString().split('T')[0]; // Fecha de hoy en formato YYYY-MM-DD
   isLoading = false;
   fechasBloqueadas: FechaBloqueadaResponseDTO[] = []; // Almacenar fechas ya bloqueadas
+  eventosPublicados: any[] = []; // Almacenar eventos publicados
+  calendarioCompleto: any = null; // Almacenar calendario completo del DTO
   
   rangoForm = new FormGroup({
     fechaDesde: new FormControl('', [Validators.required]),
@@ -39,9 +41,9 @@ export class BloquearFechas implements OnInit {
   }) {}
 
   ngOnInit() {
-    // Cargar fechas bloqueadas existentes
+    // Cargar datos completos del calendario (fechas bloqueadas y eventos)
     if (this.data?.calendarioId) {
-      this.cargarFechasBloqueadas();
+      this.cargarDatosCalendario();
     }
 
     // Si se proporciona una fecha seleccionada, usarla como valor por defecto
@@ -55,28 +57,74 @@ export class BloquearFechas implements OnInit {
     // Inicializar el estado de "todo el día"
     this.onTodoElDiaChange(true); // Por defecto está marcado como todo el día
 
+    // Verificar si el rango inicial es de múltiples días
+    this.checkMultiDayRange();
+
     // Validación personalizada para el rango de fechas
     this.rangoForm.get('fechaDesde')?.valueChanges.subscribe(() => {
       this.validateDateRange();
+      this.validateConflicts(); // Nueva validación de conflictos
+      this.checkMultiDayRange(); // Verificar si es rango de múltiples días
     });
     
     this.rangoForm.get('fechaHasta')?.valueChanges.subscribe(() => {
       this.validateDateRange();
+      this.validateConflicts(); // Nueva validación de conflictos
+      this.checkMultiDayRange(); // Verificar si es rango de múltiples días
     });
 
     // Validar rango de tiempo cuando cambian las horas
     this.rangoForm.get('horaInicio')?.valueChanges.subscribe(() => {
       this.validateTimeRange();
+      this.validateConflicts(); // Nueva validación de conflictos
     });
     
     this.rangoForm.get('horaFin')?.valueChanges.subscribe(() => {
       this.validateTimeRange();
+      this.validateConflicts(); // Nueva validación de conflictos
     });
 
     // Manejar checkbox de "todo el día"
     this.rangoForm.get('todoElDia')?.valueChanges.subscribe(todoElDia => {
       this.onTodoElDiaChange(todoElDia || false);
+      this.validateConflicts(); // Nueva validación de conflictos
     });
+  }
+
+  /**
+   * Verificar si es un rango de múltiples días y forzar "todo el día"
+   */
+  checkMultiDayRange() {
+    const fechaDesde = this.rangoForm.get('fechaDesde')?.value;
+    const fechaHasta = this.rangoForm.get('fechaHasta')?.value;
+    const todoElDiaControl = this.rangoForm.get('todoElDia');
+
+    if (fechaDesde && fechaHasta) {
+      const isMultiDay = new Date(fechaDesde).getTime() !== new Date(fechaHasta).getTime();
+      
+      if (isMultiDay) {
+        // Si es rango de múltiples días, forzar "todo el día" y deshabilitar el checkbox
+        todoElDiaControl?.setValue(true);
+        todoElDiaControl?.disable();
+        this.onTodoElDiaChange(true);
+      } else {
+        // Si es un solo día, habilitar el checkbox para que el usuario pueda elegir
+        todoElDiaControl?.enable();
+      }
+    }
+  }
+
+  /**
+   * Getter para saber si el rango es de múltiples días
+   */
+  get isMultiDayRange(): boolean {
+    const fechaDesde = this.rangoForm.get('fechaDesde')?.value;
+    const fechaHasta = this.rangoForm.get('fechaHasta')?.value;
+    
+    if (fechaDesde && fechaHasta) {
+      return new Date(fechaDesde).getTime() !== new Date(fechaHasta).getTime();
+    }
+    return false;
   }
 
   onTodoElDiaChange(todoElDia: boolean) {
@@ -130,12 +178,198 @@ export class BloquearFechas implements OnInit {
     const fechaHasta = this.rangoForm.get('fechaHasta')?.value;
     
     if (fechaDesde && fechaHasta) {
+      const errors: any = {};
+      
+      // Validar que fecha hasta no sea anterior a fecha desde
       if (new Date(fechaHasta) <= new Date(fechaDesde)) {
-        this.rangoForm.get('fechaHasta')?.setErrors({ invalidRange: true });
+        errors.invalidRange = true;
+      }
+      
+      // Validar que no sean fechas pasadas
+      const today = new Date();
+      today.setHours(0, 0, 0, 0); // Normalizar a medianoche para comparar solo fechas
+      
+      if (new Date(fechaDesde) < today) {
+        errors.pastDate = true;
+      }
+      
+      // Aplicar errores
+      const fechaDesdeControl = this.rangoForm.get('fechaDesde');
+      const fechaHastaControl = this.rangoForm.get('fechaHasta');
+      
+      if (errors.pastDate) {
+        fechaDesdeControl?.setErrors({ ...fechaDesdeControl?.errors, pastDate: true });
       } else {
-        this.rangoForm.get('fechaHasta')?.setErrors(null);
+        // Limpiar error de fecha pasada
+        const currentErrors = fechaDesdeControl?.errors;
+        if (currentErrors && currentErrors['pastDate']) {
+          delete currentErrors['pastDate'];
+          fechaDesdeControl?.setErrors(Object.keys(currentErrors).length ? currentErrors : null);
+        }
+      }
+      
+      if (errors.invalidRange) {
+        fechaHastaControl?.setErrors({ ...fechaHastaControl?.errors, invalidRange: true });
+      } else {
+        // Solo limpiar el error de rango inválido, mantener otros errores
+        const currentErrors = fechaHastaControl?.errors;
+        if (currentErrors && currentErrors['invalidRange']) {
+          delete currentErrors['invalidRange'];
+          fechaHastaControl?.setErrors(Object.keys(currentErrors).length ? currentErrors : null);
+        }
       }
     }
+  }
+
+  /**
+   * Validar conflictos con fechas bloqueadas y eventos existentes en tiempo real
+   */
+  validateConflicts() {
+    const fechaDesde = this.rangoForm.get('fechaDesde')?.value;
+    const fechaHasta = this.rangoForm.get('fechaHasta')?.value;
+    const todoElDia = this.rangoForm.get('todoElDia')?.value;
+    const horaInicio = this.rangoForm.get('horaInicio')?.value;
+    const horaFin = this.rangoForm.get('horaFin')?.value;
+
+    // Solo validar si tenemos fechas válidas
+    if (!fechaDesde || !fechaHasta) {
+      return;
+    }
+
+    // Si no es todo el día, necesitamos horas válidas
+    if (!todoElDia && (!horaInicio || !horaFin)) {
+      return;
+    }
+
+    let conflictError = null;
+
+    // 1. Verificar conflictos con fechas bloqueadas existentes
+    const conflictoConBloqueo = this.fechasBloqueadas.find(fechaBloqueada => {
+      return this.verificarSolapamiento(
+        fechaDesde, fechaHasta, todoElDia || false, horaInicio, horaFin,
+        fechaBloqueada.fechaInicio, fechaBloqueada.fechaFin, 
+        fechaBloqueada.todoElDia || false, fechaBloqueada.horaInicio, fechaBloqueada.horaFin
+      );
+    });
+
+    if (conflictoConBloqueo) {
+      conflictError = { 
+        conflictWithBlock: true, 
+        message: 'Conflicto con fecha ya bloqueada',
+        details: `Del ${conflictoConBloqueo.fechaInicio} al ${conflictoConBloqueo.fechaFin}${
+          conflictoConBloqueo.todoElDia ? ' (todo el día)' : 
+          ` de ${conflictoConBloqueo.horaInicio} a ${conflictoConBloqueo.horaFin}`
+        }`
+      };
+    }
+
+    // 2. Verificar conflictos con eventos publicados
+    if (!conflictError) {
+      const conflictoConEvento = this.eventosPublicados.find(evento => {
+        return this.verificarSolapamiento(
+          fechaDesde, fechaHasta, todoElDia || false, horaInicio, horaFin,
+          evento.fechaDesde, evento.fechaHasta, 
+          evento.todoElDia || false, evento.horaDesde, evento.horaHasta
+        );
+      });
+
+      if (conflictoConEvento) {
+        conflictError = { 
+          conflictWithEvent: true, 
+          message: 'Conflicto con evento existente',
+          details: `"${conflictoConEvento.eventoTitulo}" del ${conflictoConEvento.fechaDesde} al ${conflictoConEvento.fechaHasta}${
+            conflictoConEvento.todoElDia ? ' (todo el día)' : 
+            ` de ${conflictoConEvento.horaDesde} a ${conflictoConEvento.horaHasta}`
+          }`
+        };
+      }
+    }
+
+    // Aplicar errores a los campos apropiados
+    const fechaHastaControl = this.rangoForm.get('fechaHasta');
+    const currentErrors = fechaHastaControl?.errors || {};
+
+    if (conflictError) {
+      // Agregar error de conflicto
+      fechaHastaControl?.setErrors({ ...currentErrors, conflict: conflictError });
+    } else {
+      // Limpiar errores de conflicto, mantener otros errores
+      if (currentErrors['conflict']) {
+        delete currentErrors['conflict'];
+        fechaHastaControl?.setErrors(Object.keys(currentErrors).length ? currentErrors : null);
+      }
+    }
+  }
+
+  /**
+   * Cargar datos completos del calendario (fechas bloqueadas y eventos)
+   */
+  cargarDatosCalendario() {
+    if (!this.data?.calendarioId) {
+      console.warn('No se puede cargar datos del calendario: calendarioId no disponible');
+      return;
+    }
+
+    console.log('Cargando datos completos del calendario:', this.data.calendarioId);
+    
+    // Obtener calendario completo usando el DTO por calendario ID
+    this.calendarioService.obtenerCalendarioPorCalendarioId(this.data.calendarioId).subscribe({
+      next: (calendario) => {
+        this.calendarioCompleto = calendario;
+        console.log('Calendario completo cargado:', calendario);
+        
+        // Separar fechas bloqueadas y eventos
+        if (calendario?.fechas && calendario.fechas.length > 0) {
+          this.fechasBloqueadas = calendario.fechas
+            .filter((fecha: any) => fecha.tipo === 'BLOQUEO')
+            .map((fecha: any) => ({
+              id: fecha.id,
+              fechaInicio: fecha.fechaDesde,
+              fechaFin: fecha.fechaHasta,
+              todoElDia: fecha.todoElDia,
+              horaInicio: fecha.horaDesde,
+              horaFin: fecha.horaHasta,
+              motivo: fecha.motivo,
+              calendarioId: fecha.calendarioId || this.data?.calendarioId,
+              fechaCreacion: fecha.fechaCreacion || new Date().toISOString(),
+              fechaModificacion: fecha.fechaModificacion || new Date().toISOString(),
+              activo: fecha.activo ?? true
+            })) as FechaBloqueadaResponseDTO[];
+            
+          this.eventosPublicados = calendario.fechas.filter((fecha: any) => fecha.tipo === 'EVENTO');
+          
+          console.log('Fechas bloqueadas encontradas:', this.fechasBloqueadas.length);
+          console.log('Eventos publicados encontrados:', this.eventosPublicados.length);
+          
+          // Log detallado
+          this.fechasBloqueadas.forEach((fecha, index) => {
+            console.log(`Bloqueo ${index + 1}:`, fecha);
+          });
+          
+          this.eventosPublicados.forEach((evento, index) => {
+            console.log(`Evento ${index + 1}:`, {
+              titulo: evento.eventoTitulo,
+              fecha: `${evento.fechaDesde} - ${evento.fechaHasta}`,
+              hora: `${evento.horaDesde} - ${evento.horaHasta}`,
+              todoElDia: evento.todoElDia
+            });
+          });
+        } else {
+          this.fechasBloqueadas = [];
+          this.eventosPublicados = [];
+          console.log('No se encontraron fechas en el calendario');
+        }
+        
+        // Validar conflictos después de cargar los datos
+        this.validateConflicts();
+      },
+      error: (error) => {
+        console.error('Error al cargar datos del calendario:', error);
+        this.fechasBloqueadas = [];
+        this.eventosPublicados = [];
+        this.notifyService.error('No se pudieron cargar los datos del calendario', 'Error', 3000);
+      }
+    });
   }
 
   /**
@@ -222,16 +456,15 @@ export class BloquearFechas implements OnInit {
       return true;
     }
 
-    // Si uno es "todo el día" y el otro no, hay solapamiento SOLO si el bloqueo de "todo el día" 
-    // no permite excepciones horarias (en este caso, permitiremos bloqueos horarios específicos)
+    // Si uno es "todo el día" y el otro no, hay conflicto
     if (todo1Dia && !todo2Dia) {
-      console.log('Rango 1 es "todo el día" pero rango 2 es horario específico - PERMITIR (sin solapamiento)');
-      return false; // Permitir bloqueos horarios específicos sobre días bloqueados completamente
+      console.log('Rango 1 es "todo el día" pero rango 2 es horario específico - HAY SOLAPAMIENTO');
+      return true; // NO permitir bloquear "todo el día" si ya hay bloqueos/eventos horarios específicos
     }
     
     if (!todo1Dia && todo2Dia) {
       console.log('Rango 2 es "todo el día" pero rango 1 es horario específico - HAY SOLAPAMIENTO');
-      return true; // No permitir bloqueo de "todo el día" si ya hay bloqueos horarios específicos
+      return true; // NO permitir bloqueos horarios específicos si ya hay un bloqueo de "todo el día"
     }
 
     // Si ninguno es "todo el día", verificar solapamiento de horarios en fechas coincidentes
@@ -312,16 +545,33 @@ export class BloquearFechas implements OnInit {
                       this.rangoForm.get('fechaDesde')?.value !== '' && 
                       this.rangoForm.get('fechaHasta')?.value !== '';
     
+    // Verificar que no haya errores de conflicto
+    const hasConflicts = this.rangoForm.get('fechaHasta')?.errors?.['conflict'];
+    
     const todoElDia = this.rangoForm.get('todoElDia')?.value;
     
     if (todoElDia) {
-      return basicValid; // Solo validar campos básicos para "todo el día"
+      return basicValid && !hasConflicts; // Validar campos básicos y sin conflictos para "todo el día"
     } else {
       // Si no es todo el día, también validar que las horas estén completas
       const horaInicio = this.rangoForm.get('horaInicio')?.value;
       const horaFin = this.rangoForm.get('horaFin')?.value;
-      return basicValid && !!horaInicio && !!horaFin;
+      return basicValid && !hasConflicts && !!horaInicio && !!horaFin;
     }
+  }
+
+  get hasConflictError(): boolean {
+    return !!this.rangoForm.get('fechaHasta')?.errors?.['conflict'];
+  }
+
+  get conflictErrorMessage(): string {
+    const conflictError = this.rangoForm.get('fechaHasta')?.errors?.['conflict'];
+    return conflictError ? conflictError.message : '';
+  }
+
+  get conflictErrorDetails(): string {
+    const conflictError = this.rangoForm.get('fechaHasta')?.errors?.['conflict'];
+    return conflictError ? conflictError.details : '';
   }
 
   onBloquearFechas() {
@@ -369,7 +619,8 @@ export class BloquearFechas implements OnInit {
       // VALIDACIÓN DE CONFLICTOS ANTES DE ENVIAR AL BACKEND
       console.log('Validando conflictos antes del envío...');
       
-      const solapamiento = this.fechasBloqueadas.find(fechaBloqueada => {
+      // 1. Verificar conflictos con fechas bloqueadas existentes
+      const solapamientoBloqueos = this.fechasBloqueadas.find(fechaBloqueada => {
         return this.verificarSolapamiento(
           fechaDesde, fechaHasta, todoElDia || false, horaInicio, horaFin,
           fechaBloqueada.fechaInicio, fechaBloqueada.fechaFin, 
@@ -377,16 +628,33 @@ export class BloquearFechas implements OnInit {
         );
       });
 
-      if (solapamiento) {
-        console.log('Se detectó conflicto con fecha existente:', solapamiento);
-        
-        // Mostrar SweetAlert con mensaje simple
+      if (solapamientoBloqueos) {
+        console.log('Se detectó conflicto con fecha bloqueada existente:', solapamientoBloqueos);
         this.notifyService.warning(
-          'Error: fecha/s seleccionada/s bloqueada/s',
+          'Error: fecha/s seleccionada/s ya bloqueada/s',
           'Error de validación',
           5000
         );
-        
+        this.isLoading = false;
+        return;
+      }
+
+      // 2. Verificar conflictos con eventos publicados
+      const solapamientoEventos = this.eventosPublicados.find(evento => {
+        return this.verificarSolapamiento(
+          fechaDesde, fechaHasta, todoElDia || false, horaInicio, horaFin,
+          evento.fechaDesde, evento.fechaHasta, 
+          evento.todoElDia || false, evento.horaDesde, evento.horaHasta
+        );
+      });
+
+      if (solapamientoEventos) {
+        console.log('Se detectó conflicto con evento existente:', solapamientoEventos);
+        this.notifyService.warning(
+          `No se puede bloquear: hay un evento "${solapamientoEventos.eventoTitulo}" en esa fecha/horario`,
+          'Conflicto con evento',
+          6000
+        );
         this.isLoading = false;
         return;
       }
