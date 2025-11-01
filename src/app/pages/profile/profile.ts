@@ -303,10 +303,10 @@ export class ProfileComponent implements OnInit, OnDestroy {
     const username = this.perfil?.username;
     if (!otherId || !username) return;
 
-    // Verificar si hay bloqueo antes de iniciar el chat
-    this.segSrv.verificar(username).subscribe({
-      next: (verificacion) => {
-        if (verificacion?.bloqueado) {
+    // Verificar si hay bloqueo bidireccional antes de iniciar el chat
+    this.segSrv.verificarBloqueBidireccional(username).subscribe({
+      next: (isBloqueado) => {
+        if (isBloqueado) {
           this.popupService.show('No puedes iniciar un chat con este usuario');
           return;
         }

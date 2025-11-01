@@ -147,10 +147,10 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy {
     // Cancelar verificación anterior si existe
     this.blockCheckSub?.unsubscribe();
 
-    // Verificar estado de seguimiento/bloqueo
-    this.blockCheckSub = this.seguimientoService.verificar(activeChat.otherUsername).subscribe({
-      next: (verificacion) => {
-        this.isChatBlocked = verificacion.bloqueado;
+    // Verificar bloqueo bidireccional
+    this.blockCheckSub = this.seguimientoService.verificarBloqueBidireccional(activeChat.otherUsername).subscribe({
+      next: (isBloqueado) => {
+        this.isChatBlocked = isBloqueado;
       },
       error: (error) => {
         console.error('Error al verificar estado de bloqueo:', error);
