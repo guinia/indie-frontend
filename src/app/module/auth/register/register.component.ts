@@ -9,6 +9,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatSelectModule } from '@angular/material/select';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { NotifyService } from '../../../core/services/notify.service';
+import { SubTipoUsuario } from '../../../core/models/subTipoUsuario.model';
 
 @Component({
   selector: 'app-register',
@@ -23,6 +24,7 @@ export class RegisterComponent implements OnInit {
   showPassword: boolean = false;
   showConfirmPassword: boolean = false;
   tiposUsuario: string[] = [];
+  private subTipoPorTipo = new Map<string, SubTipoUsuario>();
   loading: boolean = false;
 
   constructor(
@@ -45,13 +47,34 @@ export class RegisterComponent implements OnInit {
 
     this.auth.getSubTipoUsuario().subscribe({
       next: (data) => {
-        const lista = data || [];
-        this.tiposUsuario = Array.from(new Set(lista.map(stu => (stu?.nombreTipoUsuario || '').trim()))).filter(Boolean);
+        const lista = (data || []).map(stu => ({
+          ...stu,
+          nombreTipoUsuario: (stu?.nombreTipoUsuario || '').trim(),
+          nombreSubTipoUsuario: (stu?.nombreSubTipoUsuario || '').trim()
+        }));
+
+        this.subTipoPorTipo.clear();
+        for (const subtipo of lista) {
+          const key = this.normalizar(subtipo.nombreTipoUsuario);
+          if (key && !this.subTipoPorTipo.has(key)) {
+            this.subTipoPorTipo.set(key, subtipo);
+          }
+        }
+
+        const prohibidos = new Set(['administrador', 'admin', 'administrator']);
+        this.tiposUsuario = Array.from(
+          new Set(lista.map(stu => stu.nombreTipoUsuario))
+        )
+          .filter(nombre => {
+            const key = this.normalizar(nombre);
+            return !!nombre && !prohibidos.has(key);
+          });
         console.log('Tipos de usuario cargados:', this.tiposUsuario);
       },
       error: (err) => {
         console.error('Error al cargar tipos de usuario:', err);
         this.tiposUsuario = ['Artista', 'Establecimiento', 'Fan'];
+        this.subTipoPorTipo.clear();
       }
     });
 
@@ -80,12 +103,16 @@ export class RegisterComponent implements OnInit {
 
   onSubmit() {
     if (this.registerForm.valid) {
+      const tipoSeleccionado: string = this.registerForm.value.tipoUsuario;
+      const subtipo = this.obtenerSubtipoPorTipo(tipoSeleccionado);
+
       const formData = {
         username: this.registerForm.value.username,
         nombreUsuario: this.registerForm.value.nombreUsuario,
         emailUsuario: this.registerForm.value.emailUsuario,
-        tipoUsuario: this.registerForm.value.tipoUsuario,
-        subTipoUsuario: this.registerForm.value.tipoUsuario,
+        tipoUsuario: tipoSeleccionado,
+        subTipoUsuario: tipoSeleccionado,
+        subTipoUsuarioId: subtipo?.id ?? null,
         password: this.registerForm.value.password
       };
 
@@ -123,6 +150,20 @@ export class RegisterComponent implements OnInit {
   hasError(fieldName: string): boolean {
     const field = this.registerForm.get(fieldName);
     return field ? field.invalid && field.touched : false;
+  }
+
+  private obtenerSubtipoPorTipo(tipo: string): SubTipoUsuario | undefined {
+    const key = this.normalizar(tipo);
+    return key ? this.subTipoPorTipo.get(key) : undefined;
+  }
+
+  private normalizar(valor: string | null | undefined): string {
+    return (valor ?? '')
+      .toString()
+      .trim()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
   }
 
   // Método para obtener el mensaje de error específico
