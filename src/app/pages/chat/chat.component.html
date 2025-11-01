@@ -72,15 +72,30 @@
       }
       -->
 
-      <form (submit)="$event.preventDefault(); send()">
-        <input
-          [(ngModel)]="text"
-          name="message"
-          class="message-input"
-          placeholder="Escribe un mensaje"
-        />
-        <button type="button" (click)="send()">Enviar</button>
-      </form>
+      <!-- Formulario de envío de mensajes -->
+      @if (isChatBlocked) {
+        <!-- Estado bloqueado: mostrar mensaje informativo -->
+        <div class="blocked-chat-message">
+          <div class="blocked-icon">
+            <i class="bi bi-shield-exclamation"></i>
+          </div>
+          <div class="blocked-text">
+            <strong>Chat bloqueado</strong>
+            <p>No puedes enviar mensajes porque hay un bloqueo entre ambos usuarios.</p>
+          </div>
+        </div>
+      } @else {
+        <!-- Chat normal: formulario de envío -->
+        <form (submit)="$event.preventDefault(); send()" class="chat-form">
+          <input
+            [(ngModel)]="text"
+            name="message"
+            class="message-input"
+            placeholder="Escribe un mensaje"
+          />
+          <button type="button" (click)="send()" class="send-button">Enviar</button>
+        </form>
+      }
     } @else {
       <div class="empty-state">
         <div class="icon">💬</div>

@@ -7,6 +7,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { MensajeDto } from '../../core/models/chat.models';
 import { UserService } from '../../services/user.service';
+import { SeguimientoService } from '../../services/seguimiento.service';
 
 @Component({
   selector: 'app-chat',
@@ -36,12 +37,17 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy {
   private _avatarObjs: string[] = [];
   otherReadAt: Date | null = null;
 
+  // Estado de bloqueo del chat activo
+  isChatBlocked = false;
+  blockCheckSub?: Subscription;
+
   constructor(
     public facade: ChatServiceFacade,
     private route: ActivatedRoute,
     private router: Router,
     private auth: AuthService,
-    private userService: UserService
+    private userService: UserService,
+    private seguimientoService: SeguimientoService
   ) {}
 
   ngOnInit(): void {
@@ -89,6 +95,9 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy {
       this.loadingMore = false;
       this.lastFirstId = undefined;
       setTimeout(() => this.scrollToBottom(), 0);
+      
+      // Verificar estado de bloqueo del nuevo chat
+      this.checkChatBlockStatus();
     });
   }
 
@@ -97,6 +106,7 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy {
     this.activeSub?.unsubscribe?.();
     this.chatsSub?.unsubscribe?.();
     this.readSub?.unsubscribe?.();
+    this.blockCheckSub?.unsubscribe?.();
     try { this._avatarObjs.forEach(u => URL.revokeObjectURL(u)); } catch {}
     this._avatarObjs = [];
   }
@@ -118,10 +128,36 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy {
 
   send() {
     const chatId = this.facade.activeChatId$.value;
-    if (!chatId || !this.text.trim()) return;
+    if (!chatId || !this.text.trim() || this.isChatBlocked) return;
     this.facade.sendMessage(chatId, this.text.trim());
     this.text = '';
     // this.facade.typing(chatId, false);
+  }
+
+  /**
+   * Verificar si hay bloqueo entre el usuario actual y el otro usuario del chat
+   */
+  private checkChatBlockStatus() {
+    const activeChat = this.getActiveChat();
+    if (!activeChat?.otherUsername) {
+      this.isChatBlocked = false;
+      return;
+    }
+
+    // Cancelar verificación anterior si existe
+    this.blockCheckSub?.unsubscribe();
+
+    // Verificar estado de seguimiento/bloqueo
+    this.blockCheckSub = this.seguimientoService.verificar(activeChat.otherUsername).subscribe({
+      next: (verificacion) => {
+        this.isChatBlocked = verificacion.bloqueado;
+      },
+      error: (error) => {
+        console.error('Error al verificar estado de bloqueo:', error);
+        // En caso de error, asumir que no hay bloqueo para no bloquear incorrectamente
+        this.isChatBlocked = false;
+      }
+    });
   }
 
   // typing deshabilitado

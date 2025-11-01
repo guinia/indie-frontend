@@ -236,3 +236,87 @@ form {
 
 .sidebar .mini-link { margin-left: auto; font-size: .75rem; color: var(--color-text-muted); text-decoration: underline; cursor: pointer; }
 
+// Estilos para el formulario de chat normal
+.chat-form {
+  margin-top: auto;
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  border-top: 1px solid var(--color-border-light);
+  border-radius: 8px;
+  position: sticky;
+  bottom: 0;
+  background: rgba(20, 1, 31, 0.774);
+  z-index: 1;
+
+  .message-input {
+    flex: 1;
+    background: #2a2330;
+    color: var(--color-text-primary);
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    outline: none;
+  }
+
+  .send-button {
+    background: var(--color-primary);
+    color: #fff;
+    border: 0;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+}
+
+// Estilos para el mensaje de chat bloqueado
+.blocked-chat-message {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: rgba(245, 101, 101, 0.1);
+  border: 1px solid rgba(245, 101, 101, 0.3);
+  border-radius: 12px;
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+
+  .blocked-icon {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    background: rgba(245, 101, 101, 0.2);
+    border-radius: 50%;
+    color: #f56565;
+
+    i {
+      font-size: 16px;
+    }
+  }
+
+  .blocked-text {
+    flex: 1;
+
+    strong {
+      display: block;
+      color: #f56565;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    p {
+      margin: 0;
+      color: rgba(251, 239, 252, 0.8);
+      font-size: 13px;
+      line-height: 1.4;
+    }
+  }
+}
+

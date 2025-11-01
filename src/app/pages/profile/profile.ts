@@ -300,13 +300,40 @@ export class ProfileComponent implements OnInit, OnDestroy {
 
   iniciarChat(): void {
     const otherId = this.perfil?.id;
-    if (!otherId) return;
-    this.chatApi.getOrCreateDirectChat(otherId).subscribe({
-      next: (chat) => {
-        this.router.navigate(['/chat'], { queryParams: { open: chat.id } });
+    const username = this.perfil?.username;
+    if (!otherId || !username) return;
+
+    // Verificar si hay bloqueo antes de iniciar el chat
+    this.segSrv.verificar(username).subscribe({
+      next: (verificacion) => {
+        if (verificacion?.bloqueado) {
+          this.popupService.show('No puedes iniciar un chat con este usuario');
+          return;
+        }
+        
+        // Si no hay bloqueo, proceder con la creación del chat
+        this.chatApi.getOrCreateDirectChat(otherId).subscribe({
+          next: (chat) => {
+            this.router.navigate(['/chat'], { queryParams: { open: chat.id } });
+          },
+          error: (e) => {
+            console.error('No se pudo iniciar chat', e);
+            this.popupService.show('No se pudo iniciar el chat');
+          }
+        });
       },
       error: (e) => {
-        console.error('No se pudo iniciar chat', e);
+        console.error('Error verificando bloqueo:', e);
+        // En caso de error en la verificación, permitir el chat para evitar falsos positivos
+        this.chatApi.getOrCreateDirectChat(otherId).subscribe({
+          next: (chat) => {
+            this.router.navigate(['/chat'], { queryParams: { open: chat.id } });
+          },
+          error: (e) => {
+            console.error('No se pudo iniciar chat', e);
+            this.popupService.show('No se pudo iniciar el chat');
+          }
+        });
       }
     });
   }
