@@ -2,6 +2,7 @@
 import { RouterModule, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { EventCard } from '../../components/event-card/event-card';
+import { AuthService } from '../../core/services/auth.service';
 import { EventoService } from '../../services/evento.service';
 import { ArchivoEventoService } from '../../services/archivo-evento.service';
 import { ColaboradoresService } from '../../services/colaboradores.service';
@@ -59,7 +60,8 @@ constructor(
     private colaboradoresService: ColaboradoresService,
     private userService: UserService,
     private authAlertService: AuthAlertService,
-    private router: Router
+    private router: Router,
+    private auth: AuthService
   ) {}
 
   // TrackBy function for better rendering performance
@@ -68,6 +70,9 @@ constructor(
   }
 
   ngOnInit(): void {
+    if (this.auth.isAuthenticated()) {
+      this.auth.loadUserRole().subscribe();
+    }
     // Pre-load images to prevent glitches
     this.preloadImages();
     

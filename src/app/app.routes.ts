@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { AuthGuard } from './core/guards/auth.guard';
+import { AdminGuard } from './core/guards/admin.guard';
 import { AuthAlertGuard } from './core/guards/auth-alert.guard';
 import { NotFoundRedirectGuard } from './core/guards/not-found-redirect.guard';
 import { ConfiguracionProfile } from './pages/configuracion-profile/configuracion-profile';
@@ -29,10 +30,10 @@ export const routes: Routes = [
     path: '',
     canActivate: [AuthAlertGuard],
     children: [
-      { path: 'profile', component: ProfileComponent },          
+      { path: 'profile', component: ProfileComponent },
       { path: 'profile/:username', component: ProfileComponent },
-      { 
-        path: 'search-results', 
+      {
+        path: 'search-results',
         loadComponent: () => import('./pages/search-results/search-results.component').then(m => m.SearchResultsComponent),
         title: 'Resultados de Búsqueda'
       },
@@ -61,9 +62,10 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/chat/chat.component').then(m => m.ChatComponent),
         title: 'Chat'
       },
-      { path: 'configuracion-profile', 
+      {
+        path: 'configuracion-profile',
         component: ConfiguracionProfile,
-        title: 'Configuración de Perfil',
+        title: 'Configuracion de Perfil',
         children: [
             { path: '', redirectTo: 'datos-personales', pathMatch: 'full' },
             { path: 'datos-personales', component: DatosPersonales, title: 'Datos Personales' },
@@ -87,23 +89,21 @@ export const routes: Routes = [
             }
         ] },
       { path: 'calendario', component: Calendario, title: 'Calendario' },
-      { 
-        path: 'mis-eventos', 
+      {
+        path: 'mis-eventos',
         loadComponent: () => import('./pages/mis-eventos/mis-eventos').then(m => m.MisEventosComponent),
-        title: 'Mis Eventos' 
-      },
+        title: 'Mis Eventos'
+      }
     ]
   },
 
-  { path: '', redirectTo: '/login', pathMatch: 'full' },
-  
-  // Rutas de autenticación (sin protección)
-  { 
-    path: 'login', 
+  // Rutas de autenticacion (sin proteccion)
+  {
+    path: 'login',
     loadComponent: () => import('./module/auth/login/login.component').then(m => m.LoginComponent)
   },
-  { 
-    path: 'register', 
+  {
+    path: 'register',
     loadComponent: () => import('./module/auth/register/register.component').then(m => m.RegisterComponent)
   },
   {
@@ -126,15 +126,15 @@ export const routes: Routes = [
     path: 'new-password',
     loadComponent: () => import('./module/auth/login/new-password/new-password.component').then(m => m.NewPasswordComponent)
   },
-      
-  
-  // Ruta para el panel de administración (protegida)
 
-  { path: 'admin', children: AdminRoutes },
-  // Ruta wildcard: redirige según autenticación
-  { 
-    path: '**', 
-    canActivate: [NotFoundRedirectGuard],
-    loadComponent: () => import('./core/components/empty/empty.component').then(m => m.EmptyComponent)
-  }
+  // Ruta para el panel de administracion (protegida)
+  {
+    path: 'admin',
+    canActivate: [AuthGuard, AdminGuard],
+    canActivateChild: [AdminGuard],
+    children: AdminRoutes
+  },
+
+  // Fallback: cualquier ruta desconocida va a home
+  { path: '**', redirectTo: 'home', pathMatch: 'full' }
 ];
