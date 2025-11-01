@@ -54,6 +54,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
   perfil: Usuario | null = null;
   usuarioActual: Usuario | null = null;
   esPerfilPropio = false;
+  tipoUsuarioDisplay = 'Usuario';
   profileImageUrl: string | null = null;
   private _avatarObjectUrl?: string;
 
@@ -105,6 +106,30 @@ export class ProfileComponent implements OnInit, OnDestroy {
     private colaboradoresService: ColaboradoresService
   ) {}
 
+  private resolveTipoUsuario(usuario: Usuario | null | undefined): string {
+    if (!usuario) return 'Usuario';
+    const candidates: any[] = [
+      (usuario as any).tipoUsuario?.nombreTipoUsuario,
+      (usuario as any).tipoUsuario?.tipoUsuario,
+      (usuario as any).tipoUsuario,
+      (usuario as any).nombreTipoUsuario,
+      (usuario as any).rol,
+      (usuario as any).role,
+      (usuario as any).subTipoUsuario?.tipoUsuario?.nombreTipoUsuario,
+      (usuario as any).subTipoUsuario?.tipoUsuario,
+      (usuario as any).subTipoUsuario?.nombreTipoUsuario,
+      (usuario as any).subTipoUsuario?.nombreSubTipoUsuario
+    ];
+
+    const match = candidates.find(entry => {
+      if (entry == null) return false;
+      const value = entry.toString().trim();
+      return value.length > 0;
+    });
+
+    return match ? match.toString().trim() : 'Usuario';
+  }
+
   // Listener para cerrar menú al hacer clic fuera
   private documentClickListener = (event: Event) => {
     const target = event.target as HTMLElement;
@@ -126,10 +151,22 @@ export class ProfileComponent implements OnInit, OnDestroy {
     this.usuarioActualSub = this.userService.getUsuarioActual().subscribe({
       next: (usuario: Usuario | null) => {
         this.usuarioActual = usuario;
-        
-        if (this.perfil && usuario) {
-          this.esPerfilPropio = this.perfil.id === usuario.id;
+        const usernameParam = this.route.snapshot.paramMap.get('username');
+
+        if (usuario) {
+          if (!usernameParam) {
+            this.perfil = usuario;
+            this.tipoUsuarioDisplay = this.resolveTipoUsuario(usuario);
+          } else if (this.perfil && this.perfil.id === usuario.id) {
+            this.perfil = { ...this.perfil, ...usuario };
+            this.tipoUsuarioDisplay = this.resolveTipoUsuario(this.perfil);
+          }
+        } else if (!usernameParam) {
+          this.perfil = null;
+          this.tipoUsuarioDisplay = 'Usuario';
         }
+
+        this.esPerfilPropio = Boolean(this.perfil && usuario && this.perfil.id === usuario.id);
       },
       error: (err) => console.error('Error al obtener usuario actual:', err)
     });
@@ -145,6 +182,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
         if (this.usuarioActual) {
           this.perfil = this.usuarioActual;
           this.esPerfilPropio = true;
+          this.tipoUsuarioDisplay = this.resolveTipoUsuario(this.perfil);
           if (this.perfil.id) this.cargarAvatar(this.perfil.id);
           if (this.perfil.id) this.cargarUbicacionesMapa(this.perfil.id);
           if (this.perfil.username) this.cargarEstadisticas(this.perfil.username);
@@ -156,6 +194,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
             nombreUsuario: 'Usuario Demo'
           } as Usuario;
           this.esPerfilPropio = false;
+          this.tipoUsuarioDisplay = this.resolveTipoUsuario(this.perfil);
         }
       }
     });
@@ -186,6 +225,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
           // YO bloqueé al usuario - no mostrar perfil
           this.perfilBloqueado = true;
           this.perfil = null;
+          this.tipoUsuarioDisplay = 'Usuario';
           this.cargandoPerfil = false;
           this.errorPerfil = 'No puedes ver este perfil porque lo has bloqueado.';
         } else {
@@ -207,6 +247,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
         // Perfil cargado exitosamente - no hay bloqueos
         this.perfil = usuario;
         this.esPerfilPropio = this.usuarioActual?.id === usuario.id;
+        this.tipoUsuarioDisplay = this.resolveTipoUsuario(usuario);
         this.cargandoPerfil = false;
         
         // Registrar visualización del perfil si no es el perfil propio
@@ -242,6 +283,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
         
         // Mantener información básica para mostrar error apropiado
         this.perfil = null;
+        this.tipoUsuarioDisplay = 'Usuario';
         this.esPerfilPropio = false;
         this.totalSeguidores = 0;
         this.totalSeguidos = 0;

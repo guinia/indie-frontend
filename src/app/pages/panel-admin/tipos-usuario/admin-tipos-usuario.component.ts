@@ -7,13 +7,13 @@ import { Filter, FiltersComponent } from '../../../components/filters/filters.co
 import { PaginationComponent } from "../../../components/pagination/pagination.component";
 import { SearchBarComponent } from "../../../components/search-bar/search-bar.component";
 import { FormsModule } from '@angular/forms';
-import { FormSubtypesComponent, FormInputComponent, FormButtonComponent, FormSelectComponent, FormTextComponent } from "../../../components/form/form-components.component";
+import { FormInputComponent, FormButtonComponent, FormSelectComponent, FormTextComponent } from "../../../components/form/form-components.component";
 import { AdminUsuariosService } from '../../../services/panel-admin/admin-usuarios.service';
 
 @Component({
   selector: 'admin-tipos-usuario-page',
   standalone: true,
-  imports: [DataTableComponent, PaginationComponent, SearchBarComponent, FiltersComponent, FormSubtypesComponent, FormInputComponent, FormButtonComponent, FormsModule, FormSelectComponent],
+  imports: [DataTableComponent, PaginationComponent, SearchBarComponent, FiltersComponent, FormInputComponent, FormButtonComponent, FormsModule, FormSelectComponent],
   templateUrl: "./admin-tipos-usuario.component.html",
   styleUrl: "./admin-tipos-usuario.component.css"
 })
@@ -40,7 +40,6 @@ export class AdminTiposUsuarioPage implements OnInit {
 
   columns: TableColumn[] = [
     { key: 'tipoUsuario', label: 'Tipo de usuario' },
-    { key: 'subtipos', label: 'Subtipos de usuario', type: 'list',},
     { key: 'cantidadUsuarios', label: 'Cantidad de usuarios' },
     { key: 'fechaAlta', label: 'Fecha de alta' },
     { key: 'estado', label: 'Estado', type: 'badge', width: '100px' },
@@ -60,23 +59,10 @@ export class AdminTiposUsuarioPage implements OnInit {
       next: (tipos: any[]) => {
         const normalizados = (tipos ?? []).map((tipo: any) => {
           const nombre = (tipo?.nombreTipoUsuario ?? tipo?.tipoUsuario ?? '').toString();
-          const subtipos = Array.isArray(tipo?.subtipos)
-            ? tipo.subtipos
-                .map((subtipo: any) => {
-                  if (typeof subtipo === 'string') {
-                    return subtipo;
-                  }
-                  const nombreSubtipo = subtipo?.nombreSubtipo ?? subtipo?.subtipo ?? '';
-                  return nombreSubtipo ? String(nombreSubtipo) : '';
-                })
-                .filter(Boolean)
-            : [];
-
           return {
             ...tipo,
             nombreTipoUsuario: nombre,
-            tipoUsuario: nombre,
-            subtipos,
+            tipoUsuario: nombre
           };
         });
 
@@ -93,22 +79,9 @@ export class AdminTiposUsuarioPage implements OnInit {
 
     return this.tiposUsuario().filter(tipo => {
       const nombreTipo = (tipo?.nombreTipoUsuario ?? tipo?.tipoUsuario ?? '').toString().toLowerCase();
-      const subtipos = Array.isArray(tipo?.subtipos)
-        ? tipo.subtipos
-            .map((subtipo: any) => {
-              if (typeof subtipo === 'string') {
-                return subtipo;
-              }
-              const nombreSubtipo = subtipo?.nombreSubtipo ?? subtipo?.subtipo ?? subtipo ?? '';
-              return nombreSubtipo ? String(nombreSubtipo) : '';
-            })
-            .filter(Boolean)
-        : [];
-
       const matchesSearch =
         !term ||
-        nombreTipo.includes(term) ||
-        subtipos.some((subtipo: string) => subtipo.toLowerCase().includes(term));
+        nombreTipo.includes(term);
 
       const matchesEstado =
         !estadoFilter.value || tipo.estado === estadoFilter.value;
@@ -157,8 +130,7 @@ export class AdminTiposUsuarioPage implements OnInit {
 
   nuevoTipoUsuario = {
     nombreTipoUsuario: '',
-    subtipos: signal<string[]>([]),
-    estado: 'Activo'
+    estado: 'Activo' as 'Activo' | 'De baja'
   };
 
   estados = [
@@ -170,7 +142,6 @@ export class AdminTiposUsuarioPage implements OnInit {
 
     this.nuevoTipoUsuario = {
       nombreTipoUsuario: '',
-      subtipos: signal<string[]>([]),
       estado: 'Activo'
     };
 
@@ -181,7 +152,7 @@ export class AdminTiposUsuarioPage implements OnInit {
 
     const dtoCrearTipoUsuario = {
       nombreTipoUsuario: this.nuevoTipoUsuario.nombreTipoUsuario,
-      subtipos: [...this.nuevoTipoUsuario.subtipos()],
+      subtipos: [this.nuevoTipoUsuario.nombreTipoUsuario].filter(Boolean),
       estado: this.nuevoTipoUsuario.estado,
     };
 
@@ -196,11 +167,8 @@ export class AdminTiposUsuarioPage implements OnInit {
   }
 
   onEditTipoUsuario(tipo: any) {
-    const subtipos = Array.isArray(tipo?.subtipos) ? tipo.subtipos : [];
-
     this.nuevoTipoUsuario = {
       nombreTipoUsuario: tipo?.nombreTipoUsuario ?? tipo?.tipoUsuario ?? '',
-      subtipos: signal(subtipos),
       estado: tipo?.estado ?? 'Activo'
     };
 
@@ -211,7 +179,7 @@ export class AdminTiposUsuarioPage implements OnInit {
 
     const dtoEditarTipoUsuario = {
       nombreTipoUsuario: this.nuevoTipoUsuario.nombreTipoUsuario,
-      subtipos: [...this.nuevoTipoUsuario.subtipos()],
+      subtipos: [this.nuevoTipoUsuario.nombreTipoUsuario].filter(Boolean),
       estado: this.nuevoTipoUsuario.estado,
     };
 

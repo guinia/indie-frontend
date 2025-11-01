@@ -221,24 +221,6 @@ export class AuthService {
       );
     }
 
-    const subTipo = (user as any)?.subTipoUsuario;
-    if (typeof subTipo === 'string') {
-      candidates.push(subTipo);
-    } else if (subTipo && typeof subTipo === 'object') {
-      candidates.push(
-        (subTipo as any).nombreSubTipoUsuario,
-        (subTipo as any).tipoUsuario
-      );
-      const subTipoTipo = (subTipo as any)?.tipoUsuario;
-      if (typeof subTipoTipo === 'string') {
-        candidates.push(subTipoTipo);
-      } else if (subTipoTipo && typeof subTipoTipo === 'object') {
-        candidates.push(
-          (subTipoTipo as any).nombreTipoUsuario,
-          (subTipoTipo as any).tipoUsuario
-        );
-      }
-    }
 
     const role = candidates
       .map(value => (typeof value === 'string' ? value.trim() : ''))

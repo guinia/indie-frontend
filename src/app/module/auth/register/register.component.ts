@@ -9,7 +9,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatSelectModule } from '@angular/material/select';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { NotifyService } from '../../../core/services/notify.service';
-import { SubTipoUsuario } from '../../../core/models/subTipoUsuario.model';
 
 @Component({
   selector: 'app-register',
@@ -23,7 +22,6 @@ export class RegisterComponent implements OnInit {
   registerForm: any;
   showPassword: boolean = false;
   showConfirmPassword: boolean = false;
-  subTiposUsuario: SubTipoUsuario[] = [];
   tiposUsuario: string[] = [];
   loading: boolean = false;
 
@@ -40,7 +38,6 @@ export class RegisterComponent implements OnInit {
       nombreUsuario: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(50), Validators.pattern('^[a-zA-ZÀ-ÿ\\s]+$')]],
       emailUsuario: ['', [Validators.required, Validators.email]],
       tipoUsuario: ['', [Validators.required]],
-      subtipoUsuario: [''], 
       password: ['', [Validators.required, Validators.minLength(8), Validators.pattern('^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&])[A-Za-z\\d@$!%*?&]{8,}$')]],
       confirmPassword: ['', [Validators.required]],
       acceptTerms: [false, [Validators.requiredTrue]]
@@ -48,26 +45,16 @@ export class RegisterComponent implements OnInit {
 
     this.auth.getSubTipoUsuario().subscribe({
       next: (data) => {
-        this.subTiposUsuario = data;
-        this.tiposUsuario = Array.from(new Set(data.map(stu => stu.nombreTipoUsuario)));
-        console.log('SubTipos de Usuario cargados:', this.subTiposUsuario);
+        const lista = data || [];
+        this.tiposUsuario = Array.from(new Set(lista.map(stu => (stu?.nombreTipoUsuario || '').trim()))).filter(Boolean);
+        console.log('Tipos de usuario cargados:', this.tiposUsuario);
       },
       error: (err) => {
-        console.error('Error al cargar SubTipos de Usuario:', err);
+        console.error('Error al cargar tipos de usuario:', err);
+        this.tiposUsuario = ['Artista', 'Establecimiento', 'Fan'];
       }
     });
 
-    // Escuchar cambios en tipoUsuario para manejar la validación de subtipoUsuario
-    this.registerForm.get('tipoUsuario')?.valueChanges.subscribe((value: string) => {
-      const subtipoControl = this.registerForm.get('subtipoUsuario');
-      if (value === 'artista') {
-        subtipoControl?.setValidators([Validators.required]);
-      } else {
-        subtipoControl?.clearValidators();
-        subtipoControl?.setValue(''); // Limpiar el valor si no es artista
-      }
-      subtipoControl?.updateValueAndValidity();
-    });
   }
 
   // Validador personalizado para verificar que las contraseñas coincidan
@@ -98,7 +85,7 @@ export class RegisterComponent implements OnInit {
         nombreUsuario: this.registerForm.value.nombreUsuario,
         emailUsuario: this.registerForm.value.emailUsuario,
         tipoUsuario: this.registerForm.value.tipoUsuario,
-        subTipoUsuarioId: this.subTiposUsuario.find(stu => stu.nombreSubTipoUsuario === this.registerForm.value.subtipoUsuario)?.id || null,
+        subTipoUsuario: this.registerForm.value.tipoUsuario,
         password: this.registerForm.value.password
       };
 
