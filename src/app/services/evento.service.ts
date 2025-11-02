@@ -91,4 +91,14 @@ export class EventoService {
   getProximosEventos(): Observable<any[]> {
     return this.http.get<any[]>(`${this.baseApiUrl}/proximos`);
   }
+
+  // Dar de baja lógica un evento
+  darDeBajaEvento(eventoId: string, usuarioId: string): Observable<{ message: string }> {
+    return this.http.put<{ message: string }>(`${this.baseApiUrl}/baja/${eventoId}?usuario=${usuarioId}`, {});
+  }
+
+  // Dar de baja lógica un borrador
+  darDeBajaBorrador(eventoId: string, usuarioId: string): Observable<{ message: string }> {
+    return this.http.put<{ message: string }>(`${this.baseApiUrl}/baja-borrador/${eventoId}?usuario=${usuarioId}`, {});
+  }
 }

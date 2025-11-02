@@ -115,12 +115,33 @@ $white: #ffffff;
   z-index: 10;
   display: flex;
   gap: 10px;
+  align-items: center;
+}
+
+.delete-button {
+  background-color: #e74c3c;
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  transition: background-color 0.2s, transform 0.1s ease;
+
+  &:hover {
+    background-color: #c0392b;
+    transform: scale(1.05);
+  }
+
+  i {
+    font-size: 16px;
+  }
 }
 
 .edit-button {
-  position: absolute;
-  top: 10px;
-  right: 86px; // Ajustado para dejar espacio para el botón de compartir
   background-color: #4CAF50; // Green color for edit button
   color: white;
   border: none;
@@ -131,8 +152,7 @@ $white: #ffffff;
   justify-content: center;
   align-items: center;
   cursor: pointer;
-  z-index: 10;
-  transition: all 0.2s ease;
+  transition: background-color 0.2s, transform 0.1s ease;
   
   &:hover {
     background-color: color.adjust(#4CAF50, $lightness: -8%);
@@ -140,7 +160,7 @@ $white: #ffffff;
   }
   
   i {
-    font-size: 14px;
+    font-size: 16px;
   }
 }
 

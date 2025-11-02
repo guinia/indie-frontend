@@ -31,6 +31,7 @@ export class EventCard implements OnInit {
   @Input() fechaHoraEvento: string = ''; // Full ISO date from backend
   @Input() showEditButton: boolean = true; // Controls if edit button appears in the modal
   @Input() showStatusLabel: boolean = true; // Controls if status label appears in the card and modal
+  @Input() showDeleteButton: boolean = false; // Controls if delete button appears in the modal
   @Output() interestChanged = new EventEmitter<{id: number | string, isInterested: boolean}>();
   @Output() draftEdited = new EventEmitter<string>();
   
