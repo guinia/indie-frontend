@@ -63,6 +63,13 @@
         <a routerLink="/password-recovery" class="forgot-password">¿Olvidaste tu contraseña?</a>
       </div>
 
+      <div *ngIf="unverified" class="unverified-box">
+        <div class="text">Tu cuenta no está verificada. Te enviamos un correo al registrarte.</div>
+        <button type="button" class="resend-btn" (click)="resendVerification()" [disabled]="resendLoading">
+          {{ resendLoading ? 'Enviando…' : 'Reenviar verificación' }}
+        </button>
+      </div>
+
       <button 
         type="submit" 
         [disabled]="loading ||!loginForm.valid" 

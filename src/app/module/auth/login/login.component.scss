@@ -119,6 +119,28 @@
   width: 100%;
 }
 
+.unverified-box {
+  width: 100%;
+  background: rgba(255, 193, 7, 0.15);
+  border: 1px solid rgba(255, 193, 7, 0.35);
+  color: #fff;
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+
+  .text { opacity: 0.95; }
+
+  .resend-btn {
+    @include auth.secondary-button;
+    padding: 10px 14px;
+    white-space: nowrap;
+  }
+}
+
 ::ng-deep .mat-mdc-checkbox {
   @include auth.auth-checkbox;
 }

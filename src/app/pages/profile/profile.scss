@@ -299,7 +299,14 @@ $dark-background: #0e0517;
     z-index: 10;
     color: #fbeffc;
     height: 650px;
-    
+  
+  }
+
+  // Reducir altura cuando la galería está vacía
+  .profile-carousel:has(app-galleria.is-empty) {
+    height: auto;
+    min-height: 0;
+    padding-bottom: 12px;
   }
 
   .titulo-carousel {

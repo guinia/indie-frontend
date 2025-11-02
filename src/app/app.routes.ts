@@ -126,6 +126,16 @@ export const routes: Routes = [
     path: 'new-password',
     loadComponent: () => import('./module/auth/login/new-password/new-password.component').then(m => m.NewPasswordComponent)
   },
+  {
+    path: 'verify-email',
+    loadComponent: () => import('./module/auth/verify-email/verify-email.component').then(m => m.VerifyEmailComponent),
+    title: 'Verificando correo'
+  },
+  {
+    path: 'email-verified',
+    loadComponent: () => import('./module/auth/verify-email/email-verified.component').then(m => m.EmailVerifiedComponent),
+    title: 'Correo verificado'
+  },
 
   // Ruta para el panel de administracion (protegida)
   {

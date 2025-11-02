@@ -1,7 +1,8 @@
-import { Component, Input, OnDestroy, OnInit, HostListener } from '@angular/core';
+import { Component, Input, OnDestroy, OnInit, HostListener, HostBinding } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { ContenidoDigitalService, ArchivoMeta } from '../../services/contenido-digital.service';
+import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-galleria',
@@ -13,6 +14,8 @@ import { ContenidoDigitalService, ArchivoMeta } from '../../services/contenido-d
 export class Galleria implements OnInit, OnDestroy {
   @Input() userId?: string | null;
   @Input() canEdit: boolean = false;
+  @HostBinding('class.is-empty') get isEmpty() { return !this.loading && this.images.length === 0; }
+  @HostBinding('class.has-images') get hasImages() { return !this.loading && this.images.length > 0; }
 
   images: { id: string; url: string; name: string }[] = [];
   // Permitir claves faltantes para que el template pueda usar "?."
@@ -112,7 +115,30 @@ export class Galleria implements OnInit, OnDestroy {
 
   eliminar(id: string) {
     if (!this.canEdit) return;
-    this.cdSvc.eliminarMio(id).subscribe({ next: () => this.loadImages() });
+    Swal.fire({
+      icon: 'question',
+      title: '¿Eliminar imagen?',
+      text: 'Esta acción eliminará la imagen permanentemente',
+      showCancelButton: true,
+      confirmButtonText: 'Eliminar',
+      cancelButtonText: 'Cancelar',
+      heightAuto: false,
+      returnFocus: false,
+      scrollbarPadding: false,
+      focusConfirm: true
+    }).then((result) => {
+      if (result.isConfirmed) {
+        this.cdSvc.eliminarMio(id).subscribe({
+          next: () => {
+            this.loadImages();
+            Swal.fire({ icon: 'success', title: 'Imagen eliminada', timer: 1500, showConfirmButton: false, heightAuto: false, returnFocus: false, scrollbarPadding: false });
+          },
+          error: () => {
+            Swal.fire({ icon: 'error', title: 'Error', text: 'No se pudo eliminar la imagen', timer: 2000, showConfirmButton: false, heightAuto: false, returnFocus: false, scrollbarPadding: false });
+          }
+        });
+      }
+    });
   }
 
   // ===== Drag & Drop reorder (solo si canEdit) =====
