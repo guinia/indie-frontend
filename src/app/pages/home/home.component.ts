@@ -60,7 +60,7 @@ constructor(
     private colaboradoresService: ColaboradoresService,
     private userService: UserService,
     private authAlertService: AuthAlertService,
-    private router: Router
+    private router: Router,
     private auth: AuthService
   ) {}
 
