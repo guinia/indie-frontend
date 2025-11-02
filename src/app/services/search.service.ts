@@ -337,8 +337,6 @@ export class SearchService {
               tipoUsuario: usuario.tipoUsuario,
               nombreTipoUsuario: usuario.nombreTipoUsuario,
               tipoUsuarioId: usuario.tipoUsuarioId,
-              subtipo: usuario.subtipo,
-              subtipos: usuario.subtipos,
               todasLasPropiedades: Object.keys(usuario),
               estructuraCompleta: JSON.stringify(usuario, null, 2)
             });
@@ -384,18 +382,26 @@ export class SearchService {
         }
         
         // Convertir usuarios del AdminService al formato UsuarioBusquedaDTO
-        const usuariosConvertidos: UsuarioBusquedaDTO[] = usuariosFiltrados.map((usuario: any) => ({
-          id: usuario.id,
-          username: usuario.username || usuario.nombreUsuario || '',
-          nombreUsuario: usuario.nombreUsuario || '',
-          apellidoUsuario: usuario.apellidoUsuario || '',
-          nombreCompleto: usuario.nombreCompleto || `${usuario.nombreUsuario || ''} ${usuario.apellidoUsuario || ''}`.trim(),
-          emailUsuario: usuario.email || usuario.emailUsuario || '',
-          descripcionUsuario: usuario.descripcion || usuario.descripcionUsuario || null,
-          // Preservar información de tipo
-          tipoUsuario: usuario.tipoUsuario,
-          subTipoUsuario: usuario.subtipo || usuario.subTipoUsuario
-        }));
+        const usuariosConvertidos: UsuarioBusquedaDTO[] = usuariosFiltrados.map((usuario: any) => {
+          const tipoCanonCandidates = [
+            typeof usuario.tipoUsuario === 'string' ? usuario.tipoUsuario : null,
+            usuario.tipoUsuario?.nombreTipoUsuario,
+            usuario.tipoUsuario?.tipoUsuario,
+            usuario.nombreTipoUsuario
+          ];
+          const tipoCanon = (tipoCanonCandidates.find((valor: any) => !!(valor && valor.toString().trim())) || '').toString().trim();
+          return {
+            id: usuario.id,
+            username: usuario.username || usuario.nombreUsuario || '',
+            nombreUsuario: usuario.nombreUsuario || '',
+            apellidoUsuario: usuario.apellidoUsuario || '',
+            nombreCompleto: usuario.nombreCompleto || `${usuario.nombreUsuario || ''} ${usuario.apellidoUsuario || ''}`.trim(),
+            emailUsuario: usuario.email || usuario.emailUsuario || '',
+            descripcionUsuario: usuario.descripcion || usuario.descripcionUsuario || null,
+            tipoUsuario: tipoCanon,
+            subTipoUsuario: tipoCanon || null
+          };
+        });
         
         console.log(`Usuarios convertidos finales: ${usuariosConvertidos.length}`);
         

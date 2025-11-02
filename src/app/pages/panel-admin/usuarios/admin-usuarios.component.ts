@@ -11,7 +11,6 @@ import { FormInputComponent, FormSelectComponent, FormButtonComponent, FormTextC
 import { AdminUsuariosService } from '../../../services/panel-admin/admin-usuarios.service';
 
 interface SelectOption { value: string; label: string; }
-interface TipoUsuarioCatalogo extends SelectOption { subtipos: SelectOption[]; }
 
 
 @Component({
@@ -34,10 +33,8 @@ export class AdminUsuariosPage implements OnInit {
 
   private readonly adminUsuariosService = inject(AdminUsuariosService);
 
-  private readonly tiposUsuarioCatalogo = signal<TipoUsuarioCatalogo[]>([]);
-  tiposUsuario = computed<SelectOption[]>(() => this.tiposUsuarioCatalogo().map(({ value, label }) => ({ value, label })));
-  subtiposNuevoUsuario = signal<SelectOption[]>([]);
-  subtiposEditarUsuario = signal<SelectOption[]>([]);
+  private readonly tiposUsuarioCatalogo = signal<SelectOption[]>([]);
+  tiposUsuario = computed<SelectOption[]>(() => this.tiposUsuarioCatalogo());
 
 
   usuarios = signal<any[]>([]);
@@ -100,14 +97,12 @@ export class AdminUsuariosPage implements OnInit {
   private cargarTiposUsuario(): void {
     this.adminUsuariosService.obtenerTiposUsuario().subscribe({
       next: (tipos: any[]) => {
-        const catalogo = (tipos ?? []).map((tipo: any) => {
+        const catalogo: SelectOption[] = (tipos ?? []).map((tipo: any) => {
           const nombre = (tipo?.nombreTipoUsuario ?? tipo?.tipoUsuario ?? '').toString();
-          const subtipos = Array.isArray(tipo?.subtipos) ? tipo.subtipos : [];
           return {
             value: nombre,
-            label: nombre,
-            subtipos: subtipos.map((subtipo: any) => ({ value: String(subtipo), label: String(subtipo) })),
-          } as TipoUsuarioCatalogo;
+            label: nombre
+          };
         });
 
         this.tiposUsuarioCatalogo.set(catalogo);
@@ -125,8 +120,8 @@ export class AdminUsuariosPage implements OnInit {
           { ...estadoFilterActual },
         ]);
 
-        this.actualizarSubtiposPorTipo(this.nuevoUsuario.tipoUsuario, 'nuevo');
-        this.actualizarSubtiposPorTipo(this.editarUsuario.tipoUsuario, 'editar');
+        this.nuevoUsuario.subtipoUsuario = this.nuevoUsuario.tipoUsuario || '';
+        this.editarUsuario.subtipoUsuario = this.editarUsuario.tipoUsuario || '';
       },
       error: (error) => console.error('Error al cargar tipos de usuario', error)
     });
@@ -214,31 +209,14 @@ export class AdminUsuariosPage implements OnInit {
     { value: 'De baja', label: 'De baja' }
   ];
   
-
-  private actualizarSubtiposPorTipo(tipo: string, contexto: 'nuevo' | 'editar'): void {
-    const catalogo = this.tiposUsuarioCatalogo().find(opcion => opcion.value === tipo);
-    const opciones = catalogo ? catalogo.subtipos.map(subtipo => ({ ...subtipo })) : [];
-    if (contexto === 'nuevo') {
-      this.subtiposNuevoUsuario.set(opciones);
-      if (!opciones.some(opt => opt.value === this.nuevoUsuario.subtipoUsuario)) {
-        this.nuevoUsuario.subtipoUsuario = '';
-      }
-    } else {
-      this.subtiposEditarUsuario.set(opciones);
-      if (!opciones.some(opt => opt.value === this.editarUsuario.subtipoUsuario)) {
-        this.editarUsuario.subtipoUsuario = '';
-      }
-    }
-  }
-
   onTipoUsuarioChangeNuevo(tipo: string): void {
     this.nuevoUsuario.tipoUsuario = tipo;
-    this.actualizarSubtiposPorTipo(tipo, 'nuevo');
+    this.nuevoUsuario.subtipoUsuario = tipo;
   }
 
   onTipoUsuarioChangeEditar(tipo: string): void {
     this.editarUsuario.tipoUsuario = tipo;
-    this.actualizarSubtiposPorTipo(tipo, 'editar');
+    this.editarUsuario.subtipoUsuario = tipo;
   }
 
   onAddUser() {
@@ -254,19 +232,19 @@ export class AdminUsuariosPage implements OnInit {
       estado: 'Activo'
     };
 
-    this.actualizarSubtiposPorTipo(this.nuevoUsuario.tipoUsuario, 'nuevo');
     this.showAddUserForm = true;
 
   }
   
   guardarNuevoUsuario() {
 
+    const subtipo = this.nuevoUsuario.tipoUsuario;
     const dtoCrearUsuario = {
       usuario: this.nuevoUsuario.usuario,
       nombre: this.nuevoUsuario.nombre,
       email: this.nuevoUsuario.email,
       tipoUsuario: this.nuevoUsuario.tipoUsuario,
-      subtipoUsuario: this.nuevoUsuario.subtipoUsuario,
+      subtipoUsuario: subtipo,
       password: this.nuevoUsuario.password,
       estado: this.nuevoUsuario.estado
     };
@@ -287,10 +265,8 @@ export class AdminUsuariosPage implements OnInit {
     this.editarUsuario.nombre = user.nombre;
     this.editarUsuario.email = user.email;
     this.editarUsuario.tipoUsuario = user.tipoUsuario;
-    this.editarUsuario.subtipoUsuario = user.subtipoUsuario ?? '';
+    this.editarUsuario.subtipoUsuario = user.tipoUsuario || '';
     this.editarUsuario.estado = user.estado;
-
-    this.actualizarSubtiposPorTipo(this.editarUsuario.tipoUsuario, 'editar');
 
     this.showEditUserForm = true;
     
@@ -298,12 +274,13 @@ export class AdminUsuariosPage implements OnInit {
 
   guardarUsuario() {
 
+    const subtipo = this.editarUsuario.tipoUsuario;
     const dtoEditarUsuario = {
       usuario: this.editarUsuario.usuario,
       nombre: this.editarUsuario.nombre,
       email: this.editarUsuario.email,
       tipoUsuario: this.editarUsuario.tipoUsuario,
-      subtipoUsuario: this.editarUsuario.subtipoUsuario,
+      subtipoUsuario: subtipo,
       estado: this.editarUsuario.estado
     };
 

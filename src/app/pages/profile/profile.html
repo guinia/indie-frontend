@@ -55,7 +55,7 @@
             <app-share-button [entityType]="'user'" [username]="perfil?.username || ''" [entityId]="perfil?.id || ''"></app-share-button>
           </div>
         </div>
-        <p class="type">{{ perfil?.subTipoUsuario?.nombreSubTipoUsuario || perfil?.tipoUsuario?.nombreTipoUsuario || 'Usuario' }}</p>
+        <p class="type">{{ tipoUsuarioDisplay }}</p>
 
         <div class="social-container">
           <div class="social">
@@ -141,11 +141,8 @@
     <div class="meta">
       <h4>Información</h4>
       <ul>
-        @if (perfil?.subTipoUsuario?.nombreTipoUsuario) {
-          <li><strong>Tipo:</strong> {{ perfil?.subTipoUsuario?.nombreTipoUsuario }}</li>
-        }
-        @if (perfil?.subTipoUsuario?.nombreSubTipoUsuario) {
-          <li><strong>Subtipo:</strong> {{ perfil?.subTipoUsuario?.nombreSubTipoUsuario }}</li>
+        @if (tipoUsuarioDisplay) {
+          <li><strong>Tipo:</strong> {{ tipoUsuarioDisplay }}</li>
         }
         @if (perfil?.emailUsuario) {
           <li><strong>Email:</strong> {{ perfil?.emailUsuario }}</li>

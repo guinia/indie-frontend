@@ -34,11 +34,6 @@
                                 (valueChange)="onTipoUsuarioChangeNuevo($event)">
             </app-form-select>
 
-            <app-form-select label="Subtipo de Usuario"
-                                [options]="subtiposNuevoUsuario()"
-                                [(value)]="nuevoUsuario.subtipoUsuario">
-            </app-form-select>
-
             <app-form-input label="Contraseña" type="password" [(ngModel)]="nuevoUsuario.password" name="password"></app-form-input>
             <app-form-input label="Repetir contraseña" type="password" [(ngModel)]="nuevoUsuario.password2" name="password2"></app-form-input>
 
@@ -67,11 +62,6 @@
                                 [options]="tiposUsuario()"
                                 [(value)]="editarUsuario.tipoUsuario"
                                 (valueChange)="onTipoUsuarioChangeEditar($event)">
-            </app-form-select>
-
-            <app-form-select label="Subtipo de Usuario"
-                                [options]="subtiposEditarUsuario()"
-                                [(value)]="editarUsuario.subtipoUsuario">
             </app-form-select>
 
             <app-form-select label="Estado del Usuario"

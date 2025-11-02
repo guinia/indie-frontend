@@ -474,7 +474,7 @@ constructor(
             id: artista.id ? parseInt(artista.id) : Math.floor(Math.random() * 1000),
             name: artista.nombreUsuario || artista.username || 'Artista',
             username: artista.username || '',
-            genre: artista.subTipoUsuario?.nombreSubTipoUsuario || artista.tipoUsuario?.nombreTipoUsuario || 'Indie',
+            genre: artista.tipoUsuario?.nombreTipoUsuario || artista.tipoUsuario?.tipoUsuario || artista.tipoUsuario || 'Indie',
             // Usamos imagen por defecto temporalmente
             image: `assets/logo/images/artist${(index % 4) + 1}.jpg`
           };
@@ -503,7 +503,7 @@ constructor(
           id: e.id ? parseInt(e.id) : Math.floor(Math.random() * 100000),
           name: e.nombreUsuario || e.username || 'Establecimiento',
           username: e.username || '',
-          genre: e.subTipoUsuario?.nombreSubTipoUsuario || 'Establecimiento',
+          genre: e.tipoUsuario?.nombreTipoUsuario || e.tipoUsuario?.tipoUsuario || e.tipoUsuario || 'Establecimiento',
           image: `assets/logo/images/artist${(index % 4) + 1}.jpg`
         }));
         // Luego reemplazamos por fotos reales si existen
