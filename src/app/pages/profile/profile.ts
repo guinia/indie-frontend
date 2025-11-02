@@ -484,9 +484,9 @@ export class ProfileComponent implements OnInit, OnDestroy {
         const m = (list || []).map(u => ({ lat: u.latitud || 0, lon: u.longitud || 0, title: u.direccion || 'Ubicación' }))
           .filter(x => !!x.lat && !!x.lon);
         this.mapMarkers = m.length ? m : [];
-        this.ubicacionesTexto = m.length ? (m.map(x => x.title!).filter(Boolean) as string[]) : ['UTN FR Mendoza'];
+        this.ubicacionesTexto = m.length ? (m.map(x => x.title!).filter(Boolean) as string[]) : [];
       },
-      error: () => { this.mapMarkers = []; this.ubicacionesTexto = ['UTN FR Mendoza']; }
+      error: () => { this.mapMarkers = []; this.ubicacionesTexto = []; }
     });
   }
 
