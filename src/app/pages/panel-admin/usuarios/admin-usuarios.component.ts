@@ -11,6 +11,7 @@ import { FormInputComponent, FormSelectComponent, FormButtonComponent, FormTextC
 import { AdminUsuariosService } from '../../../services/panel-admin/admin-usuarios.service';
 
 interface SelectOption { value: string; label: string; }
+type NuevoUsuarioField = 'usuario' | 'nombre' | 'email' | 'password' | 'password2' | 'tipoUsuario';
 
 
 @Component({
@@ -42,6 +43,38 @@ export class AdminUsuariosPage implements OnInit {
   search = signal('');
   page = signal(1);
   pageSize = 10;
+
+  private readonly emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  private readonly passwordPatternRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\w\s]).+$/;
+
+  private nuevoUsuarioTouched: Record<NuevoUsuarioField, boolean> = {
+    usuario: false,
+    nombre: false,
+    email: false,
+    password: false,
+    password2: false,
+    tipoUsuario: false
+  };
+
+  nuevoUsuarioErrores: Record<NuevoUsuarioField, string> = {
+    usuario: '',
+    nombre: '',
+    email: '',
+    password: '',
+    password2: '',
+    tipoUsuario: ''
+  };
+
+  get isNuevoUsuarioFormValid(): boolean {
+    return [
+      this.isNombreUsuarioValido(this.nuevoUsuario.usuario),
+      this.isNombreValido(this.nuevoUsuario.nombre),
+      this.isEmailValido(this.nuevoUsuario.email),
+      this.isPasswordValida(this.nuevoUsuario.password),
+      this.isConfirmacionPasswordValida(this.nuevoUsuario.password2),
+      this.isTipoUsuarioValido(this.nuevoUsuario.tipoUsuario)
+    ].every(Boolean);
+  }
 
   filters = signal<Filter[]>([
     {
@@ -212,6 +245,7 @@ export class AdminUsuariosPage implements OnInit {
   onTipoUsuarioChangeNuevo(tipo: string): void {
     this.nuevoUsuario.tipoUsuario = tipo;
     this.nuevoUsuario.subtipoUsuario = tipo;
+    this.onNuevoUsuarioInput('tipoUsuario');
   }
 
   onTipoUsuarioChangeEditar(tipo: string): void {
@@ -232,17 +266,23 @@ export class AdminUsuariosPage implements OnInit {
       estado: 'Activo'
     };
 
+    this.resetNuevoUsuarioValidation();
     this.showAddUserForm = true;
 
   }
   
   guardarNuevoUsuario() {
+    if (!this.isNuevoUsuarioFormValid) {
+      this.markAllNuevoUsuarioFieldsTouched();
+      this.validateAllNuevoUsuarioFields();
+      return;
+    }
 
     const subtipo = this.nuevoUsuario.tipoUsuario;
     const dtoCrearUsuario = {
-      usuario: this.nuevoUsuario.usuario,
-      nombre: this.nuevoUsuario.nombre,
-      email: this.nuevoUsuario.email,
+      usuario: this.nuevoUsuario.usuario.trim(),
+      nombre: this.nuevoUsuario.nombre.trim(),
+      email: this.nuevoUsuario.email.trim(),
       tipoUsuario: this.nuevoUsuario.tipoUsuario,
       subtipoUsuario: subtipo,
       password: this.nuevoUsuario.password,
@@ -253,7 +293,7 @@ export class AdminUsuariosPage implements OnInit {
       next: () => {
         console.log('Datos a enviar:', dtoCrearUsuario);
         this.cargarUsuarios();
-        this.showAddUserForm = false; // opcional: cerrar formulario
+        this.cancelarNuevoUsuario(); // Cierra y limpia el formulario
       },
       error: (error) => console.error('Error al crear usuario', error)
     });
@@ -292,6 +332,121 @@ export class AdminUsuariosPage implements OnInit {
       },
       error: (error) => console.error('Error al actualizar usuario', error)
     });
+  }
+
+  cancelarNuevoUsuario(): void {
+    this.showAddUserForm = false;
+    this.resetNuevoUsuarioValidation();
+  }
+
+  onNuevoUsuarioInput(field: NuevoUsuarioField): void {
+    this.nuevoUsuarioTouched[field] = true;
+    this.validateNuevoUsuarioField(field);
+    if (field === 'password') {
+      this.validateNuevoUsuarioField('password2');
+    }
+  }
+
+  shouldShowNuevoUsuarioError(field: NuevoUsuarioField): boolean {
+    return this.nuevoUsuarioTouched[field] && !!this.nuevoUsuarioErrores[field];
+  }
+
+  private resetNuevoUsuarioValidation(): void {
+    (Object.keys(this.nuevoUsuarioTouched) as NuevoUsuarioField[]).forEach((field) => {
+      this.nuevoUsuarioTouched[field] = false;
+      this.nuevoUsuarioErrores[field] = '';
+    });
+  }
+
+  private validateAllNuevoUsuarioFields(): void {
+    (Object.keys(this.nuevoUsuarioErrores) as NuevoUsuarioField[]).forEach((field) => {
+      this.validateNuevoUsuarioField(field);
+    });
+  }
+
+  private validateNuevoUsuarioField(field: NuevoUsuarioField): void {
+    switch (field) {
+      case 'usuario':
+        this.nuevoUsuarioErrores.usuario = this.isNombreUsuarioValido(this.nuevoUsuario.usuario)
+          ? ''
+          : 'El nombre de usuario debe tener al menos 3 caracteres.';
+        break;
+      case 'nombre':
+        this.nuevoUsuarioErrores.nombre = this.isNombreValido(this.nuevoUsuario.nombre)
+          ? ''
+          : 'El nombre debe tener al menos 3 caracteres.';
+        break;
+      case 'email': {
+        const email = this.nuevoUsuario.email.trim();
+        this.nuevoUsuarioErrores.email = email && this.isEmailValido(email)
+          ? ''
+          : 'Formato de email inválido. Ejemplo: usuario@ejemplo.com';
+        break;
+      }
+      case 'password': {
+        const password = this.nuevoUsuario.password || '';
+        const mensajes = this.obtenerErroresPassword(password);
+        this.nuevoUsuarioErrores.password = mensajes.join('\n');
+        break;
+      }
+      case 'password2': {
+        const confirmacion = this.nuevoUsuario.password2 || '';
+        if (!confirmacion) {
+          this.nuevoUsuarioErrores.password2 = 'Debes repetir la contraseña.';
+        } else if (confirmacion !== (this.nuevoUsuario.password || '')) {
+          this.nuevoUsuarioErrores.password2 = 'Las contraseñas no coinciden.';
+        } else {
+          this.nuevoUsuarioErrores.password2 = '';
+        }
+        break;
+      }
+      case 'tipoUsuario':
+        this.nuevoUsuarioErrores.tipoUsuario = this.isTipoUsuarioValido(this.nuevoUsuario.tipoUsuario)
+          ? ''
+          : 'Selecciona un tipo de usuario.';
+        break;
+    }
+  }
+
+  private markAllNuevoUsuarioFieldsTouched(): void {
+    (Object.keys(this.nuevoUsuarioTouched) as NuevoUsuarioField[]).forEach((field) => {
+      this.nuevoUsuarioTouched[field] = true;
+    });
+  }
+
+  private isNombreUsuarioValido(value: string): boolean {
+    return value.trim().length >= 3;
+  }
+
+  private isNombreValido(value: string): boolean {
+    return value.trim().length >= 3;
+  }
+
+  private isEmailValido(value: string): boolean {
+    return this.emailRegex.test(value.trim());
+  }
+
+  private isPasswordValida(value: string): boolean {
+    return this.obtenerErroresPassword(value || '').length === 0;
+  }
+
+  private isConfirmacionPasswordValida(value: string): boolean {
+    return !!value && value === (this.nuevoUsuario.password || '');
+  }
+
+  private isTipoUsuarioValido(value: string): boolean {
+    return value.trim().length > 0;
+  }
+
+  private obtenerErroresPassword(password: string): string[] {
+    const errores: string[] = [];
+    if (!password || password.length < 8) {
+      errores.push('La contraseña debe tener al menos 8 caracteres.');
+    }
+    if (!this.passwordPatternRegex.test(password || '')) {
+      errores.push('La contraseña debe incluir al menos una letra mayúscula, una minúscula, un número y un carácter especial.');
+    }
+    return errores;
   }
 
 }
