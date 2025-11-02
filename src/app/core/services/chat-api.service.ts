@@ -46,5 +46,13 @@ export class ChatApiService {
   getReadState(chatId: string): Observable<{ userId: string; lastReadAt: string | null }[]> {
     return this.http.get<{ userId: string; lastReadAt: string | null }[]>(`${this.baseUrl}/${chatId}/read-state`, { headers: this.authHeaders() });
   }
+
+  muteChat(chatId: string): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/${chatId}/mute`, {}, { headers: this.authHeaders() });
+  }
+
+  unmuteChat(chatId: string): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/${chatId}/unmute`, {}, { headers: this.authHeaders() });
+  }
 }
 

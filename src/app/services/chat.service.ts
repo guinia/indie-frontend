@@ -140,6 +140,14 @@ export class ChatServiceFacade {
       this.otherReadAt$.next(other?.lastReadAt || null);
     });
   }
+
+  setMuted(chatId: string, muted: boolean) {
+    const req$ = muted ? this.api.muteChat(chatId) : this.api.unmuteChat(chatId);
+    req$.subscribe(() => {
+      // refrescar lista de chats para reflejar estado
+      this.loadChats();
+    });
+  }
 }
 
 
