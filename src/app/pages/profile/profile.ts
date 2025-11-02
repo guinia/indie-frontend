@@ -549,6 +549,12 @@ export class ProfileComponent implements OnInit, OnDestroy {
     // Manejo opcional del cambio de interés
   }
 
+  handleEventEdited(eventId: string): void {
+    console.log('Evento editado:', eventId);
+    // Recargar los eventos del perfil para reflejar los cambios
+    this.loadUpcomingEvents();
+  }
+
   ngOnDestroy(): void {
     // Remover listener del documento
     document.removeEventListener('click', this.documentClickListener);

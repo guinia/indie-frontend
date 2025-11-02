@@ -162,8 +162,8 @@ export class EventDetailModalComponent implements OnInit, OnChanges {
     });
     
     dialogRef.closed.subscribe(result => {
-      if (result) {
-        // Notify parent that event was edited
+      if (result === 'updated') {
+        // Notify parent that event was edited/updated
         this.edited.emit(this.id as string);
       }
     });

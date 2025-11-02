@@ -1426,22 +1426,36 @@ export class PublicarEvento implements OnInit {
   private finalizarPublicacion(): void {
     this.isSaving = false;
     this.formSubmitted = false; // Reset de validación
-    this.closeModal();
     
-    // Notificar al usuario que el evento se publicó correctamente
-    Swal.fire({
-      icon: 'success',
-      title: '¡Evento publicado!',
-      text: 'Tu evento ha sido publicado exitosamente. Serás redirigido para ver tus eventos.',
-      timer: 2000,
-      showConfirmButton: false
-    }).then(() => {
-      // Dar tiempo a que las transacciones del servidor se completen antes de redirigir
-      setTimeout(() => {
-        // Forzar recarga completa de la página para asegurar que se obtienen los datos frescos
-        window.location.href = '/mis-eventos';
-      }, 500);
-    });
+    // Determinar el mensaje y comportamiento según si es edición o creación
+    if (this.isPublishedEdit) {
+      // Si estamos editando un evento existente
+      Swal.fire({
+        icon: 'success',
+        title: '¡Evento actualizado!',
+        text: 'Los cambios han sido guardados exitosamente.',
+        timer: 2000,
+        showConfirmButton: false
+      }).then(() => {
+        // Cerrar el modal y permitir que el componente padre se refresque
+        this.dialogRef?.close('updated');
+      });
+    } else {
+      // Si estamos creando un evento nuevo
+      Swal.fire({
+        icon: 'success',
+        title: '¡Evento publicado!',
+        text: 'Tu evento ha sido publicado exitosamente. Serás redirigido para ver tus eventos.',
+        timer: 2000,
+        showConfirmButton: false
+      }).then(() => {
+        // Dar tiempo a que las transacciones del servidor se completen antes de redirigir
+        setTimeout(() => {
+          // Forzar recarga completa de la página para asegurar que se obtienen los datos frescos
+          window.location.href = '/mis-eventos';
+        }, 500);
+      });
+    }
   }
   
   // Método para cargar datos del calendario para validaciones
@@ -1595,6 +1609,11 @@ export class PublicarEvento implements OnInit {
     const fechaStr = fecha.toISOString().split('T')[0];
     
     return this.eventosPublicados.some(evento => {
+      // Excluir el evento actual si estamos editando (tanto borradores como eventos publicados)
+      if (this.draftId && evento.id === this.draftId) {
+        return false; // No considerar como conflicto el propio evento que se está editando
+      }
+      
       // Determinar la fecha y hora del evento existente
       let eventoFecha: Date;
       let eventoHora: string;

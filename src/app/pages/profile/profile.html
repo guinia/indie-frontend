@@ -186,7 +186,8 @@
             [fechaHoraEvento]="event.fechaHoraEvento || ''"
             [showEditButton]="false"
             [showStatusLabel]="false"
-            (interestChanged)="handleInterestChange($event)">
+            (interestChanged)="handleInterestChange($event)"
+            (draftEdited)="handleEventEdited($event)">
           </app-event-card>
         }
       </div>
