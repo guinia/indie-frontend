@@ -144,8 +144,9 @@ form.d-flex {
 // Dropdown de notificaciones
 .notif-menu {
   position: absolute;
-  right: 120px; // cerca del botón de la campana
-  top: 60px;
+  right: 0; // Alineado al borde derecho del contenedor
+  top: 100%; // Posicionado justo debajo del botón
+  margin-top: 8px;
   width: 360px;
   max-height: 60vh;
   overflow: auto;
