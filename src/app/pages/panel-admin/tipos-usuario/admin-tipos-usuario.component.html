@@ -24,12 +24,6 @@
             <div class="modal-panel">
                 <form>
                     <app-form-input label="Tipo de Usuario" [(ngModel)]="nuevoTipoUsuario.nombreTipoUsuario" name="TipoUsuario"></app-form-input>
-                    <app-form-subtypes
-                        label="Subtipos de usuario"
-                        [ngModel]="nuevoTipoUsuario.subtipos()"
-                        name="SubtiposUsuario"
-                        (ngModelChange)="nuevoTipoUsuario.subtipos.set($event)">
-                    </app-form-subtypes>
                     <app-form-select label="Estado del Tipo de Usuario"
                                 [options]="estados"
                                 [(value)]="nuevoTipoUsuario.estado">
@@ -47,12 +41,6 @@
             <div class="modal-panel">
                 <form>
                     <app-form-input label="Tipo de Usuario" [(ngModel)]="nuevoTipoUsuario.nombreTipoUsuario" name="TipoUsuario"></app-form-input>
-                    <app-form-subtypes
-                        label="Subtipos de usuario"
-                        [ngModel]="nuevoTipoUsuario.subtipos()"
-                        name="SubtiposUsuario"
-                        (ngModelChange)="nuevoTipoUsuario.subtipos.set($event)">
-                    </app-form-subtypes>
                     <app-form-select label="Estado del Tipo de Usuario"
                                 [options]="estados"
                                 [(value)]="nuevoTipoUsuario.estado">
