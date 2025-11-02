@@ -48,6 +48,11 @@
             <button type="button" class="btn-outline" (click)="goToProfileFromActive()">
               Ver perfil
             </button>
+            @if (sel) {
+              <button type="button" class="btn-outline" (click)="toggleMute(sel)">
+                {{ sel.muted ? 'Activar sonido' : 'Silenciar' }}
+              </button>
+            }
           </div>
         </div>
       }

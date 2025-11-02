@@ -23,5 +23,6 @@ export interface ChatSummaryDto {
   lastMessage: string | null;
   lastMessageAt: string | null;
   unreadCount: number;
+  muted?: boolean;
 }
 

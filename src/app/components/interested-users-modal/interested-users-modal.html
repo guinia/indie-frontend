@@ -1,0 +1,39 @@
+<div class="iu-modal">
+  <div class="iu-header">
+    <div class="iu-title">
+      <i class="bi bi-people-fill"></i>
+      Interesados
+    </div>
+    <button class="iu-close" (click)="close()" aria-label="Cerrar">
+      <i class="bi bi-x"></i>
+    </button>
+  </div>
+
+  <div class="iu-body" [class.loading]="isLoading">
+    @if (isLoading) {
+      <div class="iu-loading">
+        <div class="spinner"></div>
+      </div>
+    } @else {
+      <div class="iu-list">
+        @for (u of users; track u.id) {
+          <div class="iu-item" (click)="navigateToProfile(u)" title="Ver perfil">
+            <div class="iu-avatar">
+              @if (u.imageUrl) {
+                <img [src]="u.imageUrl" [alt]="u.nombreUsuario || u.username || 'Usuario'" />
+              } @else {
+                <div class="placeholder">{{ (u.nombreUsuario || u.username || 'U').charAt(0).toUpperCase() }}</div>
+              }
+            </div>
+            <div class="iu-info">
+              <div class="iu-name">{{ u.nombreUsuario || u.username || 'Usuario' }}</div>
+              @if (u.username) { <div class="iu-username">@{{ u.username }}</div> }
+            </div>
+            <div class="iu-arrow"><i class="bi bi-arrow-right"></i></div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>
+

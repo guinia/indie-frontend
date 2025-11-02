@@ -251,6 +251,11 @@ $white: #ffffff;
     flex-direction: column;
     align-items: center;
     margin: 1.5rem 0;
+    cursor: pointer;
+    user-select: none;
+    padding: 6px 10px;
+    border-radius: 8px;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
     
     .number {
       font-size: 2.8rem;
@@ -263,6 +268,12 @@ $white: #ffffff;
       font-size: 0.95rem;
       color: #555;
       margin-top: 0.3rem;
+    }
+    
+    &:hover {
+      background-color: rgba(151, 71, 255, 0.08);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      transform: translateY(-1px);
     }
   }
   

@@ -126,6 +126,21 @@ export class ChatComponent implements OnInit, AfterViewInit, OnDestroy {
     this.router.navigate(['/profile', c.otherUsername]);
   }
 
+  toggleMute(sel: { chatId: string; muted?: boolean }) {
+    if (!sel || !sel.chatId) return;
+    const next = !sel.muted;
+    this.facade.setMuted(sel.chatId, next);
+    // Optimismo: actualizar copia local en la lista si ya cargada
+    const list = this.facade.chats$.value || [];
+    const idx = list.findIndex(c => c.chatId === sel.chatId);
+    if (idx >= 0) {
+      const updated = { ...list[idx], muted: next } as any;
+      const clone = [...list];
+      clone[idx] = updated;
+      this.facade.chats$.next(clone as any);
+    }
+  }
+
   send() {
     const chatId = this.facade.activeChatId$.value;
     if (!chatId || !this.text.trim() || this.isChatBlocked) return;
