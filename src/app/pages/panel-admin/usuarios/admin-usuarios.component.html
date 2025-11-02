@@ -24,18 +24,65 @@
         <div class="modal-overlay">
         <div class="modal-panel">
             <form>
-            <app-form-input label="Usuario" [(ngModel)]="nuevoUsuario.usuario" name="usuario"></app-form-input>
-            <app-form-input label="Nombre" [(ngModel)]="nuevoUsuario.nombre" name="nombre"></app-form-input>
-            <app-form-input label="Email" type="email" [(ngModel)]="nuevoUsuario.email" name="email"></app-form-input>
+            <app-form-input
+              label="Usuario"
+              inputId="admin-nuevo-usuario-usuario"
+              [(ngModel)]="nuevoUsuario.usuario"
+              name="usuario"
+              (ngModelChange)="onNuevoUsuarioInput('usuario')"
+              [hasError]="shouldShowNuevoUsuarioError('usuario')"
+              [errorMessage]="nuevoUsuarioErrores.usuario">
+            </app-form-input>
+            <app-form-input
+              label="Nombre"
+              inputId="admin-nuevo-usuario-nombre"
+              [(ngModel)]="nuevoUsuario.nombre"
+              name="nombre"
+              (ngModelChange)="onNuevoUsuarioInput('nombre')"
+              [hasError]="shouldShowNuevoUsuarioError('nombre')"
+              [errorMessage]="nuevoUsuarioErrores.nombre">
+            </app-form-input>
+            <app-form-input
+              label="Email"
+              type="email"
+              inputId="admin-nuevo-usuario-email"
+              [(ngModel)]="nuevoUsuario.email"
+              name="email"
+              (ngModelChange)="onNuevoUsuarioInput('email')"
+              [hasError]="shouldShowNuevoUsuarioError('email')"
+              [errorMessage]="nuevoUsuarioErrores.email">
+            </app-form-input>
 
             <app-form-select label="Tipo de Usuario"
                                 [options]="tiposUsuario()"
                                 [(value)]="nuevoUsuario.tipoUsuario"
-                                (valueChange)="onTipoUsuarioChangeNuevo($event)">
+                                (valueChange)="onTipoUsuarioChangeNuevo($event)"
+                                selectId="admin-nuevo-usuario-tipo"
+                                placeholder="Selecciona un tipo de usuario"
+                                [hasError]="shouldShowNuevoUsuarioError('tipoUsuario')"
+                                [errorMessage]="nuevoUsuarioErrores.tipoUsuario">
             </app-form-select>
 
-            <app-form-input label="Contraseña" type="password" [(ngModel)]="nuevoUsuario.password" name="password"></app-form-input>
-            <app-form-input label="Repetir contraseña" type="password" [(ngModel)]="nuevoUsuario.password2" name="password2"></app-form-input>
+            <app-form-input
+              label="Contraseña"
+              type="password"
+              inputId="admin-nuevo-usuario-password"
+              [(ngModel)]="nuevoUsuario.password"
+              name="password"
+              (ngModelChange)="onNuevoUsuarioInput('password')"
+              [hasError]="shouldShowNuevoUsuarioError('password')"
+              [errorMessage]="nuevoUsuarioErrores.password">
+            </app-form-input>
+            <app-form-input
+              label="Repetir contraseña"
+              type="password"
+              inputId="admin-nuevo-usuario-password2"
+              [(ngModel)]="nuevoUsuario.password2"
+              name="password2"
+              (ngModelChange)="onNuevoUsuarioInput('password2')"
+              [hasError]="shouldShowNuevoUsuarioError('password2')"
+              [errorMessage]="nuevoUsuarioErrores.password2">
+            </app-form-input>
 
             <app-form-select label="Estado del Usuario"
                                 [options]="estado"
@@ -43,8 +90,19 @@
             </app-form-select>
 
             <div class="modal-actions">
-                <app-form-button type="submit" label="Guardar" variant="primary" (clicked)="guardarNuevoUsuario()"></app-form-button>
-                <app-form-button type="button" label="Cancelar" variant="secondary" (clicked)="showAddUserForm=false"></app-form-button>
+                <app-form-button
+                  type="submit"
+                  label="Guardar"
+                  variant="primary"
+                  [disabled]="!isNuevoUsuarioFormValid"
+                  (clicked)="guardarNuevoUsuario()">
+                </app-form-button>
+                <app-form-button
+                  type="button"
+                  label="Cancelar"
+                  variant="secondary"
+                  (clicked)="cancelarNuevoUsuario()">
+                </app-form-button>
             </div>
             </form>
         </div>
