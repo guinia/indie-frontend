@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import { Observable, of, catchError, map } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { UserService } from './user.service';
+export interface UsuarioResumen { id: string; nombreUsuario?: string; username?: string }
 
 interface InteresResponse {
   success: boolean;
@@ -170,5 +171,24 @@ export class InteresService {
           return of([]);
         })
       );
+  }
+
+  /**
+   * Obtiene los usuarios interesados en un evento (solo intereses activos)
+   * @param idEvento ID del evento
+   */
+  getUsuariosInteresados(idEvento: string): Observable<UsuarioResumen[]> {
+    return this.http.get<InteresResponse>(`${this.apiUrl}/${idEvento}/usuarios`).pipe(
+      map(response => {
+        if (response.success && response.data) {
+          return response.data as unknown as UsuarioResumen[];
+        }
+        return [] as UsuarioResumen[];
+      }),
+      catchError(err => {
+        console.error('Error al obtener usuarios interesados:', err);
+        return of([] as UsuarioResumen[]);
+      })
+    );
   }
 }
