@@ -133,6 +133,25 @@
   @if (reporte && !isLoading) {
     <div class="reporte-content">
       
+      <!-- Controles de visualización -->
+      <div class="visualization-controls mb-4">
+        <div class="d-flex justify-content-between align-items-center">
+          <h3 class="mb-0">Análisis de Datos</h3>
+          <button 
+            type="button"
+            class="btn btn-sm d-flex align-items-center"
+            [class.btn-primary]="agruparPorAnios"
+            [class.btn-outline-secondary]="!agruparPorAnios"
+            (click)="toggleAgruparPorAnios()"
+            [attr.aria-label]="agruparPorAnios ? 'Cambiar a vista detallada' : 'Cambiar a vista por años'"
+            title="{{ agruparPorAnios ? 'Cambiar a vista detallada' : 'Cambiar a vista por años' }}">
+            <i class="bi bi-calendar3 me-2"></i>
+            <span>{{ agruparPorAnios ? 'Vista por Años' : 'Vista Detallada' }}</span>
+          </button>
+        </div>
+        <hr class="my-3">
+      </div>
+      
       <!-- Resumen de métricas -->
       @if (reporte.resumen) {
         <div class="stats-grid">

@@ -79,6 +79,9 @@ export class Reportes implements OnInit, OnDestroy {
   datosVisualizaciones: ChartDataPoint[] = [];
   datosSeguidores: ChartDataPoint[] = [];
   datosInteresados: ChartDataPoint[] = [];
+  
+  // Control de agrupación por años
+  agruparPorAnios = false;
 
   constructor(
     private reportesService: ReportesService,
@@ -213,26 +216,31 @@ export class Reportes implements OnInit, OnDestroy {
   private procesarDatosParaGraficos(): void {
     if (!this.reporte) return;
 
-    // Procesar visualizaciones
-    this.datosVisualizaciones = this.reporte.visualizacionesPerfil.map(metrica => ({
-      label: this.formatearLabelPorTipo(metrica),
-      value: metrica.valor,
-      fecha: metrica.fecha
-    }));
+    if (this.agruparPorAnios) {
+      // Procesar con agrupación por años
+      this.datosVisualizaciones = this.agruparPorAnio(this.reporte.visualizacionesPerfil);
+      this.datosSeguidores = this.agruparPorAnio(this.reporte.seguidoresNuevos);
+      this.datosInteresados = this.agruparPorAnio(this.reporte.usuariosInteresados);
+    } else {
+      // Procesar normal (por día/mes según viene del backend)
+      this.datosVisualizaciones = this.reporte.visualizacionesPerfil.map(metrica => ({
+        label: this.formatearLabelPorTipo(metrica),
+        value: metrica.valor,
+        fecha: metrica.fecha || metrica.fechaMetrica
+      }));
 
-    // Procesar seguidores nuevos
-    this.datosSeguidores = this.reporte.seguidoresNuevos.map(metrica => ({
-      label: this.formatearLabelPorTipo(metrica),
-      value: metrica.valor,
-      fecha: metrica.fecha
-    }));
+      this.datosSeguidores = this.reporte.seguidoresNuevos.map(metrica => ({
+        label: this.formatearLabelPorTipo(metrica),
+        value: metrica.valor,
+        fecha: metrica.fecha || metrica.fechaMetrica
+      }));
 
-    // Procesar usuarios interesados
-    this.datosInteresados = this.reporte.usuariosInteresados.map(metrica => ({
-      label: this.formatearLabelPorTipo(metrica),
-      value: metrica.valor,
-      fecha: metrica.fecha
-    }));
+      this.datosInteresados = this.reporte.usuariosInteresados.map(metrica => ({
+        label: this.formatearLabelPorTipo(metrica),
+        value: metrica.valor,
+        fecha: metrica.fecha || metrica.fechaMetrica
+      }));
+    }
   }
 
   /**
@@ -443,6 +451,60 @@ export class Reportes implements OnInit, OnDestroy {
    */
   get puedeExportar(): boolean {
     return !!(this.usuarioId && this.reporte && this.tieneDatos && !this.isLoading);
+  }
+
+  /**
+   * Alterna la agrupación por años
+   */
+  toggleAgruparPorAnios(): void {
+    this.agruparPorAnios = !this.agruparPorAnios;
+    if (this.reporte) {
+      this.procesarDatosParaGraficos();
+    }
+  }
+
+  /**
+   * Agrupa métricas por año
+   */
+  private agruparPorAnio(metricas: MetricaDTO[]): ChartDataPoint[] {
+    const metricasPorAnio = new Map<string, number>();
+    
+    metricas.forEach(metrica => {
+      let anio: string | null = null;
+      
+      // Extraer el año de diferentes fuentes
+      if (metrica.anio) {
+        // Caso 1: Tiene el campo anio directamente
+        anio = metrica.anio.toString();
+      } else if (metrica.fecha) {
+        // Caso 2: Tiene fecha específica
+        const fecha = new Date(metrica.fecha);
+        if (!isNaN(fecha.getTime())) {
+          anio = fecha.getFullYear().toString();
+        }
+      } else if (metrica.fechaMetrica) {
+        // Caso 3: Usar fechaMetrica como fallback
+        const fecha = new Date(metrica.fechaMetrica);
+        if (!isNaN(fecha.getTime())) {
+          anio = fecha.getFullYear().toString();
+        }
+      }
+      
+      // Si se pudo extraer el año, sumar el valor
+      if (anio) {
+        const valorActual = metricasPorAnio.get(anio) || 0;
+        metricasPorAnio.set(anio, valorActual + metrica.valor);
+      }
+    });
+
+    // Convertir el Map a array y ordenar por año
+    return Array.from(metricasPorAnio.entries())
+      .map(([anio, valor]) => ({
+        label: anio,
+        value: valor,
+        fecha: `${anio}-01-01` // Fecha representativa del año
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label));
   }
 
   /**
