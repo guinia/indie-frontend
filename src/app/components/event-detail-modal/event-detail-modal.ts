@@ -8,6 +8,7 @@ import { InteresService } from '../../services/interes.service';
 import { UserService } from '../../services/user.service';
 import { Usuario } from '../../core/models/usuario.model';
 import { ShareButtonComponent } from '../share-button/share-button';
+import { InterestedUsersModalComponent } from '../interested-users-modal/interested-users-modal';
 
 @Component({
   selector: 'app-event-detail-modal',
@@ -55,6 +56,8 @@ export class EventDetailModalComponent implements OnInit, OnChanges {
   ngOnInit(): void {
     // Nothing to do on init
   }
+
+
   
   // Detect when inputs change, especially when isOpen becomes true
   ngOnChanges(changes: SimpleChanges): void {
@@ -248,6 +251,19 @@ export class EventDetailModalComponent implements OnInit, OnChanges {
     if ((event.target as HTMLElement).classList.contains('modal-overlay')) {
       this.closeModal();
     }
+  }
+
+  openInterestedUsers(): void {
+    if (!this.id || typeof this.id !== 'string') return;
+    if (this.status !== 'publicado') return;
+    if (!this.interested || this.interested <= 0) return;
+
+    const ref = this.dialog.open(InterestedUsersModalComponent, {
+      minWidth: '340px',
+      maxWidth: '95vw',
+      data: { eventId: this.id }
+    });
+    // No additional handling needed on close
   }
   
   // Load event images when the modal opens
