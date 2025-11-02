@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { NgIf } from '@angular/common';
 import { FormBuilder, Validators, ReactiveFormsModule, FormGroup } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
@@ -15,13 +16,15 @@ import { UserService } from '../../../services/user.service';
   templateUrl: './login.component.html',
   styleUrl: './login.component.scss',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, MatFormFieldModule, MatInputModule, MatIconModule, MatButtonModule, MatCheckboxModule]
+  imports: [ReactiveFormsModule, RouterLink, NgIf, MatFormFieldModule, MatInputModule, MatIconModule, MatButtonModule, MatCheckboxModule]
 })
 export class LoginComponent {
 
   loginForm: FormGroup;
   showPassword: boolean = false;
   loading: boolean = false;
+  resendLoading: boolean = false;
+  unverified: boolean = false;
 
   constructor(
     private fb: FormBuilder,
@@ -53,6 +56,7 @@ export class LoginComponent {
         password: this.loginForm.value.password
       };
       // Llama al backend (POST /api/auth/login) y procesa la respuesta
+      this.unverified = false;
       this.auth.login(formData).subscribe({
         next: (resp) => {
           // Mantiene la lógica de "recordarme"
@@ -73,6 +77,8 @@ export class LoginComponent {
           }
           // Cierra el estado de carga
           this.loading = false;
+          // Login exitoso: aseguramos que no se muestre el aviso de no verificado
+          this.unverified = false;
           // Redireccion tras inicio de sesion exitoso
           this.router.navigate(['/home']);
         },
@@ -124,6 +130,28 @@ export class LoginComponent {
       if (field.errors['minlength']) return `Mínimo ${field.errors['minlength'].requiredLength} caracteres`;
     }
     return '';
+  }
+
+  resendVerification() {
+    if (this.resendLoading) return;
+    const email: string = (this.loginForm.value.emailUsuario || '').toString().trim();
+    if (!email) {
+      this.notify.warning('Ingresá tu email para reenviar la verificación');
+      return;
+    }
+    this.resendLoading = true;
+    this.auth.resendVerification(email).subscribe({
+      next: (msg: any) => {
+        this.resendLoading = false;
+        const text = typeof msg === 'string' ? msg : 'Email de verificación reenviado';
+        this.notify.success(text, 'Verificación');
+      },
+      error: (err) => {
+        this.resendLoading = false;
+        const text = err?.error || 'No se pudo reenviar el email';
+        this.notify.error(text, 'Verificación');
+      }
+    });
   }
 }
 

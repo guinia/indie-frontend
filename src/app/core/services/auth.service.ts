@@ -111,6 +111,17 @@ export class AuthService {
     return this.http.post(`${this.apiUrl}/register`, data);
   }
 
+  verifyEmail(token: string) {
+    return this.http.get(`${this.apiUrl}/verify`, {
+      params: { token },
+      responseType: 'text' as const
+    });
+  }
+
+  resendVerification(email: string) {
+    return this.http.post(`${this.apiUrl}/resend-verification`, { email }, { responseType: 'text' as const });
+  }
+
   logout() {
     localStorage.removeItem('token');
     this.currentUserSubject.next(null);
