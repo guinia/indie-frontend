@@ -8,6 +8,7 @@ export interface UsuarioBusquedaDTO {
   descripcionUsuario?: string;
   tipoUsuario?: string;
   subTipoUsuario?: string;
+  deletedAt?: Date | string | null;
 }
 
 export interface EventoBusquedaDTO {

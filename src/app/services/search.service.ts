@@ -37,6 +37,20 @@ export class SearchService {
     private adminUsuariosService: AdminUsuariosService
   ) { }
 
+  /**
+   * Verifica si un usuario está dado de baja (filtro de seguridad adicional)
+   */
+  private isUserDeleted(usuario: UsuarioBusquedaDTO): boolean {
+    return usuario.deletedAt != null;
+  }
+
+  /**
+   * Filtra usuarios que no estén dados de baja (filtro de seguridad adicional)
+   */
+  private filterActiveUsers(usuarios: UsuarioBusquedaDTO[]): UsuarioBusquedaDTO[] {
+    return usuarios.filter(usuario => !this.isUserDeleted(usuario));
+  }
+
   // Búsqueda con debounce para texto predictivo
   search$ = this.searchSubject.pipe(
     debounceTime(300), // Espera 300ms después del último keystroke
@@ -73,11 +87,14 @@ export class SearchService {
       eventos: busquedaEventos
     }).pipe(
       map(results => {
+        // Filtrar usuarios dados de baja como medida de seguridad adicional
+        const usuariosActivos = this.filterActiveUsers(results.usuarios.usuarios || []);
+        
         // Combinar resultados limitados para el dropdown
         const resultadoCombinado: ResultadoBusquedaDTO = {
-          usuarios: (results.usuarios.usuarios || []).slice(0, 3),
+          usuarios: usuariosActivos.slice(0, 3),
           eventos: (results.eventos.eventos || []).slice(0, 3),
-          totalUsuarios: results.usuarios.totalUsuarios || 0,
+          totalUsuarios: usuariosActivos.length,
           totalEventos: results.eventos.totalEventos || 0,
           terminoBuscado: term
         };
@@ -117,11 +134,14 @@ export class SearchService {
         console.log('Respuesta usuarios:', results.usuarios);
         console.log('Respuesta eventos publicados:', results.eventos);
 
+        // Filtrar usuarios dados de baja como medida de seguridad adicional
+        const usuariosActivos = this.filterActiveUsers(results.usuarios.usuarios || []);
+
         // Combinar resultados
         const resultadoCombinado: ResultadoBusquedaDTO = {
-          usuarios: results.usuarios.usuarios || [],
+          usuarios: usuariosActivos,
           eventos: results.eventos.eventos || [],
-          totalUsuarios: results.usuarios.totalUsuarios || 0,
+          totalUsuarios: usuariosActivos.length,
           totalEventos: results.eventos.totalEventos || 0,
           terminoBuscado: term
         };
@@ -436,7 +456,7 @@ export class SearchService {
       .set('limite', limit.toString());
 
     return this.http.get<ResultadoBusquedaDTO>(`${this.apiUrl}/usuarios`, { params }).pipe(
-      map(result => result.usuarios),
+      map(result => this.filterActiveUsers(result.usuarios)),
       catchError(error => {
         console.error('Error en búsqueda de usuarios:', error);
         return of([]);
