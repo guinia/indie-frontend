@@ -87,7 +87,8 @@ export class UsuariosBloqueadosComponent implements OnInit {
     // Confirmación con SweetAlert
     const { isConfirmed } = await Swal.fire({
       title: '¿Desbloquear usuario?',
-      text: `¿Estás seguro de que quieres desbloquear a ${usuario.username}?`,
+      html: `¿Estás seguro de que quieres desbloquear a <strong>${usuario.username}</strong>?<br><br>
+             <small class="text-muted">Esto eliminará el bloqueo y todas las relaciones de seguimiento entre ambos usuarios.</small>`,
       icon: 'question',
       showCancelButton: true,
       confirmButtonText: 'Sí, desbloquear',
@@ -98,16 +99,32 @@ export class UsuariosBloqueadosComponent implements OnInit {
     if (!isConfirmed) return;
 
     usuario.cargando = true;
-    this.seguimientoService.desbloquear(usuario.username).subscribe({
+    this.seguimientoService.desbloquearCompleto(usuario.username).subscribe({
       next: () => {
         // Remover de la lista después de desbloquear
         this.usuariosBloqueados = this.usuariosBloqueados.filter(u => u.id !== usuario.id);
         this.filteredUsuarios = this.filteredUsuarios.filter(u => u.id !== usuario.id);
         this.errorMsg = ''; // Limpiar mensajes de error
+        
+        // Mostrar mensaje de éxito
+        Swal.fire({
+          title: 'Usuario desbloqueado',
+          text: 'Se eliminaron el bloqueo y todas las relaciones de seguimiento.',
+          icon: 'success',
+          timer: 3000,
+          showConfirmButton: false
+        });
       },
       error: (error) => {
         this.errorMsg = 'Error al desbloquear al usuario';
         usuario.cargando = false;
+        
+        // Mostrar error
+        Swal.fire({
+          title: 'Error',
+          text: this.errorMsg,
+          icon: 'error'
+        });
       }
     });
   }

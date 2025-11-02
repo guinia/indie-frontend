@@ -31,6 +31,7 @@ seguir(username: string) { return this.http.post(`${this.baseUrl}/seguir/${usern
 dejarDeSeguir(username: string) { return this.http.delete(`${this.baseUrl}/dejarDeSeguir/${username}`); }
 bloquear(username: string) { return this.http.post(`${this.baseUrl}/bloquear/${username}`, {}); }
 desbloquear(username: string) { return this.http.delete(`${this.baseUrl}/desbloquear/${username}`); }
+desbloquearCompleto(username: string) { return this.http.post(`${this.baseUrl}/desbloquear-completo/${username}`, {}); }
 
 
 verificar(username: string): Observable<VerificacionSeguimiento> {
