@@ -1,6 +1,7 @@
 
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import Swal from 'sweetalert2';
 
 import { DataTableComponent, TableColumn, TableAction } from '../../../components/data-table/data-table.component';
 import { SearchBarComponent } from '../../../components/search-bar/search-bar.component';
@@ -291,11 +292,24 @@ export class AdminUsuariosPage implements OnInit {
 
     this.adminUsuariosService.crearUsuario(dtoCrearUsuario).subscribe({
       next: () => {
-        console.log('Datos a enviar:', dtoCrearUsuario);
         this.cargarUsuarios();
-        this.cancelarNuevoUsuario(); // Cierra y limpia el formulario
+        this.cancelarNuevoUsuario();
+        Swal.fire({
+          icon: 'success',
+          title: 'Se ha añadido un usuario exitosamente',
+          timer: 2000,
+          showConfirmButton: false
+        });
       },
-      error: (error) => console.error('Error al crear usuario', error)
+      error: (error) => {
+        const mensaje = this.resolveCrearUsuarioError(error);
+        Swal.fire({
+          icon: 'error',
+          title: 'No se pudo crear el usuario',
+          text: mensaje,
+          confirmButtonText: 'Aceptar'
+        });
+      }
     });
   }
 
@@ -447,6 +461,72 @@ export class AdminUsuariosPage implements OnInit {
       errores.push('La contraseña debe incluir al menos una letra mayúscula, una minúscula, un número y un carácter especial.');
     }
     return errores;
+  }
+
+  private resolveCrearUsuarioError(error: unknown): string {
+    const defaultMessage = 'Ocurrió un error al crear el usuario.';
+    if (!error) {
+      return defaultMessage;
+    }
+
+    const maybeHttpError = error as { status?: number; error?: any; message?: string };
+    const payload = maybeHttpError?.error ?? maybeHttpError;
+
+    const errorCode = this.extractErrorCode(payload);
+    if (errorCode === 'EMAIL_ALREADY_EXISTS') {
+      return 'El email ya está registrado.';
+    }
+    if (errorCode === 'USERNAME_ALREADY_EXISTS' || errorCode === 'USER_ALREADY_EXISTS') {
+      return 'El usuario ya está registrado.';
+    }
+
+    const backendMessage = this.extractBackendMessage(payload);
+    if (backendMessage) {
+      const normalized = backendMessage.toLowerCase();
+      if (normalized.includes('correo') || normalized.includes('email')) {
+        return 'El email ya está registrado.';
+      }
+      if (normalized.includes('usuario')) {
+        return 'El usuario ya está registrado.';
+      }
+      return backendMessage;
+    }
+
+    if (maybeHttpError?.status === 409) {
+      return 'El usuario o el email ya están registrados.';
+    }
+
+    if (maybeHttpError?.message) {
+      return maybeHttpError.message;
+    }
+
+    return defaultMessage;
+  }
+
+  private extractBackendMessage(payload: unknown): string | undefined {
+    if (!payload) {
+      return undefined;
+    }
+    if (typeof payload === 'string') {
+      return payload;
+    }
+    const asRecord = payload as Record<string, unknown>;
+    const maybeMessage =
+      asRecord['message'] ??
+      asRecord['mensaje'] ??
+      asRecord['detail'] ??
+      asRecord['detalle'] ??
+      asRecord['error'];
+    return typeof maybeMessage === 'string' ? maybeMessage : undefined;
+  }
+
+  private extractErrorCode(payload: unknown): string | undefined {
+    if (!payload || typeof payload !== 'object') {
+      return undefined;
+    }
+    const asRecord = payload as Record<string, unknown>;
+    const maybeCode = asRecord['code'] ?? asRecord['codigo'] ?? asRecord['errorCode'];
+    return typeof maybeCode === 'string' ? maybeCode.toUpperCase() : undefined;
   }
 
 }
