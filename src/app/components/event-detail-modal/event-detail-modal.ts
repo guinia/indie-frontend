@@ -169,9 +169,14 @@ export class EventDetailModalComponent implements OnInit, OnChanges {
     const usuarioId = this.userService.getIdUsuarioActual();
     if (!usuarioId) return;
 
+    const title = this.status === 'borrador' ? '¿Eliminar borrador?' : '¿Eliminar evento?';
+    const text = this.status === 'borrador'
+      ? 'Se eliminará el borrador de forma permanente.'
+      : 'Se eliminará el evento de forma permanente.';
+
     const { isConfirmed } = await Swal.fire({
-      title: 'Eliminar evento?',
-      text: 'Se eliminará el evento de forma permanente.',
+      title: title,
+      text: text,
       icon: 'warning',
       showCancelButton: true,
       confirmButtonText: 'Si, eliminar',
