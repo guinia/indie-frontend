@@ -10,6 +10,7 @@ import { Reportes } from './pages/reportes/reportes';
 import { AdminRoutes } from './pages/panel-admin/admin-routes';
 import { ProfileComponent } from './pages/profile/profile';
 import { Notificaciones } from './pages/notificaciones/notificaciones';
+import { PermissionGuard } from './core/guards/permission.guard';
 import { UsuariosSeguidos } from './pages/usuarios-seguidos/usuarios-seguidos';
 
 export const routes: Routes = [
@@ -30,7 +31,7 @@ export const routes: Routes = [
     path: '',
     canActivate: [AuthAlertGuard],
     children: [
-      { path: 'profile', component: ProfileComponent },
+      { path: 'profile', component: ProfileComponent, canActivate: [import('./core/guards/permission.guard').then(m => m.PermissionGuard)], data: { permission: 'Perfil publico' } },
       { path: 'profile/:username', component: ProfileComponent },
       {
         path: 'search-results',
@@ -60,7 +61,9 @@ export const routes: Routes = [
       {
         path: 'chat',
         loadComponent: () => import('./pages/chat/chat.component').then(m => m.ChatComponent),
-        title: 'Chat'
+        title: 'Chat',
+        canActivate: [/* AuthAlertGuard ya aplica arriba */ PermissionGuard],
+        data: { permission: 'Mensajeria' }
       },
       {
         path: 'configuracion-profile',
@@ -81,19 +84,22 @@ export const routes: Routes = [
               title: 'Usuarios Bloqueados' 
             },
             { path: 'notificaciones', component: Notificaciones, title: 'Notificaciones' },
-            { path: 'reportes', component: Reportes, title: 'Reportes' },
+            { path: 'reportes', component: Reportes, title: 'Reportes', canActivate: [PermissionGuard], data: { permission: 'Visualizar Reportes y estadisticas' } },
             { 
               path: 'eventos-interesados', 
               loadComponent: () => import('./pages/eventos-interesados/eventos-interesados').then(m => m.EventosInteresadosComponent),
               title: 'Eventos Interesados' 
             }
         ] },
-      { path: 'calendario', component: Calendario, title: 'Calendario' },
+      // Mis eventos requiere permiso
       {
         path: 'mis-eventos',
         loadComponent: () => import('./pages/mis-eventos/mis-eventos').then(m => m.MisEventosComponent),
-        title: 'Mis Eventos'
-      }
+        title: 'Mis Eventos',
+        canActivate: [PermissionGuard],
+        data: { permission: 'Gestionar eventos' }
+      },
+      { path: 'calendario', component: Calendario, title: 'Calendario', canActivate: [PermissionGuard], data: { permission: 'Calendario' } }
     ]
   },
 

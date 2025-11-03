@@ -10,6 +10,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { Ubicacion } from '../../core/models/ubicacion.model';
 import { UbicacionesService } from '../../services/ubicaciones.service';
 import { LocationAutocompleteService, SugerenciaUbicacion } from '../../services/location-autocomplete.service';
+import { PermissionService } from '../../services/permission.service';
 
 // Custom validator para comparar contraseñas
 export function matchingPasswords(controlName: string, matchingControlName: string) {
@@ -76,7 +77,8 @@ export class DatosPersonales implements OnInit {
     private formBuilder: FormBuilder,
     private auth: AuthService,
     private ubicacionesService: UbicacionesService,
-    private autoService: LocationAutocompleteService
+    private autoService: LocationAutocompleteService,
+    public perm: PermissionService
   ) {}
 
   private dialogRef = inject(DialogRef, {optional: true});

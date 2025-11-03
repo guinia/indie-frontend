@@ -7,6 +7,7 @@ import { map } from 'rxjs/operators';
 import { PublicarEvento } from '../publicar-evento/publicar-evento';
 import { AuthService } from '../../core/services/auth.service';
 import Swal from 'sweetalert2';
+import { PermissionService } from '../../services/permission.service';
 
 @Component({
   selector: 'app-dropdown',
@@ -18,6 +19,7 @@ export class Dropdown {
   private dialog = inject(Dialog);
   private router = inject(Router);
   private auth = inject(AuthService);
+  public perm = inject(PermissionService);
 
   protected readonly isAdmin$: Observable<boolean> = this.auth.userRole$.pipe(
     map(role => this.auth.isRoleAdmin(role))

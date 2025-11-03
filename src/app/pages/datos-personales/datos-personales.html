@@ -64,6 +64,7 @@
             <div class="invalid-feedback">Debe seleccionar un tipo de usuario.</div>
           }
         </div>
+        @if (perm?.has('Geolocalizacion')) {
         <div class="form-field form-field--full">
           <label for="ubicacion">Ubicaciones</label>
           <div class="autocomplete-wrapper">
@@ -127,6 +128,7 @@
             <p class="helper-text">Anade una o mas ubicaciones para que otros puedan encontrarte.</p>
           }
         </div>
+        }
       </div>
     </section>
 

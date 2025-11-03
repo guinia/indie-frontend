@@ -74,9 +74,11 @@
                   [perfilUsername]="uname"
                   (changed)="onRelacionChange($event === 'unblock' ? 'block' : $event)">
                 </app-follow-button>
+                @if (perm.has('Mensajeria')) {
                 <button class="btn-chat" (click)="iniciarChat()">
                   <i class="bi bi-chat"></i> Chatear
                 </button>
+                }
                 
                 <!-- Menú de opciones -->
                 <div class="options-menu">
@@ -117,7 +119,7 @@
     </div>
 
     <div class="right-col">
-      @if (ubicacionesTexto.length) {
+      @if (perm.has('Geolocalizacion') && ubicacionesTexto.length) {
         <div class="locations">
           <h4>Ubicaciones</h4>
           <ul>
@@ -195,11 +197,14 @@
     </div>
   </div>
 
-  <div class="profile-carousel">
-    <h3 class="titulo-carousel">Contenido Digital</h3>
-    <app-galleria [userId]="perfil?.id" [canEdit]="esPerfilPropio"></app-galleria>
-  </div>
+  @if (perm.has('Contenido digital')) {
+    <div class="profile-carousel">
+      <h3 class="titulo-carousel">Contenido Digital</h3>
+      <app-galleria [userId]="perfil?.id" [canEdit]="esPerfilPropio"></app-galleria>
+    </div>
+  }
 
+  @if (perm.has('Calendario')) {
   <div class="profile-calendar" style="height: 1000px;">
     <div class="calendar-header">
       <h3 class="titulo-carousel">Calendario</h3>
@@ -212,13 +217,16 @@
     </div>
     <app-calendar [userId]="perfil?.id"></app-calendar>
   </div>
+  }
 
-    <div class="profile-comments">
-      <h3 class="titulo-carousel">Comentarios</h3>
-      @if (perfil?.id; as targetId) {
-        <app-comments [idUsuarioComentado]="targetId"></app-comments>
-      }
-    </div>
+    @if (perm.has('Seccion de comentarios')) {
+      <div class="profile-comments">
+        <h3 class="titulo-carousel">Comentarios</h3>
+        @if (perfil?.id; as targetId) {
+          <app-comments [idUsuarioComentado]="targetId"></app-comments>
+        }
+      </div>
+    }
   </div>
 }
 

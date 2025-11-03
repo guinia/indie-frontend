@@ -79,6 +79,7 @@
             }
           </div>
         <app-dropdown></app-dropdown>
+        @if (perm.has('Mensajeria')) {
         <button class="btn btn-primary position-relative" type="button" [routerLink]="['/chat']" routerLinkActive="active">
           <i class="bi bi-chat"></i>
           @if (chatFacade.unreadTotal$ | async; as unread) {
@@ -90,6 +91,7 @@
             }
           }
         </button>
+        }
       </form>
     </div>
   </div>

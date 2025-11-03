@@ -22,6 +22,7 @@ import { MapViewComponent } from '../../components/map-view/map-view';
 import { EventoService } from '../../services/evento.service';
 import { ArchivoEventoService } from '../../services/archivo-evento.service';
 import { ColaboradoresService } from '../../services/colaboradores.service';
+import { PermissionService } from '../../services/permission.service';
 
 
 interface ProfileEvent {
@@ -103,7 +104,8 @@ export class ProfileComponent implements OnInit, OnDestroy {
     private ubicacionesService: UbicacionesService,
     private eventoService: EventoService,
     private archivoEventoService: ArchivoEventoService,
-    private colaboradoresService: ColaboradoresService
+    private colaboradoresService: ColaboradoresService,
+    public perm: PermissionService
   ) {}
 
   private resolveTipoUsuario(usuario: Usuario | null | undefined): string {

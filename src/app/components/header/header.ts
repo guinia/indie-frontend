@@ -14,6 +14,7 @@ import { HostListener, ElementRef, ViewChild } from '@angular/core';
 import { NotificacionDto } from '../../core/models/notification.models';
 import { UserService } from '../../services/user.service';
 import { AuthService } from '../../core/services/auth.service';
+import { PermissionService } from '../../services/permission.service';
 
 @Component({
   selector: 'app-header',
@@ -46,7 +47,8 @@ export class Header implements OnInit, OnDestroy {
     public notif: NotificationService,
     private notifApi: NotificationApiService,
     private userService: UserService,
-    private authService: AuthService
+    private authService: AuthService,
+    public perm: PermissionService
   ) {}
 
   ngOnInit(): void {
@@ -58,6 +60,7 @@ export class Header implements OnInit, OnDestroy {
       this.chatFacade.loadChats();
       this.chatFacade.startAutoRefresh(4000);
       this.notif.startPolling(7000);
+      this.perm.loadMine();
     }
 
     // Detectar la ruta actual y cambios de ruta
