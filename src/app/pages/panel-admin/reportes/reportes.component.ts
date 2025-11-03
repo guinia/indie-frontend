@@ -98,6 +98,22 @@ export class ReportesPage implements OnInit {
     return item.label;
   }
 
+  getAxisLabelTransform(index: number, total: number): string {
+    if (total <= 1) {
+      return 'translateX(-50%)';
+    }
+
+    if (index === 0) {
+      return 'translateX(0)';
+    }
+
+    if (index === total - 1) {
+      return 'translateX(-100%)';
+    }
+
+    return 'translateX(-50%)';
+  }
+
   formatearFechaEvento(fechaIso: string): string {
     if (!fechaIso) {
       return '';

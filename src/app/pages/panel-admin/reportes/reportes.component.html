@@ -57,14 +57,24 @@
                 [style.left.%]="getPointCoordinate(reporte.usuariosCreadosSerie, idx, 'x')"
                 [style.top.%]="getPointCoordinate(reporte.usuariosCreadosSerie, idx, 'y')"
               ></span>
+              <span
+                class="point-value"
+                [style.left.%]="getPointCoordinate(reporte.usuariosCreadosSerie, idx, 'x')"
+                [style.top.%]="getPointCoordinate(reporte.usuariosCreadosSerie, idx, 'y')"
+              >
+                {{ dato.valor | number }}
+              </span>
             }
           </div>
           <div class="line-chart-labels">
             @for (dato of reporte.usuariosCreadosSerie; track trackTemporal($index, dato)) {
-              <div class="label">
-                <span class="value">{{ dato.valor }}</span>
-                <span class="text">{{ dato.label }}</span>
-              </div>
+              <span
+                class="axis-label"
+                [style.left.%]="getPointCoordinate(reporte.usuariosCreadosSerie, $index, 'x')"
+                [style.transform]="getAxisLabelTransform($index, reporte.usuariosCreadosSerie.length)"
+              >
+                {{ dato.label }}
+              </span>
             }
           </div>
         </div>
