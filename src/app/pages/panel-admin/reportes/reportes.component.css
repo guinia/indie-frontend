@@ -1,7 +1,7 @@
 :host {
   display: block;
   min-height: 100%;
-  background: #111324;
+  background: #1e1624;
 }
 
 .admin-reportes-page {
@@ -38,10 +38,10 @@
   flex-wrap: wrap;
   gap: 12px;
   align-items: flex-end;
-  background: rgba(32, 34, 57, 0.9);
+  background: #261c38;
   padding: 16px;
   border-radius: 14px;
-  border: 1px solid rgba(98, 103, 155, 0.18);
+  border: 1px solid #2c2048;
 }
 
 .input-group {
@@ -59,8 +59,8 @@
 }
 
 .input-group input {
-  background: #0f1122;
-  border: 1px solid #2e325b;
+  background: #1a1429;
+  border: 1px solid #2c2048;
   color: #f6f7ff;
   padding: 8px 10px;
   border-radius: 8px;
@@ -136,11 +136,11 @@
 }
 
 .summary-card {
-  background: rgba(23, 26, 46, 0.95);
+  background: #261c38;
   padding: 20px;
   border-radius: 16px;
-  border: 1px solid rgba(98, 103, 155, 0.15);
-  box-shadow: 0 12px 32px rgba(10, 14, 35, 0.35);
+  border: 1px solid #2c2048;
+  box-shadow: 0 16px 40px rgba(10, 7, 24, 0.35);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -283,11 +283,11 @@
 }
 
 .chart-card {
-  background: rgba(23, 26, 46, 0.95);
+  background: #261c38;
   padding: 20px;
   border-radius: 16px;
-  border: 1px solid rgba(98, 103, 155, 0.15);
-  box-shadow: 0 12px 32px rgba(10, 14, 35, 0.35);
+  border: 1px solid #2c2048;
+  box-shadow: 0 16px 40px rgba(10, 7, 24, 0.35);
 }
 
 .bar-chart {
@@ -345,11 +345,11 @@
 }
 
 .list-card {
-  background: rgba(23, 26, 46, 0.95);
+  background: #261c38;
   padding: 20px;
   border-radius: 16px;
-  border: 1px solid rgba(98, 103, 155, 0.15);
-  box-shadow: 0 12px 32px rgba(10, 14, 35, 0.35);
+  border: 1px solid #2c2048;
+  box-shadow: 0 16px 40px rgba(10, 7, 24, 0.35);
 }
 
 .list-card ol {
@@ -366,10 +366,10 @@
   grid-template-columns: 54px minmax(0, 1fr) auto;
   gap: 12px;
   align-items: center;
-  background: rgba(13, 16, 32, 0.65);
+  background: #1d1430;
   padding: 14px 16px;
   border-radius: 12px;
-  border: 1px solid rgba(98, 103, 155, 0.1);
+  border: 1px solid #2c2048;
 }
 
 .item-index {
