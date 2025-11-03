@@ -12,7 +12,10 @@ export class ChatServiceFacade {
   activeChatId$ = new BehaviorSubject<string | null>(null);
   messages$ = new BehaviorSubject<MensajeDto[]>([]);
   unreadTotal$ = this.chats$.pipe(
-    map(list => (list || []).reduce((acc, c) => acc + (c.unreadCount || 0), 0))
+    // Excluir chats silenciados del total de no leídos
+    map(list => (list || [])
+      .filter(c => !c.muted)
+      .reduce((acc, c) => acc + (c.unreadCount || 0), 0))
   );
   // typing deshabilitado para ahorrar recursos
   // typing$ = new BehaviorSubject<boolean>(false);
