@@ -1,51 +1,132 @@
 <div class="backup-container">
-<!-- Actividad Reciente -->
-<section class="backup-section">
+  <!-- Actividad Reciente -->
+  <section class="backup-section">
     <h2 class="section-title">Actividad Reciente</h2>
     <app-data-table
-    [columns]="operacionesColumns">
+      [columns]="operacionesColumns"
+      [data]="operaciones()">
     </app-data-table>
-</section>
+  </section>
 
-<!-- Backup -->
-<section class="backup-section">
+  <!-- Backup -->
+  <section class="backup-section">
     <h2 class="section-title">Backup</h2>
     <div class="backup-actions">
-    <app-form-button
-        label="Realizar Backup manual"
+      <app-form-button
+        label="Realizar backup manual"
         variant="primary"
         size="large"
         icon="fas fa-download"
         (clicked)="realizarBackupManual()">
-    </app-form-button>
+      </app-form-button>
     </div>
-</section>
+  </section>
 
-<!-- Recuperación -->
-<section class="backup-section">
+  <!-- Recuperación -->
+  <section class="backup-section">
     <h2 class="section-title">Recuperación</h2>
     <div class="backup-actions">
-    <app-form-button
-        label="Realizar Recuperación"
+      <app-form-button
+        label="Realizar recuperación"
         variant="primary"
         size="large"
         icon="fas fa-upload"
         (clicked)="realizarRecuperacion()">
-    </app-form-button>
+      </app-form-button>
     </div>
-</section>
+  </section>
 
-<!-- Panel de Administración de AWS -->
-<section class="backup-section pb-4">
+  <!-- Panel de Administración de AWS -->
+  <section class="backup-section pb-4">
     <h2 class="section-title">Panel de Administración de AWS</h2>
     <div class="backup-actions">
-    <app-form-button
-        label="Ir al Panel de Administración de AWS"
+      <app-form-button
+        label="Ir al panel de administración de AWS"
         variant="primary"
         size="large"
         icon="fas fa-external-link-alt"
         (clicked)="irPanelAWS()">
-    </app-form-button>
+      </app-form-button>
     </div>
-</section>
+  </section>
+
+  @if (backupModalOpen()) {
+    <div class="modal-overlay" (click)="cerrarBackupModal()">
+      <div class="modal-panel" (click)="$event.stopPropagation()">
+        <button
+          type="button"
+          class="modal-close"
+          aria-label="Cerrar"
+          (click)="cerrarBackupModal()">
+          <i class="fas fa-times"></i>
+        </button>
+        <h3 class="modal-title">Por favor, introducir un nombre para la copia de seguridad</h3>
+        <form class="modal-form" (ngSubmit)="confirmarBackup()">
+          <app-form-input
+            label="Nombre del backup"
+            inputId="backup-name"
+            placeholder="Ej: Backup-03-11-2025"
+            [(ngModel)]="backupName"
+            [ngModelOptions]="{standalone: true}"
+            [disabled]="backupSubmitting()">
+          </app-form-input>
+          <div class="modal-actions">
+            <app-form-button
+              type="submit"
+              label="Confirmar"
+              variant="primary"
+              [disabled]="backupSubmitting() || !backupName.trim()">
+            </app-form-button>
+            <app-form-button
+              type="button"
+              label="Cancelar"
+              variant="secondary"
+              [disabled]="backupSubmitting()"
+              (clicked)="cerrarBackupModal()">
+            </app-form-button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  @if (restoreModalOpen()) {
+    <div class="modal-overlay" (click)="cerrarRestoreModal()">
+      <div class="modal-panel" (click)="$event.stopPropagation()">
+        <button
+          type="button"
+          class="modal-close"
+          aria-label="Cerrar"
+          (click)="cerrarRestoreModal()">
+          <i class="fas fa-times"></i>
+        </button>
+        <h3 class="modal-title">Por favor, introducir un nombre para la recuperación</h3>
+        <form class="modal-form" (ngSubmit)="confirmarRestore()">
+          <app-form-input
+            label="Nombre de recuperación"
+            inputId="restore-name"
+            placeholder="Ej: Restore-03-11-2025"
+            [(ngModel)]="restoreName"
+            [ngModelOptions]="{standalone: true}"
+            [disabled]="restoreSubmitting()">
+          </app-form-input>
+          <div class="modal-actions">
+            <app-form-button
+              type="submit"
+              label="Confirmar"
+              variant="primary"
+              [disabled]="restoreSubmitting() || !restoreName.trim()">
+            </app-form-button>
+            <app-form-button
+              type="button"
+              label="Cancelar"
+              variant="secondary"
+              [disabled]="restoreSubmitting()"
+              (clicked)="cerrarRestoreModal()">
+            </app-form-button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
 </div>
