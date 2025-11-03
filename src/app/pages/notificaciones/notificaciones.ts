@@ -4,6 +4,11 @@ import { Router, RouterModule } from '@angular/router';
 import { NotificationApiService } from '../../core/services/notification-api.service';
 import { NotificacionDto } from '../../core/models/notification.models';
 import { UserService } from '../../services/user.service';
+import Swal from 'sweetalert2';
+import { ColaboracionApiService, EstadoColaboracion } from '../../core/services/colaboracion-api.service';
+import { switchMap } from 'rxjs/operators';
+
+type NotificationItem = NotificacionDto & { read: boolean; collabProcessed?: boolean };
 
 @Component({
   selector: 'app-notificaciones',
@@ -13,10 +18,10 @@ import { UserService } from '../../services/user.service';
   styleUrl: './notificaciones.scss'
 })
 export class Notificaciones implements OnInit, OnDestroy {
-  notifications: (NotificacionDto & { read: boolean })[] = [];
+  notifications: NotificationItem[] = [];
   loading = true;
   activeFilter: 'all' | 'unread' = 'all';
-  filteredNotifications: (NotificacionDto & { read: boolean })[] = [];
+  filteredNotifications: NotificationItem[] = [];
   
   // Mapa de avatars por ID de usuario
   avatarMap: Record<string, string> = {};
@@ -25,16 +30,115 @@ export class Notificaciones implements OnInit, OnDestroy {
   constructor(
     private api: NotificationApiService, 
     private router: Router,
-    private userService: UserService
+    private userService: UserService,
+    private colaboracionApi: ColaboracionApiService
   ) {}
 
   ngOnInit(): void {
     this.loadNotifications();
   }
 
+  isCollaborationInvite(notification: NotificationItem): boolean {
+    const normalizedType = this.normalize(notification.tipo || '');
+    if (normalizedType.includes('invitacion a colaborar')) {
+      return true;
+    }
+    const normalizedContent = this.normalize(notification.contenidoNotificacion || '');
+    return normalizedContent.includes('invitacion a colaborar');
+  }
+
+  onAcceptInvite(event: Event, notification: NotificationItem): void {
+    event.stopPropagation();
+    this.procesarInvitacion(notification, 'ACEPTADA', {
+      title: 'Colaboracion aceptada',
+      text: 'Has aceptado la invitacion exitosamente.',
+      icon: 'success'
+    });
+  }
+
+  onRejectInvite(event: Event, notification: NotificationItem): void {
+    event.stopPropagation();
+    this.procesarInvitacion(notification, 'RECHAZADA', {
+      title: 'Colaboracion rechazada',
+      text: 'Has rechazado la invitacion exitosamente.',
+      icon: 'info'
+    });
+  }
+
+  private procesarInvitacion(
+    notification: NotificationItem,
+    nuevoEstado: EstadoColaboracion,
+    feedback: { title: string; text: string; icon: 'success' | 'info' }
+  ): void {
+    const eventoId = notification.eventoRelacionado?.id || notification.idEvento || null;
+    const usuarioId = this.userService.getIdUsuarioActual();
+
+    if (!eventoId) {
+      Swal.fire({
+        icon: 'error',
+        title: 'No se encontro el evento',
+        text: 'No pudimos identificar el evento asociado a la invitacion.',
+        confirmButtonText: 'Cerrar'
+      });
+      return;
+    }
+
+    if (!usuarioId) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Sesion requerida',
+        text: 'Debes iniciar sesion para gestionar colaboraciones.',
+        confirmButtonText: 'Iniciar sesion'
+      });
+      return;
+    }
+
+    Swal.fire({
+      title: 'Procesando...',
+      allowEscapeKey: false,
+      allowOutsideClick: false,
+      didOpen: () => {
+        Swal.showLoading();
+      }
+    });
+
+    this.colaboracionApi.buscarPorUsuarioEventoEstado(usuarioId, eventoId, 'PENDIENTE')
+      .pipe(
+        switchMap(colaboracion => this.colaboracionApi.actualizarEstado(colaboracion, nuevoEstado))
+      )
+      .subscribe({
+        next: () => {
+          Swal.close();
+          this.markAsRead(notification);
+          notification.read = true;
+          notification.collabProcessed = true;
+          Swal.fire({
+            icon: feedback.icon,
+            title: feedback.title,
+            text: feedback.text,
+            confirmButtonText: 'Entendido'
+          });
+        },
+        error: (error) => {
+          Swal.close();
+          let message = 'Ocurrio un error al procesar la invitacion. Intentalo nuevamente.';
+          if (error instanceof Error && error.message === 'COLABORACION_NO_ENCONTRADA') {
+            message = 'No encontramos una colaboracion pendiente para este evento. Es posible que ya haya sido gestionada.';
+          }
+
+          Swal.fire({
+            icon: 'error',
+            title: 'No se pudo completar la accion',
+            text: message,
+            confirmButtonText: 'Cerrar'
+          });
+        }
+      });
+  }
+
   private loadNotifications(): void {
     this.loading = true;
-    // Obtener recientes (como "todas") y no leídas para marcar estado
+    // Obtener recientes (como "todas") y no leidas para marcar estado
     const recentLimit = 50;
     this.api.getRecent(recentLimit).subscribe({
       next: (all) => {
@@ -54,7 +158,7 @@ export class Notificaciones implements OnInit, OnDestroy {
             this.loading = false;
           },
           error: () => {
-            // Si falla unread, mostrar todas como leídas para evitar falsos badges
+            // Si falla unread, mostrar todas como leidas para evitar falsos badges
             this.notifications = (all || []).map(n => ({ ...n, read: true }));
             this.applyFilter(this.activeFilter);
             this.loadAvatars();
@@ -93,7 +197,7 @@ export class Notificaciones implements OnInit, OnDestroy {
           this._avatarObjectUrls.push(url);
         },
         error: () => {
-          // Sin avatar - se usará placeholder por defecto
+          // Sin avatar - se usara placeholder por defecto
         }
       });
     });
@@ -108,7 +212,7 @@ export class Notificaciones implements OnInit, OnDestroy {
     }
   }
 
-  markAsRead(notification: NotificacionDto & { read: boolean }): void {
+  markAsRead(notification: NotificationItem): void {
     if (notification.read) return;
     const id = notification.id;
     this.api.markRead([id]).subscribe({
@@ -116,7 +220,7 @@ export class Notificaciones implements OnInit, OnDestroy {
         notification.read = true;
       },
       error: () => {
-        // fallback visual: mantener como no leída si falla
+        // fallback visual: mantener como no leida si falla
       }
     });
   }
@@ -133,7 +237,7 @@ export class Notificaciones implements OnInit, OnDestroy {
   }
 
   getIconForType(type?: string): string {
-    const t = (type || '').toLowerCase();
+    const t = this.normalize(type || '');
     switch (t) {
       case 'follow': return 'bi-person-plus';
       case 'like': return 'bi-heart';
@@ -143,7 +247,6 @@ export class Notificaciones implements OnInit, OnDestroy {
       case 'interes en evento':
       case 'interesado':
       case 'interesado en evento':
-      case 'invitación a colaborar':
       case 'invitacion a colaborar':
         return 'bi-calendar-event';
       case 'system': return 'bi-bell';
@@ -171,11 +274,11 @@ export class Notificaciones implements OnInit, OnDestroy {
     }
   }
 
-  open(n: NotificacionDto & { read: boolean }) {
-    // Marca como leída y navega al destino según el tipo
+  open(n: NotificationItem) {
+    // Marca como leida y navega al destino segun el tipo
     this.markAsRead(n);
 
-    const tipo = (n.tipo || '').toLowerCase();
+    const tipo = this.normalize(n.tipo || '');
     const isFollow = this.isFollowType(tipo);
 
     // Si es de seguimiento y falta username, resolverlo por ID
@@ -219,7 +322,7 @@ export class Notificaciones implements OnInit, OnDestroy {
   }
 
   private determineNavigationUrl(n: NotificacionDto): string {
-    // Si ya tiene actionUrl específica, úsala
+    // Si ya tiene actionUrl especifica, usala
     if (n.actionUrl) {
       return n.actionUrl;
     }
@@ -240,9 +343,9 @@ export class Notificaciones implements OnInit, OnDestroy {
       case 'like':
       case 'comment':
       case 'comentario':
-        // Para likes y comentarios, podríamos ir al evento o al perfil según el contexto
+        // Para likes y comentarios, podriamos ir al evento o al perfil segun el contexto
         if (n.eventoRelacionado?.id) {
-          return `/calendario`; // O la ruta específica del evento si existe
+          return `/calendario`; // O la ruta especifica del evento si existe
         } else if (n.usuarioEmisor?.username) {
           return `/profile/${n.usuarioEmisor.username}`;
         }
@@ -253,17 +356,16 @@ export class Notificaciones implements OnInit, OnDestroy {
       case 'interes en evento':
       case 'interesado':
       case 'interesado en evento':
-      case 'invitación a colaborar':
       case 'invitacion a colaborar':
-        // Para eventos, ir al calendario o al evento específico
+        // Para eventos, ir al calendario o al evento especifico
         if (n.eventoRelacionado?.id) {
-          return `/calendario`; // O la ruta específica del evento si existe
+          return `/calendario`; // O la ruta especifica del evento si existe
         }
         return `/calendario`;
         
       case 'system':
       case 'sistema':
-        // Para notificaciones del sistema, ir a mis eventos o configuración
+        // Para notificaciones del sistema, ir a mis eventos o configuracion
         return `/mis-eventos`;
         
       default:

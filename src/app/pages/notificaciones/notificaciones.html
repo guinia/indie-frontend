@@ -54,6 +54,22 @@
               {{notification.contenidoNotificacion}}
             </div>
             <div class="notification-time">{{notification.createdAt | date:'short'}}</div>
+            @if (isCollaborationInvite(notification) && !notification.collabProcessed) {
+              <div class="collaboration-actions">
+                <button
+                  type="button"
+                  class="btn-action accept"
+                  (click)="onAcceptInvite($event, notification)">
+                  Aceptar
+                </button>
+                <button
+                  type="button"
+                  class="btn-action reject"
+                  (click)="onRejectInvite($event, notification)">
+                  Rechazar
+                </button>
+              </div>
+            }
           </div>
           
           @if (!notification.read) {
