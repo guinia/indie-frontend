@@ -4,6 +4,7 @@ export interface NotificacionDto {
   createdAt?: string;
   actionUrl?: string;
   tipo?: string;
+  idEvento?: string;
   // Estado de lectura (opcional; derivado si no viene del backend)
   leida?: boolean;
   // Información del usuario que generó la notificación
