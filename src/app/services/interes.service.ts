@@ -1,4 +1,4 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+﻿import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable, of, catchError, map } from 'rxjs';
 import { environment } from '../../environments/environment';
@@ -21,11 +21,49 @@ interface InteresResponse {
 })
 export class InteresService {
   private apiUrl = `${environment.apiUrl}/api/eventos/interes`;
-
+  // Caches e in-flight requests para reducir llamadas repetidas
+  private countCache = new Map<string, { v: number; t: number }>();
+  private statusCache = new Map<string, { v: { interesado: boolean; cantidadInteresados: number }; t: number }>();
+  private inflightCount = new Map<string, Observable<number>>();
+  private inflightStatus = new Map<string, Observable<{interesado: boolean, cantidadInteresados: number}>>();
+  private readonly TTL_MS = 30000; // 30s
   constructor(
     private http: HttpClient,
     private userService: UserService
   ) { }
+
+  // ======= Métodos cacheados para reducir llamadas =======
+  obtenerCantidadInteresadosCached(idEvento: string): Observable<number> {
+    const now = Date.now();
+    const cached = this.countCache.get(idEvento);
+    if (cached && (now - cached.t) < this.TTL_MS) {
+      return of(cached.v);
+    }
+    const inflight = this.inflightCount.get(idEvento);
+    if (inflight) return inflight;
+    const req = this.obtenerCantidadInteresados(idEvento).pipe(
+      map(val => { this.countCache.set(idEvento, { v: val, t: Date.now() }); this.inflightCount.delete(idEvento); return val; }),
+      catchError(() => { this.inflightCount.delete(idEvento); return of(0); })
+    );
+    this.inflightCount.set(idEvento, req);
+    return req;
+  }
+
+  consultarEstadoCached(idEvento: string): Observable<{interesado: boolean, cantidadInteresados: number}> {
+    const now = Date.now();
+    const cached = this.statusCache.get(idEvento);
+    if (cached && (now - cached.t) < this.TTL_MS) {
+      return of(cached.v);
+    }
+    const inflight = this.inflightStatus.get(idEvento);
+    if (inflight) return inflight;
+    const req = this.consultarEstado(idEvento).pipe(
+      map(val => { this.statusCache.set(idEvento, { v: val, t: Date.now() }); this.inflightStatus.delete(idEvento); return val; }),
+      catchError(() => { this.inflightStatus.delete(idEvento); return of({ interesado: false, cantidadInteresados: 0 }); })
+    );
+    this.inflightStatus.set(idEvento, req);
+    return req;
+  }
 
   /**
    * Marca interés en un evento

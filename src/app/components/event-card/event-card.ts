@@ -109,7 +109,7 @@ export class EventCard implements OnInit {
     }
     
     if (typeof this.id === 'string') {
-      this.interesService.consultarEstado(this.id).subscribe({
+      this.interesService.consultarEstadoCached(this.id).subscribe({
         next: (result) => {
           this.isInterested = result.interesado;
           this.interested = result.cantidadInteresados;

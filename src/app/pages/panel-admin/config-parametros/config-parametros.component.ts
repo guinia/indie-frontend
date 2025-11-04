@@ -33,6 +33,7 @@ interface NotificationConfig {
   name: string;
   generaNotificacion: boolean;
   notificarPorMail: boolean;
+  diasPrevios?: number;
 }
 
 interface RecommendationConfig {
@@ -95,10 +96,13 @@ export class ConfigParametrosPage implements OnInit {
   };
 
   notifications: NotificationConfig[] = [];
+  // Parámetro: días previos para notificar proximidad de eventos
+  proximityDays: number = 2;
 
   notificationColumns: TableColumn[] = [
     { key: 'name', label: 'Actividad' },
     { key: 'generaNotificacion', label: 'Genera notificacion', type: 'checkbox' },
+    { key: 'diasPrevios', label: 'Días previos', type: 'number', checkboxDisabled: (row) => (row?.name || '').toLowerCase() !== 'proximidad de eventos' },
     { key: 'notificarPorMail', label: 'Notificar por mail', type: 'checkbox' }
   ];
 
@@ -307,6 +311,14 @@ export class ConfigParametrosPage implements OnInit {
       addConfiguracion(`Notificaciones - ${notification.name} - notificarPorMail`, notification.notificarPorMail);
     }
 
+    // Guardar parámetro de proximidad (0 desactiva notificación anticipada)
+    const proxRow = this.notifications.find(n => (n.name || '').toLowerCase() === 'proximidad de eventos');
+    const days = Number(proxRow?.diasPrevios ?? this.proximityDays);
+    const safeDays = Number.isFinite(days) && days >= 0 ? Math.trunc(days) : 2;
+    this.proximityDays = safeDays;
+    if (proxRow) proxRow.diasPrevios = safeDays;
+    addConfiguracion('Notificaciones - Proximidad de eventos - dias previos', safeDays > 0, safeDays);
+
     for (const recommendation of this.recommendations) {
       const prefix = recommendation.sourcePrefix ?? (recommendation.group === 'order' ? 'Orden - ' : 'Filtro - ');
       addConfiguracion(`Recomendaciones - ${prefix}${recommendation.name}`, recommendation.enabled);
@@ -439,7 +451,16 @@ export class ConfigParametrosPage implements OnInit {
           continue;
         }
         const notifName = segments[0];
-        const entry = notificationsMap.get(notifName) ?? { name: notifName, generaNotificacion: false, notificarPorMail: false };
+        const entry = notificationsMap.get(notifName) ?? { name: notifName, generaNotificacion: false, notificarPorMail: false } as NotificationConfig;
+        // Capturar parámetro de días previos para proximidad
+        if (segments.length >= 2 && notifName.toLowerCase() === 'proximidad de eventos' && segments[1].toLowerCase() === 'dias previos') {
+          const parsed = Number(item.valor);
+          const days = Number.isFinite(parsed) && parsed >= 0 ? Math.trunc(parsed) : 2;
+          this.proximityDays = days;
+          entry.diasPrevios = days;
+          notificationsMap.set(notifName, entry);
+          continue;
+        }
         const property = (segments[1] ?? '').toLowerCase();
         if (property === 'genera') {
           entry.generaNotificacion = !!item.activo;
@@ -524,6 +545,9 @@ export class ConfigParametrosPage implements OnInit {
       return groupDiff !== 0 ? groupDiff : a.name.localeCompare(b.name);
     });
 
+    // Enforce exclusivity and at least one enabled per pair
+    this.normalizeRecommendationExclusivity();
+
     const reportGroups: ReportConfig[] = Array.from(reportsMap.entries())
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([category, entries]) => ({
@@ -571,5 +595,66 @@ export class ConfigParametrosPage implements OnInit {
     }
 
     return 'Error desconocido.';
+  }
+
+  // ================= Recomendaciones: Exclusividad =================
+  onRecommendationFilterToggle(item: RecommendationConfig, value: boolean): void {
+    if (!item || item.group !== 'filter') return;
+    item.enabled = !!value;
+    this.applyExclusiveRuleFor(item);
+  }
+
+  private normalizeRecommendationExclusivity(): void {
+    // Usuarios: Mas seguidores vs Eventos recien creados
+    const usuariosSeg = this.findRecommendation('Usuarios - Mas seguidores');
+    const usuariosRec = this.findRecommendation('Usuarios - Eventos recien creados');
+    if (usuariosSeg && usuariosRec) {
+      if (!usuariosSeg.enabled && !usuariosRec.enabled) usuariosSeg.enabled = true;
+      if (usuariosSeg.enabled && usuariosRec.enabled) usuariosRec.enabled = false;
+    }
+
+    // Eventos: Mas proximos vs Mas interesados
+    const eventosProx = this.findRecommendation('Eventos - Mas proximos');
+    const eventosInt = this.findRecommendation('Eventos - Mas interesados');
+    if (eventosProx && eventosInt) {
+      if (!eventosProx.enabled && !eventosInt.enabled) eventosProx.enabled = true;
+      if (eventosProx.enabled && eventosInt.enabled) eventosInt.enabled = false;
+    }
+  }
+
+  private applyExclusiveRuleFor(changed: RecommendationConfig): void {
+    const name = (changed?.name || '').toLowerCase();
+    const isUsuariosSeg = name.includes('usuarios') && name.includes('mas seguidores');
+    const isUsuariosRec = name.includes('usuarios') && name.includes('eventos recien creados');
+    const isEventosProx = name.includes('eventos') && name.includes('mas proximos');
+    const isEventosInt = name.includes('eventos') && name.includes('mas interesados');
+
+    if (isUsuariosSeg || isUsuariosRec) {
+      const a = this.findRecommendation('Usuarios - Mas seguidores');
+      const b = this.findRecommendation('Usuarios - Eventos recien creados');
+      if (a && b) {
+        if (changed.enabled) {
+          (changed === a ? b : a).enabled = false;
+        } else {
+          if (!a.enabled && !b.enabled) (changed === a ? b : a).enabled = true;
+        }
+      }
+    }
+
+    if (isEventosProx || isEventosInt) {
+      const a = this.findRecommendation('Eventos - Mas proximos');
+      const b = this.findRecommendation('Eventos - Mas interesados');
+      if (a && b) {
+        if (changed.enabled) {
+          (changed === a ? b : a).enabled = false;
+        } else {
+          if (!a.enabled && !b.enabled) (changed === a ? b : a).enabled = true;
+        }
+      }
+    }
+  }
+
+  private findRecommendation(name: string): RecommendationConfig | undefined {
+    return this.recommendations.find(r => r.group === 'filter' && r.name.toLowerCase() === name.toLowerCase());
   }
 }

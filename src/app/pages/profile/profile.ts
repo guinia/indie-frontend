@@ -40,6 +40,7 @@ interface ProfileEvent {
   description: string;
   status?: 'creado' | 'borrador' | 'publicado' | 'finalizado';
   fechaHoraEvento?: string;
+  isColab?: boolean;
 }
 
 
@@ -497,12 +498,17 @@ export class ProfileComponent implements OnInit, OnDestroy {
   // =====================
   loadUpcomingEvents(): void {
     if (!this.perfil?.id) { return; }
-    this.eventoService.getEventosPublicadosPorUsuario(this.perfil.id).pipe(
+    // Incluir eventos donde el usuario es creador o colaborador (futuros)
+    this.eventoService.getEventosFuturosPorUsuario(this.perfil.id).pipe(
       switchMap((eventos: any[]) => {
         if (!eventos || eventos.length === 0) {
           return of([]);
         }
-        const eventObservables = eventos.map((evento: any) => {
+        // Opcional: deduplicar por id por seguridad
+        const uniqueById = new Map<string, any>();
+        eventos.forEach((e: any) => { if (e?.id) uniqueById.set(e.id, e); });
+        const list = Array.from(uniqueById.values());
+        const eventObservables = list.map((evento: any) => {
           const imagesObs = this.archivoEventoService.getImagenesEvento(evento.id).pipe(catchError(() => of([])));
           const collaboratorsObs = evento.colaboradoresIds && evento.colaboradoresIds.length > 0
             ? this.colaboradoresService.obtenerUsuariosPorIds(evento.colaboradoresIds).pipe(catchError(() => of([])))
@@ -516,13 +522,14 @@ export class ProfileComponent implements OnInit, OnDestroy {
       })
     ).subscribe({
       next: (results: any[]) => {
-        this.upcomingEvents = results.map((r: any) => {
+        const mapped = results.map((r: any) => {
           const e = r.evento;
           const fechaHora = new Date(e.fechaHoraEvento);
           let imageUrl = 'assets/logo/images/event' + (Math.floor(Math.random() * 3) + 1) + '.jpg';
           if (r.images && r.images.length > 0) {
             imageUrl = r.images[0].url;
           }
+          const isColab = Array.isArray(r.collaborators) && !!this.perfil?.id && r.collaborators.some((c: any) => c && c.id === this.perfil!.id);
           return {
             id: e.id,
             title: e.titulo,
@@ -537,9 +544,11 @@ export class ProfileComponent implements OnInit, OnDestroy {
             interested: Math.floor(Math.random() * 1000) + 200,
             description: e.descripcion || 'Sin descripción',
             status: 'publicado',
-            fechaHoraEvento: e.fechaHoraEvento
+            fechaHoraEvento: e.fechaHoraEvento,
+            isColab
           } as ProfileEvent;
         });
+        this.upcomingEvents = mapped.sort((a, b) => new Date(a.fechaHoraEvento || '').getTime() - new Date(b.fechaHoraEvento || '').getTime());
       },
       error: () => {
         this.upcomingEvents = [];
