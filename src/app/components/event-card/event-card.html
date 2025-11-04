@@ -8,7 +8,11 @@
     <app-image-display [src]="image" [altText]="title"></app-image-display>
   </div>
   <div class="event-details">
-    <h3>{{title}} @if (status !== 'creado' && showStatusLabel) {<span class="event-status">[{{status | uppercase}}]</span>}</h3>
+    <h3>
+      {{title}}
+      @if (status !== 'creado' && showStatusLabel) {<span class="event-status">[{{status | uppercase}}]</span>}
+      @if (isCollaborator) {<span class="collab-badge">Colaborador</span>}
+    </h3>
     <div class="organizers">
       <div>
         <h4>Creador</h4>
@@ -71,7 +75,9 @@
   [showEditButton]="showEditButton"
   [showStatusLabel]="showStatusLabel"
   [showDeleteButton]="showDeleteButton"
+  [isCollaborator]="isCollaborator"
   (closed)="closeEventModal()"
   (interestChanged)="onInterestChanged($event)"
+  (renunciar)="onRenunciar()"
   (edited)="onDraftEdited($event)"
 ></app-event-detail-modal>

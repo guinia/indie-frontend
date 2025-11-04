@@ -164,6 +164,27 @@ $white: #ffffff;
   }
 }
 
+.leave-button {
+  background-color: #f39c12; // Orange for leave/cancel
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  transition: background-color 0.2s, transform 0.1s ease;
+
+  &:hover {
+    background-color: color.adjust(#f39c12, $lightness: -8%);
+    transform: scale(1.05);
+  }
+
+  i { font-size: 16px; }
+}
+
 // Event date badge (purple banner)
 .event-date-badge {
   position: absolute;
@@ -217,7 +238,7 @@ $white: #ffffff;
 
 // White inner content container
 .inner-content {
-  background-color: rgba(255, 255, 255, 0.95);
+  background-color: rgba(255, 255, 255, 0.897);
   border-radius: 8px;
   padding: 1rem;
   margin-top: 0.5rem;
@@ -301,7 +322,9 @@ $white: #ffffff;
     flex: 1;
     margin-bottom: 1.5rem;
     overflow-y: auto;
-    padding-right: 0.75rem;
+    padding: 0.75rem;
+    border: 1px solid #0000000e;
+    border-radius: 6px;
     
     p {
       font-size: 0.9rem;
