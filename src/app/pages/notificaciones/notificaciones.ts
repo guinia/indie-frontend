@@ -1,13 +1,15 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+﻿import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { NotificationApiService } from '../../core/services/notification-api.service';
 import { NotificationPreferencesApiService, NotificationPreferenceItem } from '../../core/services/notification-preferences-api.service';
 import { NotificacionDto } from '../../core/models/notification.models';
 import { UserService } from '../../services/user.service';
+import { PermissionService } from '../../services/permission.service';
 import Swal from 'sweetalert2';
 import { ColaboracionApiService, EstadoColaboracion } from '../../core/services/colaboracion-api.service';
 import { switchMap } from 'rxjs/operators';
+import { PublicConfigService, NotificationsPublicConfig } from '../../core/services/public-config.service';
 
 type NotificationItem = NotificacionDto & { read: boolean; collabProcessed?: boolean };
 
@@ -27,29 +29,82 @@ export class Notificaciones implements OnInit, OnDestroy {
   prefLoading = true;
   preferences: NotificationPreferenceItem[] = [];
   prefDirty = false;
+  private allPreferences: NotificationPreferenceItem[] = [];
   
   // Mapa de avatars por ID de usuario
   avatarMap: Record<string, string> = {};
   private _avatarObjectUrls: string[] = [];
+  // Admin config maps
+  private _emailByType: Record<string, boolean> = {};
+  private _disabledByType: Record<string, boolean> = {};
+  // Preferencias de email por tipo (UI state)
+  emailPrefs: Record<string, boolean> = {};
   
   constructor(
     private api: NotificationApiService, 
     private router: Router,
     private userService: UserService,
     private colaboracionApi: ColaboracionApiService,
-    private prefApi: NotificationPreferencesApiService
+    private prefApi: NotificationPreferencesApiService,
+    public perm: PermissionService,
+    private publicCfg: PublicConfigService
   ) {}
 
   ngOnInit(): void {
     this.loadPreferences();
     this.loadNotifications();
+    this.loadNotificationsAdminConfig();
+  }
+
+  private loadNotificationsAdminConfig(): void {
+    try {
+      this.publicCfg.loadNotificationsConfig();
+      this.publicCfg.notificationsConfig$().subscribe((cfg: NotificationsPublicConfig | null) => {
+        const emailMap: Record<string, boolean> = {};
+        const disMap: Record<string, boolean> = {};
+        for (const it of (cfg?.items || [])) {
+          const key = this.normalize(it.name || '');
+          emailMap[key] = !!it.notificarPorMail;
+          disMap[key] = it.generaNotificacion === false;
+        }
+        this._emailByType = emailMap;
+        this._disabledByType = disMap;
+        // Completar emailPrefs con defaults admin si faltan entradas
+        try {
+          for (const it of this.allPreferences || []) {
+            const key = this.normalize(it.tipo);
+            if (!(key in this.emailPrefs)) {
+              this.emailPrefs[key] = !!emailMap[key];
+            }
+          }
+        } catch {}
+      });
+    } catch {
+      // if public endpoint is unavailable, ignore
+      this._emailByType = {};
+      this._disabledByType = {};
+    }
   }
 
   private loadPreferences(): void {
     this.prefLoading = true;
     this.prefApi.getMine().subscribe({
       next: (res) => {
-        this.preferences = (res?.items || []).map(it => ({ tipo: it.tipo, enabled: !!it.enabled }));
+        // Guardar todas las preferencias recibidas
+        const all = (res?.items || []).map(it => ({ tipo: it.tipo, enabled: !!it.enabled }));
+        // Conservar copia completa para no perder estado al guardar
+        this.allPreferences = all;
+        // Mostrar/ocultar "Nuevo comentario" segÃºn permiso "Perfil publico"
+        const canShowNewComment = this.perm.has('Perfil publico');
+        this.preferences = all.filter(p => canShowNewComment || !this.isNewCommentPref(p.tipo));
+        // Inicializar preferencias de email por tipo
+        this.emailPrefs = {};
+        for (const it of all) {
+          const key = this.normalize(it.tipo);
+          const adminDefault = !!this._emailByType[key];
+          const value = typeof (it as any).email === 'boolean' ? !!(it as any).email : adminDefault;
+          this.emailPrefs[key] = value;
+        }
         this.prefLoading = false;
       },
       error: () => { this.preferences = []; this.prefLoading = false; }
@@ -57,15 +112,45 @@ export class Notificaciones implements OnInit, OnDestroy {
   }
 
   togglePref(item: NotificationPreferenceItem): void {
+    if (this.isDisabledByAdmin(item.tipo)) return;
     item.enabled = !item.enabled;
     this.prefDirty = true;
   }
 
   savePrefs(): void {
     if (!this.prefDirty) return;
-    const items = this.preferences.map(p => ({ tipo: p.tipo, enabled: !!p.enabled }));
-    this.prefApi.updateMine(items).subscribe({
-      next: (res) => { this.preferences = (res?.items || []); this.prefDirty = false; },
+    // Mezclar cambios visibles sobre el conjunto completo original
+    const all: NotificationPreferenceItem[] = this.allPreferences || [];
+    const mapVisible = new Map(
+      this.preferences.map(p => [this.normalize(p.tipo), !!p.enabled] as const)
+    );
+    const payload = (all.length ? all : this.preferences).map(p => {
+      const key = this.normalize(p.tipo);
+      const enabled = mapVisible.has(key) ? (mapVisible.get(key) as boolean) : !!p.enabled;
+      const obj: any = { tipo: p.tipo, enabled };
+      if (this.isEmailConfigurable(p.tipo)) {
+        obj.email = this.getEmailPref(p.tipo);
+      }
+      return obj;
+    });
+
+    this.prefApi.updateMine(payload).subscribe({
+      next: (res) => {
+        // Actualizar copia completa y vista con la misma lÃ³gica de permiso
+        const updatedAll = (res?.items || []).map(it => ({ tipo: it.tipo, enabled: !!it.enabled, email: (it as any).email }));
+        this.allPreferences = updatedAll;
+        const canShowNewComment = this.perm.has('Perfil publico');
+        this.preferences = updatedAll.filter(p => canShowNewComment || !this.isNewCommentPref(p.tipo));
+        // Actualizar mapa de email segun respuesta o defaults admin
+        this.emailPrefs = {};
+        for (const it of updatedAll) {
+          const key = this.normalize(it.tipo);
+          const adminDefault = !!this._emailByType[key];
+          const value = typeof (it as any).email === 'boolean' ? !!(it as any).email : adminDefault;
+          this.emailPrefs[key] = value;
+        }
+        this.prefDirty = false;
+      },
       error: () => { Swal.fire({ icon: 'error', title: 'No se pudieron guardar preferencias' }); }
     });
   }
@@ -361,7 +446,34 @@ export class Notificaciones implements OnInit, OnDestroy {
     }
 
     const url = this.determineNavigationUrl(n);
+    if (url.startsWith('/profile/')) {
+      const parts = url.split('/');
+      const username = parts[parts.length - 1];
+      if (username) {
+        this.userService.getPerfilPorUsername(username).subscribe({
+          next: () => this.router.navigateByUrl(url),
+          error: () => {
+            const fb = this.computeFallbackUrl(n);
+            this.router.navigateByUrl(fb);
+          }
+        });
+        return;
+      }
+    }
     this.router.navigateByUrl(url);
+  }
+
+  private computeFallbackUrl(n: NotificacionDto): string {
+    // Preferir evento relacionado si existe
+    if (n.eventoRelacionado?.id) {
+      return '/calendario';
+    }
+    const tipo = this.normalize(n.tipo || '');
+    if (tipo.includes('coment')) {
+      return '/calendario';
+    }
+    // Último recurso: volver al centro de notificaciones
+    return '/configuracion-profile/notificaciones';
   }
 
   private isFollowType(tipo: string): boolean {
@@ -377,6 +489,48 @@ export class Notificaciones implements OnInit, OnDestroy {
       .normalize('NFD')
       .replace(/[\u0300-\u036f]+/g, '')
       .trim();
+  }
+
+  private isNewCommentPref(label: string): boolean {
+    const s = this.normalize(label);
+    // Solo coincidir con la preferencia especÃ­fica de nuevo comentario
+    return s.includes('nuevo comentario');
+  }
+
+  // Admin config helpers for preferences
+  hasEmailInfo(label: string): boolean {
+    const key = this.normalize(label);
+    return Object.prototype.hasOwnProperty.call(this._emailByType, key);
+  }
+
+  isEmailEnabledFor(label: string): boolean {
+    const key = this.normalize(label);
+    return !!this._emailByType[key];
+  }
+
+  isDisabledByAdmin(label: string): boolean {
+    const key = this.normalize(label);
+    return !!this._disabledByType[key];
+  }
+
+  isEmailConfigurable(label: string): boolean {
+    const key = this.normalize(label);
+    return this._emailByType[key] === true;
+  }
+
+  getEmailPref(label: string): boolean {
+    const key = this.normalize(label);
+    const adminDefault = !!this._emailByType[key];
+    const val = this.emailPrefs[key];
+    return typeof val === 'boolean' ? val : adminDefault;
+  }
+
+  toggleEmailPref(item: NotificationPreferenceItem): void {
+    if (!this.isEmailConfigurable(item.tipo)) return;
+    const key = this.normalize(item.tipo);
+    const current = this.getEmailPref(item.tipo);
+    this.emailPrefs[key] = !current;
+    this.prefDirty = true;
   }
 
   private determineNavigationUrl(n: NotificacionDto): string {
