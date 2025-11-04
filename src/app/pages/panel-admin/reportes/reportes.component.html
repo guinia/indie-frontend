@@ -39,132 +39,150 @@
     </div>
   }
 
-  @if (!isLoading && reporte) {
-    <section class="summary-grid">
-      <div class="summary-card line-card">
-        <div class="card-header">
-          <h2>Usuarios creados</h2>
-          <span class="range">Total: {{ getTotalSerie(reporte.usuariosCreadosSerie) | number }}</span>
-        </div>
-        <div class="line-chart">
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-            <polyline class="line" [attr.points]="getLinePoints(reporte.usuariosCreadosSerie)" />
-          </svg>
-          <div class="line-chart-points">
-            @for (dato of reporte.usuariosCreadosSerie; track trackTemporal($index, dato); let idx = $index) {
-              <span
-                class="point"
-                [style.left.%]="getPointCoordinate(reporte.usuariosCreadosSerie, idx, 'x')"
-                [style.top.%]="getPointCoordinate(reporte.usuariosCreadosSerie, idx, 'y')"
-              ></span>
-              <span
-                class="point-value"
-                [style.left.%]="getPointCoordinate(reporte.usuariosCreadosSerie, idx, 'x')"
-                [style.top.%]="getPointCoordinate(reporte.usuariosCreadosSerie, idx, 'y')"
-              >
-                {{ dato.valor | number }}
-              </span>
-            }
-          </div>
-          <div class="line-chart-labels">
-            @for (dato of reporte.usuariosCreadosSerie; track trackTemporal($index, dato)) {
-              <span
-                class="axis-label"
-                [style.left.%]="getPointCoordinate(reporte.usuariosCreadosSerie, $index, 'x')"
-                [style.transform]="getAxisLabelTransform($index, reporte.usuariosCreadosSerie.length)"
-              >
-                {{ dato.label }}
-              </span>
-            }
-          </div>
-        </div>
-      </div>
-
-      <div class="summary-card sessions-card">
-        <div class="card-header">
-          <h2>Inicios de sesion</h2>
-          <span class="range">{{ reporte.fechaInicio }} - {{ reporte.fechaFin }}</span>
-        </div>
-        <div class="metric">{{ reporte.totalIniciosSesion | number }}</div>
-        <p class="helper">Total de autenticaciones realizadas durante el periodo seleccionado.</p>
-      </div>
-    </section>
-
-    <section class="charts-grid">
-      <div class="chart-card">
-        <div class="card-header">
-          <h2>Comentarios publicados</h2>
-        </div>
-        @let maxComentarios = getMaxValue(reporte.comentariosSerie);
-        <div class="bar-chart">
-          @for (dato of reporte.comentariosSerie; track trackTemporal($index, dato)) {
-            <div class="bar-item">
-              <span class="bar-value">{{ dato.valor | number }}</span>
-              <div class="bar-fill comentarios" [style.height.%]="getBarHeight(dato.valor, maxComentarios)"></div>
-              <span class="bar-label">{{ dato.label }}</span>
+  @if (!isLoading && reporte && reportConfigReady) {
+    @if (shouldShowSummarySection()) {
+      <section class="summary-grid">
+        @if (reportVisibility.usuariosCreados) {
+          <div class="summary-card line-card">
+            <div class="card-header">
+              <h2>Usuarios creados</h2>
+              <span class="range">Total: {{ getTotalSerie(reporte.usuariosCreadosSerie) | number }}</span>
             </div>
-          }
-        </div>
-      </div>
-
-      <div class="chart-card">
-        <div class="card-header">
-          <h2>Eventos publicados</h2>
-        </div>
-        @let maxEventos = getMaxValue(reporte.eventosPublicadosSerie);
-        <div class="bar-chart">
-          @for (dato of reporte.eventosPublicadosSerie; track trackTemporal($index, dato)) {
-            <div class="bar-item">
-              <span class="bar-value">{{ dato.valor | number }}</span>
-              <div class="bar-fill eventos" [style.height.%]="getBarHeight(dato.valor, maxEventos)"></div>
-              <span class="bar-label">{{ dato.label }}</span>
+            <div class="line-chart">
+              <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+                <polyline class="line" [attr.points]="getLinePoints(reporte.usuariosCreadosSerie)" />
+              </svg>
+              <div class="line-chart-points">
+                @for (dato of reporte.usuariosCreadosSerie; track trackTemporal($index, dato); let idx = $index) {
+                  <span
+                    class="point"
+                    [style.left.%]="getPointCoordinate(reporte.usuariosCreadosSerie, idx, 'x')"
+                    [style.top.%]="getPointCoordinate(reporte.usuariosCreadosSerie, idx, 'y')"
+                  ></span>
+                  <span
+                    class="point-value"
+                    [style.left.%]="getPointCoordinate(reporte.usuariosCreadosSerie, idx, 'x')"
+                    [style.top.%]="getPointCoordinate(reporte.usuariosCreadosSerie, idx, 'y')"
+                  >
+                    {{ dato.valor | number }}
+                  </span>
+                }
+              </div>
+              <div class="line-chart-labels">
+                @for (dato of reporte.usuariosCreadosSerie; track trackTemporal($index, dato)) {
+                  <span
+                    class="axis-label"
+                    [style.left.%]="getPointCoordinate(reporte.usuariosCreadosSerie, $index, 'x')"
+                    [style.transform]="getAxisLabelTransform($index, reporte.usuariosCreadosSerie.length)"
+                  >
+                    {{ dato.label }}
+                  </span>
+                }
+              </div>
             </div>
-          }
-        </div>
-      </div>
-    </section>
+          </div>
+        }
 
-    <section class="lists-grid">
-      <div class="list-card">
-        <div class="card-header">
-          <h2>Top 5 eventos con mas interesados</h2>
-        </div>
-        <ol>
-          @for (evento of reporte.eventosTop; track trackEvento($index, evento); let index = $index) {
-            <li>
-              <div class="item-index">#{{ index + 1 }}</div>
-              <div class="item-content">
-                <h3>{{ evento.titulo }}</h3>
-                <p class="description">{{ evento.descripcion }}</p>
-                <div class="meta">
-                  <span>{{ formatearFechaEvento(evento.fechaEvento) }}</span>
-                  <span>{{ evento.ubicacion }}</span>
+        @if (reportVisibility.iniciosSesion) {
+          <div class="summary-card sessions-card">
+            <div class="card-header">
+              <h2>Inicios de sesion</h2>
+              <span class="range">{{ reporte.fechaInicio }} - {{ reporte.fechaFin }}</span>
+            </div>
+            <div class="metric">{{ reporte.totalIniciosSesion | number }}</div>
+            <p class="helper">Total de autenticaciones realizadas durante el periodo seleccionado.</p>
+          </div>
+        }
+      </section>
+    }
+
+    @if (shouldShowChartsSection()) {
+      <section class="charts-grid">
+        @if (reportVisibility.comentarios) {
+          <div class="chart-card">
+            <div class="card-header">
+              <h2>Comentarios publicados</h2>
+            </div>
+            @let maxComentarios = getMaxValue(reporte.comentariosSerie);
+            <div class="bar-chart">
+              @for (dato of reporte.comentariosSerie; track trackTemporal($index, dato)) {
+                <div class="bar-item">
+                  <span class="bar-value">{{ dato.valor | number }}</span>
+                  <div class="bar-fill comentarios" [style.height.%]="getBarHeight(dato.valor, maxComentarios)"></div>
+                  <span class="bar-label">{{ dato.label }}</span>
                 </div>
-              </div>
-              <div class="item-value">{{ evento.interesados }} interesados</div>
-            </li>
-          }
-        </ol>
-      </div>
+              }
+            </div>
+          </div>
+        }
 
-      <div class="list-card">
-        <div class="card-header">
-          <h2>Top 5 usuarios con mas seguidores</h2>
-        </div>
-        <ol>
-          @for (usuario of reporte.usuariosTop; track trackUsuario($index, usuario); let index = $index) {
-            <li>
-              <div class="item-index">#{{ index + 1 }}</div>
-              <div class="item-content">
-                <h3>{{ usuario.nombre }}</h3>
-                <span class="username">@{{ usuario.username }}</span>
-              </div>
-              <div class="item-value">{{ usuario.seguidores | number }} seguidores</div>
-            </li>
-          }
-        </ol>
-      </div>
-    </section>
+        @if (reportVisibility.eventosPublicados) {
+          <div class="chart-card">
+            <div class="card-header">
+              <h2>Eventos publicados</h2>
+            </div>
+            @let maxEventos = getMaxValue(reporte.eventosPublicadosSerie);
+            <div class="bar-chart">
+              @for (dato of reporte.eventosPublicadosSerie; track trackTemporal($index, dato)) {
+                <div class="bar-item">
+                  <span class="bar-value">{{ dato.valor | number }}</span>
+                  <div class="bar-fill eventos" [style.height.%]="getBarHeight(dato.valor, maxEventos)"></div>
+                  <span class="bar-label">{{ dato.label }}</span>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </section>
+    }
+
+    @if (shouldShowListsSection()) {
+      <section class="lists-grid">
+        @if (reportVisibility.topEventos) {
+          <div class="list-card">
+            <div class="card-header">
+              <h2>Top 5 eventos con mas interesados</h2>
+            </div>
+            <ol>
+              @for (evento of reporte.eventosTop; track trackEvento($index, evento); let index = $index) {
+                <li>
+                  <div class="item-index">#{{ index + 1 }}</div>
+                  <div class="item-content">
+                    <h3>{{ evento.titulo }}</h3>
+                    <p class="description">{{ evento.descripcion }}</p>
+                    <div class="meta">
+                      <span>{{ formatearFechaEvento(evento.fechaEvento) }}</span>
+                      <span>{{ evento.ubicacion }}</span>
+                    </div>
+                  </div>
+                  <div class="item-value">{{ evento.interesados }} interesados</div>
+                </li>
+              }
+            </ol>
+          </div>
+        }
+
+        @if (reportVisibility.topUsuarios) {
+          <div class="list-card">
+            <div class="card-header">
+              <h2>Top 5 usuarios con mas seguidores</h2>
+            </div>
+            <ol>
+              @for (usuario of reporte.usuariosTop; track trackUsuario($index, usuario); let index = $index) {
+                <li>
+                  <div class="item-index">#{{ index + 1 }}</div>
+                  <div class="item-content">
+                    <h3>{{ usuario.nombre }}</h3>
+                    <span class="username">@{{ usuario.username }}</span>
+                  </div>
+                  <div class="item-value">{{ usuario.seguidores | number }} seguidores</div>
+                </li>
+              }
+            </ol>
+          </div>
+        }
+      </section>
+    }
   }
 
   @if (!isLoading && !reporte && !error) {

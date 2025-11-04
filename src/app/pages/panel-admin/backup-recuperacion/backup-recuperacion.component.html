@@ -67,7 +67,10 @@
             inputId="backup-name"
             placeholder="Ej: Backup-03-11-2025"
             [(ngModel)]="backupName"
+            (ngModelChange)="onBackupNameInput($event)"
             [ngModelOptions]="{standalone: true}"
+            [hasError]="backupNameHasError()"
+            [errorMessage]="backupNameErrorMessage()"
             [disabled]="backupSubmitting()">
           </app-form-input>
           <div class="modal-actions">
@@ -75,7 +78,7 @@
               type="submit"
               label="Confirmar"
               variant="primary"
-              [disabled]="backupSubmitting() || !backupName.trim()">
+              [disabled]="backupSubmitting() || !isBackupNameValid()">
             </app-form-button>
             <app-form-button
               type="button"
@@ -107,7 +110,10 @@
             inputId="restore-name"
             placeholder="Ej: Restore-03-11-2025"
             [(ngModel)]="restoreName"
+            (ngModelChange)="onRestoreNameInput($event)"
             [ngModelOptions]="{standalone: true}"
+            [hasError]="restoreNameHasError()"
+            [errorMessage]="restoreNameErrorMessage()"
             [disabled]="restoreSubmitting()">
           </app-form-input>
           <div class="modal-actions">
@@ -115,7 +121,7 @@
               type="submit"
               label="Confirmar"
               variant="primary"
-              [disabled]="restoreSubmitting() || !restoreName.trim()">
+              [disabled]="restoreSubmitting() || !isRestoreNameValid()">
             </app-form-button>
             <app-form-button
               type="button"
