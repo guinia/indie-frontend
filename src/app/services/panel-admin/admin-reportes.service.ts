@@ -1,7 +1,10 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams, HttpHeaders } from '@angular/common/http';
 import { Observable, of, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
+
+// Agregar tipos para exportación
+export type FormatoExportacionAdmin = 'pdf' | 'csv';
 
 export interface SerieTemporal {
   fecha: string;
@@ -146,18 +149,202 @@ export class AdminReportesService {
   }
 
   private mapearError(error: any): string {
+    console.error('Error detallado:', error);
+    console.error('Status:', error?.status);
+    console.error('URL:', error?.url);
+    console.error('Error message:', error?.error?.message);
+    
     if (error?.status === 0) {
-      return 'No se pudo contactar al servidor.';
+      return 'No se pudo contactar al servidor. Verifica que el backend esté ejecutándose en http://localhost:8080';
     }
 
     if (error?.status === 401) {
-      return 'No autorizado para ver los reportes.';
+      return 'No autorizado para ver los reportes. Inicia sesión nuevamente.';
     }
 
     if (error?.status === 403) {
       return 'No tienes permisos para consultar estos datos.';
     }
 
-    return 'Ocurrio un error al obtener el reporte.';
+    if (error?.status === 404) {
+      return `Endpoint de exportación no encontrado. URL solicitada: ${error?.url || 'URL desconocida'}`;
+    }
+
+    if (error?.status === 500) {
+      return 'Error interno del servidor al generar el reporte.';
+    }
+
+    if (error?.error?.message) {
+      return `Error del servidor: ${error.error.message}`;
+    }
+
+    return `Error al obtener el reporte (Status: ${error?.status || 'desconocido'}): ${error?.message || 'Error desconocido'}`;
+  }
+
+  // ==================== MÉTODOS DE EXPORTACIÓN ====================
+
+  /**
+   * Obtiene los headers con el token de autorización
+   */
+  private getAuthHeaders(): HttpHeaders {
+    const token = localStorage.getItem('authToken');
+    return new HttpHeaders({
+      'Authorization': `Bearer ${token}`,
+      'Content-Type': 'application/json'
+    });
+  }
+
+  /**
+   * Obtiene los headers para descargas de archivos
+   */
+  private getDownloadHeaders(): HttpHeaders {
+    const token = localStorage.getItem('authToken');
+    
+    console.log('Token encontrado:', token ? 'Sí' : 'No');
+    
+    if (!token) {
+      console.warn('No se encontró token de autenticación');
+    }
+    
+    return new HttpHeaders({
+      'Authorization': token ? `Bearer ${token}` : '',
+      // No establecer Content-Type para downloads
+    });
+  }
+
+  /**
+   * Exporta el reporte de administrador a formato PDF
+   */
+  private exportarPDF(fechaInicio: string, fechaFin: string): Observable<Blob> {
+    const params = new HttpParams()
+      .set('fechaInicio', fechaInicio)
+      .set('fechaFin', fechaFin);
+
+    const headers = this.getDownloadHeaders();
+
+    console.log('Exportando PDF con:', { fechaInicio, fechaFin, url: `${this.baseUrl}/exportar/pdf` });
+
+    return this.http.get(
+      `${this.baseUrl}/exportar/pdf`,
+      { 
+        headers, 
+        params, 
+        responseType: 'blob' 
+      }
+    ).pipe(
+      catchError(error => {
+        console.error('Error en exportarPDF:', error);
+        return throwError(() => new Error(this.mapearError(error)));
+      })
+    );
+  }
+
+  /**
+   * Exporta el reporte de administrador a formato CSV
+   */
+  private exportarCSV(fechaInicio: string, fechaFin: string): Observable<Blob> {
+    const params = new HttpParams()
+      .set('fechaInicio', fechaInicio)
+      .set('fechaFin', fechaFin);
+
+    const headers = this.getDownloadHeaders();
+
+    console.log('Exportando CSV con:', { fechaInicio, fechaFin, url: `${this.baseUrl}/exportar/csv` });
+
+    return this.http.get(
+      `${this.baseUrl}/exportar/csv`,
+      { 
+        headers, 
+        params, 
+        responseType: 'blob' 
+      }
+    ).pipe(
+      catchError(error => {
+        console.error('Error en exportarCSV:', error);
+        return throwError(() => new Error(this.mapearError(error)));
+      })
+    );
+  }
+
+  /**
+   * Método genérico para exportar en cualquier formato
+   */
+  exportarReporte(
+    formato: FormatoExportacionAdmin,
+    fechaInicio: string,
+    fechaFin: string
+  ): Observable<Blob> {
+    // Validaciones
+    if (!formato) {
+      return throwError(() => new Error('Formato de exportación requerido'));
+    }
+    
+    if (!fechaInicio || !fechaFin) {
+      return throwError(() => new Error('Fechas de inicio y fin son requeridas'));
+    }
+
+    // Validar formato de fechas
+    const fechaInicioDate = new Date(fechaInicio);
+    const fechaFinDate = new Date(fechaFin);
+    
+    if (isNaN(fechaInicioDate.getTime()) || isNaN(fechaFinDate.getTime())) {
+      return throwError(() => new Error('Formato de fecha inválido. Use YYYY-MM-DD'));
+    }
+
+    console.log('Exportando reporte:', { formato, fechaInicio, fechaFin, baseUrl: this.baseUrl });
+
+    switch (formato) {
+      case 'csv':
+        return this.exportarCSV(fechaInicio, fechaFin);
+      case 'pdf':
+        return this.exportarPDF(fechaInicio, fechaFin);
+      default:
+        return throwError(() => new Error(`Formato de exportación no válido: ${formato}`));
+    }
+  }
+
+  /**
+   * Genera un nombre de archivo para la descarga
+   */
+  generarNombreArchivo(
+    formato: FormatoExportacionAdmin,
+    fechaInicio: string,
+    fechaFin: string
+  ): string {
+    const fechaActual = new Date().toISOString().slice(0, 10);
+    const extension = this.getExtensionPorFormato(formato);
+    return `reporte_admin_${fechaInicio}_${fechaFin}_${fechaActual}.${extension}`;
+  }
+
+  /**
+   * Descarga un archivo blob
+   */
+  descargarArchivo(blob: Blob, nombreArchivo: string): void {
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = nombreArchivo;
+    
+    // Append to body para asegurar que funcione en todos los navegadores
+    document.body.appendChild(link);
+    link.click();
+    
+    // Cleanup
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  }
+
+  /**
+   * Obtiene la extensión de archivo por formato
+   */
+  private getExtensionPorFormato(formato: FormatoExportacionAdmin): string {
+    switch (formato) {
+      case 'pdf':
+        return 'pdf';
+      case 'csv':
+        return 'csv';
+      default:
+        return 'txt';
+    }
   }
 }

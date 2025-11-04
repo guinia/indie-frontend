@@ -80,8 +80,13 @@ export class Reportes implements OnInit, OnDestroy {
   datosSeguidores: ChartDataPoint[] = [];
   datosInteresados: ChartDataPoint[] = [];
   
-  // Control de agrupación por años
+  // Control de agrupación por años y meses
   agruparPorAnios = false;
+  agruparPorMeses = false;
+  
+  // Control de disponibilidad de vistas según rango de fechas
+  vistaDetalladaDisponible = true;
+  vistaMesesDisponible = true;
 
   constructor(
     private reportesService: ReportesService,
@@ -129,7 +134,46 @@ export class Reportes implements OnInit, OnDestroy {
    */
   onPeriodoChange(): void {
     if (this.periodoSeleccionado !== 'personalizado') {
+      // Para períodos predefinidos, actualizar disponibilidad
+      this.actualizarDisponibilidadVistasPorPeriodo();
       this.cargarReporteSegunPeriodo();
+    }
+  }
+
+  /**
+   * Actualiza la disponibilidad de vistas para períodos predefinidos
+   */
+  private actualizarDisponibilidadVistasPorPeriodo(): void {
+    const periodo = this.periodosDisponibles.find(p => p.valor === this.periodoSeleccionado);
+    
+    if (periodo) {
+      const dias = periodo.dias;
+      
+      // Vista detallada solo disponible si el período es <= 30 días
+      this.vistaDetalladaDisponible = dias <= 30;
+      
+      // Vista por meses disponible si el período es > 7 días Y <= 365 días (12 meses)
+      this.vistaMesesDisponible = dias > 7 && dias <= 365;
+
+      // Ajustar vista actual si es necesario
+      if (!this.vistaDetalladaDisponible && !this.agruparPorMeses && !this.agruparPorAnios) {
+        if (this.vistaMesesDisponible) {
+          this.agruparPorMeses = true;
+        } else {
+          this.agruparPorAnios = true;
+        }
+      }
+
+      if (!this.vistaMesesDisponible && this.agruparPorMeses) {
+        this.agruparPorMeses = false;
+        if (!this.vistaDetalladaDisponible) {
+          this.agruparPorAnios = true;
+        }
+      }
+    } else {
+      // Período personalizado o desconocido, permitir todas las vistas inicialmente
+      this.vistaDetalladaDisponible = true;
+      this.vistaMesesDisponible = true;
     }
   }
 
@@ -207,7 +251,50 @@ export class Reportes implements OnInit, OnDestroy {
       return;
     }
 
+    // Actualizar disponibilidad de vistas antes de cargar el reporte
+    this.actualizarDisponibilidadVistasPorRango();
+
     this.cargarReporteSegunPeriodo();
+  }
+
+  /**
+   * Actualiza la disponibilidad de las vistas según el rango de fechas seleccionado
+   */
+  private actualizarDisponibilidadVistasPorRango(): void {
+    if (!this.fechaInicio || !this.fechaFin) {
+      this.vistaDetalladaDisponible = true;
+      this.vistaMesesDisponible = true;
+      return;
+    }
+
+    const inicio = new Date(this.fechaInicio);
+    const fin = new Date(this.fechaFin);
+    const diferenciaDias = Math.abs((fin.getTime() - inicio.getTime()) / (1000 * 60 * 60 * 24));
+
+    // Vista detallada solo disponible si el rango es <= 30 días
+    this.vistaDetalladaDisponible = diferenciaDias <= 30;
+    
+    // Vista por meses disponible si el rango es > 7 días Y <= 365 días (12 meses)
+    this.vistaMesesDisponible = diferenciaDias > 7 && diferenciaDias <= 365;
+
+    // Si la vista detallada no está disponible y está activa, cambiar automáticamente
+    if (!this.vistaDetalladaDisponible && !this.agruparPorMeses && !this.agruparPorAnios) {
+      if (this.vistaMesesDisponible) {
+        this.agruparPorMeses = true;
+      } else {
+        this.agruparPorAnios = true;
+      }
+    }
+
+    // Si la vista por meses no está disponible y está activa, cambiar a vista detallada o años
+    if (!this.vistaMesesDisponible && this.agruparPorMeses) {
+      this.agruparPorMeses = false;
+      if (this.vistaDetalladaDisponible) {
+        // Cambiar a vista detallada
+      } else {
+        this.agruparPorAnios = true;
+      }
+    }
   }
 
   /**
@@ -221,6 +308,11 @@ export class Reportes implements OnInit, OnDestroy {
       this.datosVisualizaciones = this.agruparPorAnio(this.reporte.visualizacionesPerfil);
       this.datosSeguidores = this.agruparPorAnio(this.reporte.seguidoresNuevos);
       this.datosInteresados = this.agruparPorAnio(this.reporte.usuariosInteresados);
+    } else if (this.agruparPorMeses) {
+      // Procesar con agrupación por meses
+      this.datosVisualizaciones = this.agruparPorMes(this.reporte.visualizacionesPerfil);
+      this.datosSeguidores = this.agruparPorMes(this.reporte.seguidoresNuevos);
+      this.datosInteresados = this.agruparPorMes(this.reporte.usuariosInteresados);
     } else {
       // Procesar normal (por día/mes según viene del backend)
       this.datosVisualizaciones = this.reporte.visualizacionesPerfil.map(metrica => ({
@@ -458,6 +550,39 @@ export class Reportes implements OnInit, OnDestroy {
    */
   toggleAgruparPorAnios(): void {
     this.agruparPorAnios = !this.agruparPorAnios;
+    this.agruparPorMeses = false; // Desactivar meses si se activa años
+    if (this.reporte) {
+      this.procesarDatosParaGraficos();
+    }
+  }
+
+  /**
+   * Alterna la agrupación por meses
+   */
+  toggleAgruparPorMeses(): void {
+    // Verificar si la vista por meses está disponible
+    if (!this.vistaMesesDisponible) {
+      return;
+    }
+    
+    this.agruparPorMeses = !this.agruparPorMeses;
+    this.agruparPorAnios = false; // Desactivar años si se activa meses
+    if (this.reporte) {
+      this.procesarDatosParaGraficos();
+    }
+  }
+
+  /**
+   * Cambia a vista detallada
+   */
+  cambiarAVistaDetallada(): void {
+    // Verificar si la vista detallada está disponible
+    if (!this.vistaDetalladaDisponible) {
+      return;
+    }
+    
+    this.agruparPorAnios = false;
+    this.agruparPorMeses = false;
     if (this.reporte) {
       this.procesarDatosParaGraficos();
     }
@@ -505,6 +630,48 @@ export class Reportes implements OnInit, OnDestroy {
         fecha: `${anio}-01-01` // Fecha representativa del año
       }))
       .sort((a, b) => a.label.localeCompare(b.label));
+  }
+
+  /**
+   * Agrupa métricas por mes
+   */
+  private agruparPorMes(metricas: MetricaDTO[]): ChartDataPoint[] {
+    const metricasPorMes = new Map<string, number>();
+    
+    metricas.forEach(metrica => {
+      let fecha: Date | null = null;
+      
+      // Extraer la fecha de diferentes fuentes
+      if (metrica.fecha) {
+        fecha = new Date(metrica.fecha);
+      } else if (metrica.fechaMetrica) {
+        fecha = new Date(metrica.fechaMetrica);
+      } else if (metrica.mes && metrica.anio) {
+        fecha = new Date(metrica.anio, metrica.mes - 1);
+      }
+      
+      if (fecha && !isNaN(fecha.getTime())) {
+        const anio = fecha.getFullYear();
+        const mes = fecha.getMonth();
+        const claveYMes = `${anio}-${String(mes + 1).padStart(2, '0')}`;
+        
+        const valorActual = metricasPorMes.get(claveYMes) || 0;
+        metricasPorMes.set(claveYMes, valorActual + metrica.valor);
+      }
+    });
+
+    // Convertir el Map a array y ordenar por fecha
+    return Array.from(metricasPorMes.entries())
+      .map(([claveYMes, valor]) => {
+        const [anio, mes] = claveYMes.split('-');
+        const fecha = new Date(parseInt(anio), parseInt(mes) - 1);
+        return {
+          label: fecha.toLocaleDateString('es-ES', { month: 'short', year: 'numeric' }),
+          value: valor,
+          fecha: `${anio}-${mes}-01`
+        };
+      })
+      .sort((a, b) => a.fecha.localeCompare(b.fecha));
   }
 
   /**

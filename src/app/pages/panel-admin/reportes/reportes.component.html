@@ -5,7 +5,64 @@
       <p>Explora la actividad global de la plataforma segun las fechas seleccionadas.</p>
     </div>
 
-    <div class="filters">
+    <div class="header-actions">
+      <!-- Sección de exportación -->
+      @if (puedeExportar) {
+        <div class="export-section position-relative" data-export-section>
+          <button 
+            type="button" 
+            class="btn btn-export dropdown-toggle"
+            [class.active]="mostrarOpcionesExportacion"
+            [disabled]="isExporting"
+            (click)="toggleOpcionesExportacion()">
+            @if (isExporting) {
+              <i class="bi bi-arrow-repeat spin-icon me-2"></i>
+              Exportando...
+            } @else {
+              <i class="bi bi-download me-2"></i>
+              Exportar Reporte
+            }
+          </button>
+          
+          <!-- Dropdown de opciones de exportación -->
+          @if (mostrarOpcionesExportacion && !isExporting) {
+            <div class="export-dropdown position-absolute top-100 end-0 mt-1">
+              <div class="card shadow-sm border-0">
+                <div class="card-header border-0 py-2">
+                  <small class="fw-semibold">Seleccionar formato</small>
+                </div>
+                <div class="card-body p-2">
+                  @for (formato of formatosExportacion; track formato.valor) {
+                    <button
+                      type="button"
+                      class="export-option w-100 d-flex align-items-center p-2 border-0 bg-transparent text-start"
+                      [class.active]="formatoExportacion === formato.valor"
+                      (click)="exportarFormato(formato.valor)">
+                      <i [class]="formato.icono + ' me-3'" style="font-size: 1.2rem;"></i>
+                      <div class="flex-grow-1">
+                        <div class="fw-semibold">{{ formato.nombre }}</div>
+                        <small>{{ formato.descripcion }}</small>
+                      </div>
+                    </button>
+                  }
+                </div>
+              </div>
+            </div>
+          }
+          
+          <!-- Error de exportación -->
+          @if (exportError) {
+            <div class="position-absolute top-100 end-0 mt-1" style="z-index: 1000;">
+              <div class="alert alert-danger alert-sm mb-0 shadow-sm" style="min-width: 280px;">
+                <i class="bi bi-exclamation-triangle me-2"></i>
+                {{ exportError }}
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      <div class="filters">
       <div class="input-group">
         <label for="fecha-inicio">Desde</label>
         <input id="fecha-inicio" type="date" [(ngModel)]="fechaInicio">
@@ -24,6 +81,7 @@
         }
       </button>
     </div>
+    </div>
   </header>
 
   @if (error) {
@@ -40,6 +98,66 @@
   }
 
   @if (!isLoading && reporte) {
+    <!-- Controles de agrupación -->
+    <div class="agrupacion-controls">
+      <div class="controls-header">
+        <span class="controls-label">Vista de datos:</span>
+        <div class="agrupacion-buttons">
+          <button 
+            type="button"
+            class="btn-agrupacion"
+            [class.active]="tipoAgrupacion === 'detallada'"
+            [class.disabled]="!vistaDetalladaDisponible"
+            [disabled]="!vistaDetalladaDisponible"
+            (click)="cambiarAgrupacion('detallada')"
+            [title]="vistaDetalladaDisponible ? 'Vista detallada por día' : 'Vista detallada no disponible para rangos mayores a 30 días'">
+            <i class="bi bi-calendar-day"></i>
+            <span>Detallada</span>
+            @if (!vistaDetalladaDisponible) {
+              <i class="bi bi-lock-fill ms-1" style="font-size: 10px; opacity: 0.6;"></i>
+            }
+          </button>
+          <button 
+            type="button"
+            class="btn-agrupacion"
+            [class.active]="tipoAgrupacion === 'meses'"
+            [class.disabled]="!vistaMesesDisponible"
+            [disabled]="!vistaMesesDisponible"
+            (click)="cambiarAgrupacion('meses')"
+            [title]="vistaMesesDisponible ? 'Vista agrupada por meses' : 'Vista por meses no disponible para períodos muy cortos o mayores a 12 meses'">
+            <i class="bi bi-calendar-month"></i>
+            <span>Por Meses</span>
+            @if (!vistaMesesDisponible) {
+              <i class="bi bi-lock-fill ms-1" style="font-size: 10px; opacity: 0.6;"></i>
+            }
+          </button>
+          <button 
+            type="button"
+            class="btn-agrupacion"
+            [class.active]="tipoAgrupacion === 'anios'"
+            (click)="cambiarAgrupacion('anios')"
+            title="Vista agrupada por años">
+            <i class="bi bi-calendar3"></i>
+            <span>Por Años</span>
+          </button>
+        </div>
+      </div>
+      @if (!vistaDetalladaDisponible || !vistaMesesDisponible) {
+        <div class="availability-info">
+          <small class="text-muted">
+            <i class="bi bi-info-circle me-1"></i>
+            @if (!vistaDetalladaDisponible) {
+              <span>Vista detallada no disponible para rangos mayores a 30 días.</span>
+            }
+            @if (!vistaMesesDisponible) {
+              <span>Vista por meses no disponible para períodos menores a una semana o mayores a 12 meses.</span>
+            }
+          </small>
+        </div>
+      }
+      <hr class="controls-divider">
+    </div>
+
     <section class="summary-grid">
       <div class="summary-card line-card">
         <div class="card-header">

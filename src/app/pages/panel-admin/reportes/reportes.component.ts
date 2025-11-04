@@ -8,7 +8,8 @@ import {
   AdminReportesService,
   SerieTemporal,
   TopEvento,
-  TopUsuario
+  TopUsuario,
+  FormatoExportacionAdmin
 } from '../../../services/panel-admin/admin-reportes.service';
 
 @Component({
@@ -24,6 +25,30 @@ export class ReportesPage implements OnInit {
   isLoading = false;
   error: string | null = null;
   reporte: AdminDashboardReport | null = null;
+  
+  // Opciones de agrupación
+  tipoAgrupacion: 'detallada' | 'meses' | 'anios' = 'detallada';
+  
+  // Datos procesados para diferentes agrupaciones
+  datosOriginales: AdminDashboardReport | null = null;
+  
+  // Control de disponibilidad de vistas según rango de fechas
+  vistaDetalladaDisponible = true;
+  vistaMesesDisponible = true;
+
+  // Estados de exportación
+  isExporting = false;
+  exportError: string | null = null;
+  
+  // Exportación
+  formatoExportacion: FormatoExportacionAdmin = 'pdf';
+  mostrarOpcionesExportacion = false;
+  
+  // Formatos de exportación disponibles
+  formatosExportacion = [
+    { valor: 'pdf' as FormatoExportacionAdmin, nombre: 'PDF', icono: 'bi-file-earmark-pdf', descripcion: 'Documento PDF' },
+    { valor: 'csv' as FormatoExportacionAdmin, nombre: 'CSV', icono: 'bi-file-earmark-spreadsheet', descripcion: 'Archivo CSV' }
+  ];
 
   constructor(private readonly adminReportesService: AdminReportesService) {}
 
@@ -33,6 +58,149 @@ export class ReportesPage implements OnInit {
 
   onGenerar(): void {
     this.obtenerReporte();
+  }
+
+  /**
+   * Cambia el tipo de agrupación
+   */
+  cambiarAgrupacion(tipo: 'detallada' | 'meses' | 'anios'): void {
+    // Verificar si la vista solicitada está disponible
+    if (tipo === 'detallada' && !this.vistaDetalladaDisponible) {
+      return; // No permitir cambio a vista detallada si está deshabilitada
+    }
+    
+    if (tipo === 'meses' && !this.vistaMesesDisponible) {
+      return; // No permitir cambio a vista por meses si está deshabilitada
+    }
+    
+    this.tipoAgrupacion = tipo;
+    if (this.datosOriginales) {
+      this.procesarDatosSegunAgrupacion();
+    }
+  }
+
+  /**
+   * Determina automáticamente el tipo de agrupación según el rango de fechas
+   */
+  private determinarAgrupacionAutomatica(): 'detallada' | 'meses' | 'anios' {
+    if (!this.fechaInicio || !this.fechaFin) {
+      return 'detallada';
+    }
+
+    const inicio = new Date(this.fechaInicio);
+    const fin = new Date(this.fechaFin);
+    const diferenciaDias = Math.abs((fin.getTime() - inicio.getTime()) / (1000 * 60 * 60 * 24));
+    const diferenciaAnios = (fin.getFullYear() - inicio.getFullYear());
+
+    // Actualizar disponibilidad de vistas
+    this.actualizarDisponibilidadVistas(diferenciaDias, diferenciaAnios);
+
+    // Si el rango contempla más de un año O más de 12 meses (365 días), agrupar por años
+    if (diferenciaAnios > 1 || (diferenciaAnios === 1 && fin.getMonth() > inicio.getMonth()) || diferenciaDias > 365) {
+      return 'anios';
+    }
+
+    // Si el rango incluye más de 30 días (más de un mes), agrupar por meses
+    if (diferenciaDias > 30) {
+      return 'meses';
+    }
+
+    return 'detallada';
+  }
+
+  /**
+   * Actualiza la disponibilidad de las vistas según el rango de fechas
+   */
+  private actualizarDisponibilidadVistas(diferenciaDias: number, diferenciaAnios: number): void {
+    // Vista detallada solo disponible si el rango es <= 30 días
+    this.vistaDetalladaDisponible = diferenciaDias <= 30;
+    
+    // Vista por meses disponible si el rango es > 7 días Y <= 365 días (12 meses)
+    this.vistaMesesDisponible = diferenciaDias > 7 && diferenciaDias <= 365;
+  }
+
+  /**
+   * Procesa los datos según el tipo de agrupación seleccionado
+   */
+  private procesarDatosSegunAgrupacion(): void {
+    if (!this.datosOriginales) return;
+
+    switch (this.tipoAgrupacion) {
+      case 'anios':
+        this.reporte = {
+          ...this.datosOriginales,
+          usuariosCreadosSerie: this.agruparPorAnios(this.datosOriginales.usuariosCreadosSerie),
+          comentariosSerie: this.agruparPorAnios(this.datosOriginales.comentariosSerie),
+          eventosPublicadosSerie: this.agruparPorAnios(this.datosOriginales.eventosPublicadosSerie)
+        };
+        break;
+      case 'meses':
+        this.reporte = {
+          ...this.datosOriginales,
+          usuariosCreadosSerie: this.agruparPorMeses(this.datosOriginales.usuariosCreadosSerie),
+          comentariosSerie: this.agruparPorMeses(this.datosOriginales.comentariosSerie),
+          eventosPublicadosSerie: this.agruparPorMeses(this.datosOriginales.eventosPublicadosSerie)
+        };
+        break;
+      default:
+        this.reporte = { ...this.datosOriginales };
+        break;
+    }
+  }
+
+  /**
+   * Agrupa una serie temporal por años
+   */
+  private agruparPorAnios(serie: SerieTemporal[]): SerieTemporal[] {
+    const agrupados = new Map<string, number>();
+    
+    serie.forEach(item => {
+      const fecha = new Date(item.fecha);
+      if (!isNaN(fecha.getTime())) {
+        const anio = fecha.getFullYear().toString();
+        const valorActual = agrupados.get(anio) || 0;
+        agrupados.set(anio, valorActual + item.valor);
+      }
+    });
+
+    return Array.from(agrupados.entries())
+      .map(([anio, valor]) => ({
+        fecha: `${anio}-01-01`,
+        label: anio,
+        valor: valor
+      }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }
+
+  /**
+   * Agrupa una serie temporal por meses
+   */
+  private agruparPorMeses(serie: SerieTemporal[]): SerieTemporal[] {
+    const agrupados = new Map<string, number>();
+    
+    serie.forEach(item => {
+      const fecha = new Date(item.fecha);
+      if (!isNaN(fecha.getTime())) {
+        const anio = fecha.getFullYear();
+        const mes = fecha.getMonth();
+        const claveYMes = `${anio}-${String(mes + 1).padStart(2, '0')}`;
+        
+        const valorActual = agrupados.get(claveYMes) || 0;
+        agrupados.set(claveYMes, valorActual + item.valor);
+      }
+    });
+
+    return Array.from(agrupados.entries())
+      .map(([claveYMes, valor]) => {
+        const [anio, mes] = claveYMes.split('-');
+        const fecha = new Date(parseInt(anio), parseInt(mes) - 1);
+        return {
+          fecha: `${anio}-${mes}-01`,
+          label: fecha.toLocaleDateString('es-ES', { month: 'short', year: 'numeric' }),
+          valor: valor
+        };
+      })
+      .sort((a, b) => a.fecha.localeCompare(b.fecha));
   }
 
   getLinePoints(data: SerieTemporal[]): string {
@@ -141,13 +309,18 @@ export class ReportesPage implements OnInit {
     this.error = null;
 
     this.reporte = null;
+    this.datosOriginales = null;
+
+    // Determinar agrupación automática basada en el rango de fechas
+    this.tipoAgrupacion = this.determinarAgrupacionAutomatica();
 
     this.adminReportesService
       .obtenerReporteGeneral(this.fechaInicio, this.fechaFin)
       .pipe(finalize(() => (this.isLoading = false)))
       .subscribe({
         next: (reporte) => {
-          this.reporte = reporte;
+          this.datosOriginales = reporte;
+          this.procesarDatosSegunAgrupacion();
         },
         error: (error) => {
           this.error = error.message || 'No se pudo cargar el reporte.';
@@ -177,5 +350,82 @@ export class ReportesPage implements OnInit {
     const y = 100 - valorPorcentaje;
 
     return `${x},${y}`;
+  }
+
+  // ==================== MÉTODOS DE EXPORTACIÓN ====================
+
+  /**
+   * Verifica si se puede exportar
+   */
+  get puedeExportar(): boolean {
+    return !!(this.fechaInicio && this.fechaFin && this.reporte && !this.isLoading);
+  }
+
+  /**
+   * Alterna la visibilidad de las opciones de exportación
+   */
+  toggleOpcionesExportacion(): void {
+    this.mostrarOpcionesExportacion = !this.mostrarOpcionesExportacion;
+  }
+
+  /**
+   * Exporta el reporte en el formato seleccionado
+   */
+  exportarReporte(formato?: FormatoExportacionAdmin): void {
+    if (!this.fechaInicio || !this.fechaFin || !this.reporte) {
+      this.exportError = 'No hay datos para exportar';
+      return;
+    }
+
+    const formatoFinal = formato || this.formatoExportacion;
+    
+    this.isExporting = true;
+    this.exportError = null;
+
+    this.adminReportesService.exportarReporte(formatoFinal, this.fechaInicio, this.fechaFin)
+      .pipe(finalize(() => (this.isExporting = false)))
+      .subscribe({
+        next: (blob: Blob) => {
+          const nombreArchivo = this.adminReportesService.generarNombreArchivo(
+            formatoFinal,
+            this.fechaInicio,
+            this.fechaFin
+          );
+          
+          this.adminReportesService.descargarArchivo(blob, nombreArchivo);
+          
+          // Mostrar mensaje de éxito (si tienes un servicio de notificaciones)
+          console.log(`Reporte exportado como ${formatoFinal.toUpperCase()}`);
+          this.mostrarOpcionesExportacion = false;
+        },
+        error: (error) => {
+          console.error('Error al exportar reporte:', error);
+          this.exportError = error.message || 'Error al exportar el reporte';
+        }
+      });
+  }
+
+  /**
+   * Exporta directamente en un formato específico
+   */
+  exportarFormato(formato: FormatoExportacionAdmin): void {
+    this.formatoExportacion = formato;
+    this.exportarReporte(formato);
+  }
+
+  /**
+   * Obtiene el icono para el formato de exportación
+   */
+  getIconoFormato(formato: FormatoExportacionAdmin): string {
+    const formatoInfo = this.formatosExportacion.find(f => f.valor === formato);
+    return formatoInfo?.icono || 'bi-file-earmark';
+  }
+
+  /**
+   * Obtiene la descripción para el formato de exportación
+   */
+  getDescripcionFormato(formato: FormatoExportacionAdmin): string {
+    const formatoInfo = this.formatosExportacion.find(f => f.valor === formato);
+    return formatoInfo?.descripcion || 'Archivo de datos';
   }
 }
