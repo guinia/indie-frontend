@@ -5,8 +5,7 @@
 .backup-section {
   background: #1e1624;
   border-radius: 12px;
-  padding: 24px;
-  margin-bottom: 24px;
+  padding: 24px 24px 0px 24px;
 }
 
 .section-title {

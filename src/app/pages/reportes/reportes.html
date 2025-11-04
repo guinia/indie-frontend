@@ -130,7 +130,7 @@
   }
 
   <!-- Contenido del reporte -->
-  @if (reporte && !isLoading) {
+  @if (reporte && !isLoading && reportConfigReady) {
     <div class="reporte-content">
       
       <!-- Controles de visualización -->
@@ -197,62 +197,70 @@
       </div>
       
       <!-- Resumen de métricas -->
-      @if (reporte.resumen) {
+      @if (reporte.resumen && shouldMostrarResumen()) {
         <div class="stats-grid">
-          <div class="stat-card primary">
-            <div class="stat-icon">
-              <i class="bi bi-eye"></i>
-            </div>
-            <div class="stat-content">
-              <div class="stat-count">{{reporte.resumen.totalVisualizaciones}}</div>
-              <div class="stat-title">Visualizaciones</div>
-              <div class="stat-subtitle">
-                Promedio: {{reporte.resumen.promedioVisualizacionesDiarias | number:'1.1-1'}} / día
+          @if (reportVisibility.visualizaciones) {
+            <div class="stat-card primary">
+              <div class="stat-icon">
+                <i class="bi bi-eye"></i>
+              </div>
+              <div class="stat-content">
+                <div class="stat-count">{{reporte.resumen.totalVisualizaciones}}</div>
+                <div class="stat-title">Visualizaciones</div>
+                <div class="stat-subtitle">
+                  Promedio: {{reporte.resumen.promedioVisualizacionesDiarias | number:'1.1-1'}} / día
+                </div>
               </div>
             </div>
-          </div>
+          }
 
-          <div class="stat-card purple">
-            <div class="stat-icon">
-              <i class="bi bi-people"></i>
-            </div>
-            <div class="stat-content">
-              <div class="stat-count">{{reporte.resumen.totalSeguidoresNuevos}}</div>
-              <div class="stat-title">Seguidores Nuevos</div>
-            </div>
-          </div>
-
-          <div class="stat-card purple-light">
-            <div class="stat-icon">
-              <i class="bi bi-heart"></i>
-            </div>
-            <div class="stat-content">
-              <div class="stat-count">{{reporte.resumen.totalUsuariosInteresados}}</div>
-              <div class="stat-title">Usuarios Interesados</div>
-              <div class="stat-subtitle">
-                Promedio: {{reporte.resumen.promedioInteresadosPorEvento | number:'1.1-1'}} / evento
+          @if (reportVisibility.seguidores) {
+            <div class="stat-card purple">
+              <div class="stat-icon">
+                <i class="bi bi-people"></i>
+              </div>
+              <div class="stat-content">
+                <div class="stat-count">{{reporte.resumen.totalSeguidoresNuevos}}</div>
+                <div class="stat-title">Seguidores Nuevos</div>
               </div>
             </div>
-          </div>
+          }
 
-          <div class="stat-card primary-light">
-            <div class="stat-icon">
-              <i class="bi bi-calendar-event"></i>
+          @if (reportVisibility.interesados) {
+            <div class="stat-card purple-light">
+              <div class="stat-icon">
+                <i class="bi bi-heart"></i>
+              </div>
+              <div class="stat-content">
+                <div class="stat-count">{{reporte.resumen.totalUsuariosInteresados}}</div>
+                <div class="stat-title">Usuarios Interesados</div>
+                <div class="stat-subtitle">
+                  Promedio: {{reporte.resumen.promedioInteresadosPorEvento | number:'1.1-1'}} / evento
+                </div>
+              </div>
             </div>
-            <div class="stat-content">
-              <div class="stat-count">{{reporte.resumen.totalEventos}}</div>
-              <div class="stat-title">Eventos</div>
+          }
+
+          @if (reportVisibility.eventos) {
+            <div class="stat-card primary-light">
+              <div class="stat-icon">
+                <i class="bi bi-calendar-event"></i>
+              </div>
+              <div class="stat-content">
+                <div class="stat-count">{{reporte.resumen.totalEventos}}</div>
+                <div class="stat-title">Eventos</div>
+              </div>
             </div>
-          </div>
+          }
         </div>
       }
 
       <!-- Gráficos de métricas -->
-      @if (tieneDatos) {
+      @if (tieneDatos && shouldMostrarCharts()) {
         <div class="charts-section">
           
           <!-- Visualizaciones del perfil -->
-          @if (datosVisualizaciones.length > 0) {
+          @if (reportVisibility.visualizaciones && datosVisualizaciones.length > 0) {
             <div class="chart-container">
               <h2>Visualizaciones del Perfil</h2>
               <div class="chart">
@@ -271,7 +279,7 @@
           }
 
           <!-- Seguidores nuevos -->
-          @if (datosSeguidores.length > 0) {
+          @if (reportVisibility.seguidores && datosSeguidores.length > 0) {
             <div class="chart-container">
               <h2>Seguidores Nuevos</h2>
               <div class="chart">
@@ -290,7 +298,7 @@
           }
 
           <!-- Usuarios interesados -->
-          @if (datosInteresados.length > 0) {
+          @if (reportVisibility.interesados && datosInteresados.length > 0) {
             <div class="chart-container">
               <h2>Usuarios Interesados en Eventos</h2>
               <div class="chart">
@@ -311,52 +319,54 @@
       }
 
       <!-- Eventos más populares -->
-      @if (reporte.eventosMasPopulares && reporte.eventosMasPopulares.length > 0) {
-        <div class="section-card">
-          <h2>Top 5 - Eventos Más Populares</h2>
-          <p class="subtitle-info">Ordenados por cantidad de interesados y fecha de evento más reciente</p>
-          <div class="eventos-populares">
-            @for (evento of reporte.eventosMasPopulares.slice(0, 5); track evento.eventoId; let i = $index) {
-              <div class="evento-item">
-                <div class="ranking-badge">
-                  <span class="ranking-number">#{{i + 1}}</span>
-                </div>
-                <div class="evento-info">
-                  <h3>{{evento.tituloEvento}}</h3>
-                  <p class="evento-descripcion">{{evento.descripcionEvento}}</p>
-                  <div class="evento-details">
-                    <span class="evento-fecha">
-                      <i class="bi bi-calendar"></i>
-                      {{evento.fechaEvento}}
-                    </span>
-                    @if (evento.ubicacionEvento) {
-                      <span class="evento-ubicacion">
-                        <i class="bi bi-geo-alt"></i>
-                        {{evento.ubicacionEvento}}
+      @if (reportVisibility.topEventos) {
+        @if (reporte.eventosMasPopulares && reporte.eventosMasPopulares.length > 0) {
+          <div class="section-card">
+            <h2>Top 5 - Eventos Más Populares</h2>
+            <p class="subtitle-info">Ordenados por cantidad de interesados y fecha de evento más reciente</p>
+            <div class="eventos-populares">
+              @for (evento of reporte.eventosMasPopulares.slice(0, 5); track evento.eventoId; let i = $index) {
+                <div class="evento-item">
+                  <div class="ranking-badge">
+                    <span class="ranking-number">#{{i + 1}}</span>
+                  </div>
+                  <div class="evento-info">
+                    <h3>{{evento.tituloEvento}}</h3>
+                    <p class="evento-descripcion">{{evento.descripcionEvento}}</p>
+                    <div class="evento-details">
+                      <span class="evento-fecha">
+                        <i class="bi bi-calendar"></i>
+                        {{evento.fechaEvento}}
                       </span>
+                      @if (evento.ubicacionEvento) {
+                        <span class="evento-ubicacion">
+                          <i class="bi bi-geo-alt"></i>
+                          {{evento.ubicacionEvento}}
+                        </span>
+                      }
+                    </div>
+                  </div>
+                  <div class="evento-stats">
+                    <div class="stat-badge">
+                      <i class="bi bi-heart-fill"></i>
+                      {{evento.cantidadInteresados}} interesados
+                    </div>
+                    @if (evento.esColaborador) {
+                      <div class="colaborador-badge">
+                        <i class="bi bi-star-fill"></i>
+                        Colaborador
+                      </div>
                     }
                   </div>
                 </div>
-                <div class="evento-stats">
-                  <div class="stat-badge">
-                    <i class="bi bi-heart-fill"></i>
-                    {{evento.cantidadInteresados}} interesados
-                  </div>
-                  @if (evento.esColaborador) {
-                    <div class="colaborador-badge">
-                      <i class="bi bi-star-fill"></i>
-                      Colaborador
-                    </div>
-                  }
-                </div>
-              </div>
-            }
+              }
+            </div>
           </div>
-        </div>
-      } @else {
-        <div class="no-events-container">
-          <i class="bi bi-info-circle"> No se encontraron eventos populares en el período seleccionado.</i>
-        </div>
+        } @else {
+          <div class="no-events-container">
+            <i class="bi bi-info-circle"> No se encontraron eventos populares en el período seleccionado.</i>
+          </div>
+        }
       }
 
     </div>

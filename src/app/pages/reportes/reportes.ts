@@ -7,6 +7,10 @@ import { takeUntil } from 'rxjs/operators';
 import { ReportesService } from '../../services/reportes.service';
 import { AuthService } from '../../core/services/auth.service';
 import { NotifyService } from '../../core/services/notify.service';
+import {
+  ConfiguracionItemDTO,
+  ConfiguracionSistemaService
+} from '../../services/panel-admin/configuracion-sistema.service';
 import { 
   ReporteUsuarioDTO, 
   MetricaDTO, 
@@ -26,6 +30,14 @@ interface PeriodoReporte {
   nombre: string;
   valor: string;
   dias: number;
+}
+
+interface UserReportVisibility {
+  visualizaciones: boolean;
+  seguidores: boolean;
+  interesados: boolean;
+  eventos: boolean;
+  topEventos: boolean;
 }
 
 @Component({
@@ -61,6 +73,14 @@ export class Reportes implements OnInit, OnDestroy {
   // Exportación
   formatoExportacion: FormatoExportacion = 'pdf';
   mostrarOpcionesExportacion = false;
+  reportConfigReady = false;
+  reportVisibility: UserReportVisibility = {
+    visualizaciones: true,
+    seguidores: true,
+    interesados: true,
+    eventos: true,
+    topEventos: true
+  };
   
   // Períodos predefinidos
   periodosDisponibles: PeriodoReporte[] = [
@@ -91,11 +111,13 @@ export class Reportes implements OnInit, OnDestroy {
   constructor(
     private reportesService: ReportesService,
     private authService: AuthService,
-    private notifyService: NotifyService
+    private notifyService: NotifyService,
+    private configuracionSistemaService: ConfiguracionSistemaService
   ) {}
 
   ngOnInit(): void {
     this.inicializarFechas();
+    this.cargarConfiguracionReportes();
     this.obtenerUsuarioActual();
   }
 
@@ -451,6 +473,104 @@ export class Reportes implements OnInit, OnDestroy {
       this.reporte.usuariosInteresados.length > 0 ||
       this.reporte.eventosMasPopulares.length > 0
     ));
+  }
+
+  shouldMostrarResumen(): boolean {
+    return (
+      this.reportVisibility.visualizaciones ||
+      this.reportVisibility.seguidores ||
+      this.reportVisibility.interesados ||
+      this.reportVisibility.eventos
+    );
+  }
+
+  shouldMostrarCharts(): boolean {
+    return (
+      (this.reportVisibility.visualizaciones && this.datosVisualizaciones.length > 0) ||
+      (this.reportVisibility.seguidores && this.datosSeguidores.length > 0) ||
+      (this.reportVisibility.interesados && this.datosInteresados.length > 0)
+    );
+  }
+
+  private cargarConfiguracionReportes(): void {
+    this.configuracionSistemaService
+      .obtenerConfiguraciones()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (payload) => {
+          const items = payload?.configuraciones?.items ?? [];
+          this.aplicarConfiguracionReportes(items);
+          this.reportConfigReady = true;
+        },
+        error: (error) => {
+          console.error('Error cargando configuracion de reportes', error);
+          this.reportConfigReady = true;
+        }
+      });
+  }
+
+  private aplicarConfiguracionReportes(items: ConfiguracionItemDTO[]): void {
+    for (const item of items) {
+      const parsed = this.parseReportConfigName(item.nombre);
+      if (!parsed) {
+        continue;
+      }
+      if (this.esConfigAdministrador(parsed.categoria, parsed.nombre)) {
+        continue;
+      }
+
+      const descriptor = `${parsed.categoria} ${parsed.nombre}`;
+      if (this.coincideConPatron(descriptor, [['visualizacion'], ['perfil', 'visualizacion'], ['visita', 'perfil']])) {
+        this.reportVisibility.visualizaciones = !!item.activo;
+        continue;
+      }
+      if (this.coincideConPatron(descriptor, [['seguidor'], ['seguimiento']])) {
+        this.reportVisibility.seguidores = !!item.activo;
+        continue;
+      }
+      if (this.coincideConPatron(descriptor, [['interesad'], ['interes']])) {
+        this.reportVisibility.interesados = !!item.activo;
+        continue;
+      }
+      if (this.coincideConPatron(descriptor, [['evento', 'total'], ['resumen', 'evento'], ['evento', 'general'], ['metricas', 'evento']])) {
+        this.reportVisibility.eventos = !!item.activo;
+        continue;
+      }
+      if (this.coincideConPatron(descriptor, [['top', 'evento'], ['evento', 'popular'], ['evento', 'interes'], ['ranking', 'evento'], ['evento', 'destacado']])) {
+        this.reportVisibility.topEventos = !!item.activo;
+      }
+    }
+  }
+
+  private parseReportConfigName(nombre?: string): { categoria: string; nombre: string } | null {
+    if (!nombre || !nombre.startsWith('Reportes - ')) {
+      return null;
+    }
+    const remainder = nombre.substring('Reportes - '.length);
+    const segments = remainder.split(' - ').map((segment) => segment.trim()).filter(Boolean);
+    if (!segments.length) {
+      return null;
+    }
+    const categoria = segments.shift() ?? '';
+    const nombreConfiguracion = segments.join(' - ') || categoria;
+    return { categoria, nombre: nombreConfiguracion };
+  }
+
+  private esConfigAdministrador(categoria: string, nombre: string): boolean {
+    const normalized = this.normalizar(`${categoria} ${nombre ?? ''}`);
+    return normalized.includes('admin');
+  }
+
+  private coincideConPatron(texto: string, patrones: string[][]): boolean {
+    const normalized = this.normalizar(texto);
+    return patrones.some((pattern) => pattern.every((token) => normalized.includes(token)));
+  }
+
+  private normalizar(texto: string): string {
+    return texto
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
   }
 
   // ==================== MÉTODOS DE EXPORTACIÓN ====================

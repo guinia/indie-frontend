@@ -24,6 +24,8 @@ export class BackupRecuperacionPage implements OnInit {
   restoreModalOpen = signal(false);
   backupSubmitting = signal(false);
   restoreSubmitting = signal(false);
+  backupNameTouched = signal(false);
+  restoreNameTouched = signal(false);
 
   backupName = '';
   restoreName = '';
@@ -46,11 +48,13 @@ export class BackupRecuperacionPage implements OnInit {
 
   realizarBackupManual() {
     this.backupName = '';
+    this.backupNameTouched.set(false);
     this.backupModalOpen.set(true);
   }
 
   realizarRecuperacion() {
     this.restoreName = '';
+    this.restoreNameTouched.set(false);
     this.restoreModalOpen.set(true);
   }
 
@@ -58,6 +62,7 @@ export class BackupRecuperacionPage implements OnInit {
     if (!this.backupSubmitting()) {
       this.backupModalOpen.set(false);
       this.backupName = '';
+      this.backupNameTouched.set(false);
     }
   }
 
@@ -65,12 +70,52 @@ export class BackupRecuperacionPage implements OnInit {
     if (!this.restoreSubmitting()) {
       this.restoreModalOpen.set(false);
       this.restoreName = '';
+      this.restoreNameTouched.set(false);
     }
+  }
+
+  onBackupNameInput(value: string) {
+    this.backupName = value;
+    this.backupNameTouched.set(true);
+  }
+
+  onRestoreNameInput(value: string) {
+    this.restoreName = value;
+    this.restoreNameTouched.set(true);
+  }
+
+  isBackupNameValid(): boolean {
+    return this.isNombreOperacionValido(this.backupName);
+  }
+
+  isRestoreNameValid(): boolean {
+    return this.isNombreOperacionValido(this.restoreName);
+  }
+
+  backupNameHasError(): boolean {
+    return this.backupNameTouched() && !this.isBackupNameValid();
+  }
+
+  restoreNameHasError(): boolean {
+    return this.restoreNameTouched() && !this.isRestoreNameValid();
+  }
+
+  backupNameErrorMessage(): string {
+    return this.backupNameHasError() ? 'Debe ingresar mas de 5 caracteres.' : '';
+  }
+
+  restoreNameErrorMessage(): string {
+    return this.restoreNameHasError() ? 'Debe ingresar mas de 5 caracteres.' : '';
   }
 
   async confirmarBackup() {
     const nombre = this.backupName.trim();
-    if (!nombre || this.backupSubmitting()) {
+    if (this.backupSubmitting()) {
+      return;
+    }
+
+    if (!this.isNombreOperacionValido(nombre)) {
+      this.backupNameTouched.set(true);
       return;
     }
 
@@ -79,6 +124,7 @@ export class BackupRecuperacionPage implements OnInit {
       const response = await firstValueFrom(this.backupRecuperacionService.crearBackup(nombre));
       this.backupModalOpen.set(false);
       this.backupName = '';
+      this.backupNameTouched.set(false);
       this.cargarActividadReciente();
       this.mostrarExito('Backup realizada correctamente', response);
     } catch (error) {
@@ -95,7 +141,12 @@ export class BackupRecuperacionPage implements OnInit {
 
   async confirmarRestore() {
     const nombre = this.restoreName.trim();
-    if (!nombre || this.restoreSubmitting()) {
+    if (this.restoreSubmitting()) {
+      return;
+    }
+
+    if (!this.isNombreOperacionValido(nombre)) {
+      this.restoreNameTouched.set(true);
       return;
     }
 
@@ -104,6 +155,7 @@ export class BackupRecuperacionPage implements OnInit {
       const response = await firstValueFrom(this.backupRecuperacionService.restaurarBackup(nombre));
       this.restoreModalOpen.set(false);
       this.restoreName = '';
+      this.restoreNameTouched.set(false);
       this.cargarActividadReciente();
       this.mostrarExito('Recuperación realizada correctamente', response);
     } catch (error) {
@@ -170,5 +222,9 @@ export class BackupRecuperacionPage implements OnInit {
       );
     }
     return maybeHttpError?.message ?? 'Error desconocido.';
+  }
+
+  private isNombreOperacionValido(nombre: string): boolean {
+    return nombre.trim().length > 5;
   }
 }
