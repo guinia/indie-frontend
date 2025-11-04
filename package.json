@@ -46,6 +46,7 @@
     "sockjs-client": "^1.6.1",
     "sweetalert2": "^11.23.0",
     "tslib": "^2.3.0",
+    "xlsx-js-style": "^1.2.0",
     "zone.js": "~0.15.0"
   },
   "devDependencies": {

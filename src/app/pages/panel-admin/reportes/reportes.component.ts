@@ -11,6 +11,7 @@ import {
   TopUsuario,
   FormatoExportacionAdmin
 } from '../../../services/panel-admin/admin-reportes.service';
+import { exportAdminDashboardToStyledExcel } from '../../../shared/utils/excel-export.util';
 import {
   ConfiguracionItemDTO,
   ConfiguracionSistemaService
@@ -69,7 +70,7 @@ export class ReportesPage implements OnInit {
   // Formatos de exportación disponibles
   formatosExportacion = [
     { valor: 'pdf' as FormatoExportacionAdmin, nombre: 'PDF', icono: 'bi-file-earmark-pdf', descripcion: 'Documento PDF' },
-    { valor: 'csv' as FormatoExportacionAdmin, nombre: 'Excel', icono: 'bi-file-earmark-spreadsheet', descripcion: 'Hoja de cálculo' }
+    { valor: 'excel' as FormatoExportacionAdmin, nombre: 'Excel', icono: 'bi-file-earmark-excel', descripcion: 'Hoja de cálculo' }
   ];
 
   constructor(
@@ -508,6 +509,20 @@ export class ReportesPage implements OnInit {
     
     this.isExporting = true;
     this.exportError = null;
+
+    // Excel estilizado (cliente) para evitar símbolos raros y mejorar visual
+    if (formatoFinal === 'excel') {
+      try {
+        const nombre = this.adminReportesService.generarNombreArchivo('excel', this.fechaInicio, this.fechaFin);
+        exportAdminDashboardToStyledExcel(this.reporte, nombre);
+        this.mostrarOpcionesExportacion = false;
+        this.isExporting = false;
+        return;
+      } catch (e) {
+        console.error('Fallo Excel local, se intenta CSV del backend como fallback', e);
+        // continuar para llamar al backend abajo
+      }
+    }
 
     this.adminReportesService.exportarReporte(formatoFinal, this.fechaInicio, this.fechaFin)
       .pipe(finalize(() => (this.isExporting = false)))

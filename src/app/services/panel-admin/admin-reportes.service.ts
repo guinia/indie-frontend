@@ -4,7 +4,7 @@ import { Observable, of, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
 // Agregar tipos para exportación
-export type FormatoExportacionAdmin = 'pdf' | 'csv';
+export type FormatoExportacionAdmin = 'pdf' | 'csv' | 'excel';
 
 export interface SerieTemporal {
   fecha: string;
@@ -341,6 +341,8 @@ export class AdminReportesService {
     switch (formato) {
       case 'pdf':
         return 'pdf';
+      case 'excel':
+        return 'xlsx';
       case 'csv':
         return 'xlsx';
       default:

@@ -103,20 +103,51 @@
     border-radius: 10px;
     color: $color-white;
 
-    .prefs-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
+    .prefs-table { display: flex; flex-direction: column; gap: 6px; }
+    .prefs-header { display: grid; grid-template-columns: 1fr 140px 140px; padding: 6px 4px; opacity: .85; font-size: .9rem; }
+    .prefs-header .col-email, .prefs-header .col-app { text-align: center; }
 
-    .pref-row {
+    .pref-row.grid { display: grid; grid-template-columns: 1fr 140px 140px; align-items: center; padding: 6px 4px; border-bottom: 1px dashed rgba(255,255,255,0.08); }
+    .pref-row.grid:last-child { border-bottom: none; }
+    .col-email, .col-app { display: flex; justify-content: center; }
+    .muted { opacity: .5; }
+
+    .pref-info {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      padding: 6px 4px;
-      border-bottom: 1px dashed rgba(255,255,255,0.08);
+      gap: 8px;
+      color: $color-white;
+    }
 
-      &:last-child { border-bottom: none; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      border: 1px solid rgba(255,255,255,0.25);
+      color: rgba(255,255,255,0.85);
+      &.email { border-color: $color-primary; color: $color-primary; }
+      &.email.off { border-color: rgba(255,255,255,0.25); color: rgba(255,255,255,0.6); opacity: 0.8; }
+      &.admin { border-color: #ff5b5b; color: #ff5b5b; }
+    }
+
+    .pref-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+
+      .email-control {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+
+        .control-label {
+          font-size: 0.8rem;
+          opacity: 0.85;
+        }
+      }
     }
 
     /* simple switch */

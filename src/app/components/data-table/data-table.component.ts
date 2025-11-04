@@ -5,7 +5,7 @@ import { FormCheckboxComponent } from '../form/form-components.component';
 export interface TableColumn {
   key: string;
   label: string;
-  type?: 'text' | 'badge' | 'actions' | 'list' | 'checkbox';
+  type?: 'text' | 'badge' | 'actions' | 'list' | 'checkbox' | 'number';
   width?: string; // e.g., '150px', '20%'
   checkboxDisabled?: boolean | ((row: any) => boolean);
 }
@@ -80,5 +80,17 @@ export class DataTableComponent {
       row[col.key] = value;
     }
     this.checkboxChange.emit({ column: col, row, value });
+  }
+
+  onNumberChange(row: any, col: TableColumn, raw: any) {
+    let n: number | null = null;
+    try {
+      const parsed = Number(raw);
+      if (Number.isFinite(parsed)) n = Math.trunc(parsed);
+    } catch {}
+    if (n == null || n < 0) n = 0;
+    if (row && col?.key) {
+      row[col.key] = n;
+    }
   }
 }

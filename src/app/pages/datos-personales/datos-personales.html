@@ -35,6 +35,9 @@
               @if (f['nombreUsuario'].errors?.['minlength']) {
                 <p>Debe tener al menos 3 caracteres.</p>
               }
+              @if (f['nombreUsuario'].errors?.['duplicate']) {
+                <p>Ese nombre de usuario ya está en uso.</p>
+              }
             </div>
           }
         </div>
@@ -132,6 +135,7 @@
       </div>
     </section>
 
+    @if (perm.has('Mi perfil') || perm.has('Perfil publico')) {
     <section class="form-section">
       <h2>Sobre ti</h2>
       <div class="section-grid">
@@ -146,27 +150,11 @@
           ></textarea>
         </div>
 
-        <div class="form-field form-field--full">
-          <label for="sitioWeb">Sitio web</label>
-          <input
-            id="sitioWeb"
-            type="url"
-            formControlName="sitioWeb"
-            class="form-control"
-            [class.is-invalid]="f['sitioWeb'].invalid && (submitted || f['sitioWeb'].touched)"
-            placeholder="https://"
-          />
-          @if (f['sitioWeb'].invalid && (submitted || f['sitioWeb'].touched)) {
-            <div class="invalid-feedback">
-              @if (f['sitioWeb'].errors?.['pattern']) {
-                <p>Ingresa una URL valida.</p>
-              }
-            </div>
-          }
-        </div>
       </div>
     </section>
+    }
 
+    @if (perm.has('Mi perfil') || perm.has('Perfil publico')) {
     <section class="form-section">
       <h2>Redes sociales</h2>
       <div class="section-grid section-grid--three">
@@ -213,6 +201,7 @@
         </div>
       </div>
     </section>
+    }
 
     
 

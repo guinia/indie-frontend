@@ -97,6 +97,28 @@ export class UserService {
     return this.http.get<Usuario>(`${this.apiUrl}/por-username`, { params: { username } });
   }
 
+  // Verifica si un username ya existe. Devuelve true si está tomado por otro usuario.
+  checkUsernameTaken(username: string, currentUserId?: string | null): Observable<boolean> {
+    const u = (username || '').trim();
+    if (!u) {
+      return new Observable<boolean>(sub => { sub.next(false); sub.complete(); });
+    }
+    return new Observable<boolean>(subscriber => {
+      this.getPerfilPorUsername(u).subscribe({
+        next: (user) => {
+          const taken = !!user && (!currentUserId || user.id !== currentUserId);
+          subscriber.next(taken);
+          subscriber.complete();
+        },
+        error: () => {
+          // Si no se encuentra (404) u otro error, asumir disponible
+          subscriber.next(false);
+          subscriber.complete();
+        }
+      });
+    });
+  }
+
   updatePerfil(email: string, usuario: Usuario): Observable<Usuario> {
     return this.http.put<Usuario>(`${this.apiUrl}/update-me`, { email, ...usuario });
   }
