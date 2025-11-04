@@ -90,7 +90,7 @@ export class AdminComentariosPage {
 
   private async resolveDenuncia(denuncia: AdminComentarioDenunciaDTO): Promise<void> {
     const result = await Swal.fire({
-      title: 'Como desea resolver la denuncia?',
+      title: '¿Cómo desea resolver la denuncia?',
       icon: 'question',
       showDenyButton: true,
       confirmButtonText: 'Eliminar Comentario',
