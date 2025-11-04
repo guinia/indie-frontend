@@ -98,12 +98,17 @@
             <h3 class="subsection-title">Nivel detalle</h3>
             <div class="config-item">
               <span>Imagenes</span>
-              <input type="number" [(ngModel)]="eventConfig.imagenes" class="number-input">
+              <input
+                type="number"
+                class="number-input"
+                [min]="IMAGENES_MIN"
+                [max]="IMAGENES_MAX"
+                step="1"
+                [(ngModel)]="eventConfig.imagenes"
+                (ngModelChange)="onImagenesChange($event)"
+              >
             </div>
-            <div class="config-item">
-              <span>Mapa</span>
-              <app-form-checkbox label="" [(checked)]="eventConfig.mapa"></app-form-checkbox>
-            </div>
+            
           </div>
         </div>
       </div>
@@ -144,17 +149,6 @@
     @if (isSectionOpen('recommendations')) {
       <div class="section-content">
         <div class="recommendations-layout">
-          <div class="recommendation-group panel-surface">
-            <h3 class="subsection-title">Filtro</h3>
-            @for (item of recommendations; track item) {
-              @if (item.group === 'filter') {
-                <div class="config-item">
-                  <span>{{ item.name }}</span>
-                  <app-form-checkbox label="" [(checked)]="item.enabled"></app-form-checkbox>
-                </div>
-              }
-            }
-          </div>
           <div class="recommendation-group panel-surface">
             <h3 class="subsection-title">Orden</h3>
             @for (item of recommendations; track item) {

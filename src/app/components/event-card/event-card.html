@@ -2,7 +2,7 @@
   <div class="event-date-badge">
     <span class="date">{{date}}</span>
     <span class="time">{{time}}</span>
-    <span class="location">{{location}}</span>
+    @if (showDir) { <span class="location">{{location}}</span> }
   </div>
   <div class="event-img">
     <app-image-display [src]="image" [altText]="title"></app-image-display>
@@ -38,7 +38,7 @@
     <div class="interest">
       <p>Interesados - {{interested}}</p>
     </div>
-    <p class="event-description">{{description}}</p>
+    
     @if (status === 'publicado') {
     <button 
       class="btn interest-btn"

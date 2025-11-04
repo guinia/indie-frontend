@@ -9,8 +9,11 @@
           <option [value]="b.id">{{ b.titulo }}</option>
         }
       </select>
-      <button class="btn-secondary" (click)="abrirModalImagen($event)">+ Agregar imagen</button>
-    </div>
+      <button class="btn-secondary" (click)="abrirModalImagen($event)">
+        {{ imagenesMax > 0 ? '+ Agregar/gestionar imágenes' : 'Gestionar imágenes' }}
+      </button>
+      <span class="hint-text" style="margin-left:8px; opacity:0.8;">Límite: {{ imagenesMax }}</span>
+      </div>
   </header>
 
   <form [formGroup]="applyForm" (ngSubmit)="submitApplication()" class="modal-body">
@@ -23,7 +26,7 @@
         </div>
       </div>
 
-      <div>
+<div>
         <label for="hora">Hora del Evento</label>
         <input id="hora" type="time" formControlName="hora" />
         <div class="validation-messages" *ngIf="formSubmitted && !applyForm.get('hora')?.value">
@@ -37,10 +40,10 @@
         <!-- Mensajes de validación de conflictos -->
         <div class="validation-messages" *ngIf="applyForm.get('fecha')?.errors">
           <div class="error-message" *ngIf="applyForm.get('fecha')?.errors?.['fechaBloqueada']">
-            ⚠️ Esta fecha/hora está bloqueada en tu calendario
+            ?? Esta fecha/hora está bloqueada en tu calendario
           </div>
           <div class="error-message" *ngIf="applyForm.get('fecha')?.errors?.['eventoExistente']">
-            ⚠️ Ya tienes un evento programado en esta fecha/hora
+            ?? Ya tienes un evento programado en esta fecha/hora
           </div>
         </div>
         <div class="validation-messages" *ngIf="formSubmitted && !applyForm.get('fecha')?.value && !applyForm.get('fecha')?.errors">
@@ -48,7 +51,7 @@
         </div>
       </div>
 
-      <div>
+      <div [hidden]="!(eventConfig?.direccion)" [style.display]="eventConfig?.direccion ? null : 'none'">
         <label for="direccion">Dirección del Evento</label>
         <input id="direccion" formControlName="direccion" placeholder="Ingrese la dirección del evento" />
         <div class="validation-messages" *ngIf="formSubmitted && !applyForm.get('direccion')?.value">
@@ -136,7 +139,7 @@
         </div>
       </div>
 
-      <div class="col-span-2">
+      <div class="col-span-2" [hidden]="!(eventConfig?.descripcion)" [style.display]="eventConfig?.descripcion ? null : 'none'">
         <label for="descripcion">Descripción del Evento</label>
         <textarea id="descripcion" formControlName="descripcion" [maxLength]="300" placeholder="Este evento será..."></textarea>
         <div class="validation-messages" *ngIf="formSubmitted && !applyForm.get('descripcion')?.value">
@@ -168,6 +171,14 @@
       <button class="cerrar-modal" (click)="cerrarModalImagen()">&times;</button>
     </div>
     <div class="imagen-modal-body">
+      <div class="limit-info" style="margin-bottom:10px; font-size:12px; opacity:0.9;">
+        <ng-container *ngIf="imagenesMax > 0; else limiteCero">
+          Límite de imágenes: {{ imagenesMax }}. Disponibles: {{ disponiblesParaSubir }}.
+        </ng-container>
+        <ng-template #limiteCero>
+          La configuración actual no permite subir imágenes. Podés ver o eliminar las existentes.
+        </ng-template>
+      </div>
       <div class="imagen-grid">
         <!-- Imágenes agregadas previamente -->
         @for (imagen of imagenes; track $index) {
@@ -188,22 +199,22 @@
         }
         
         <!-- Zona de arrastrar y soltar para cargar nuevas imágenes -->
-        <div class="imagen-upload-container" 
-             (drop)="onDrop($event)" 
-             (dragover)="onDragOver($event)" 
+        <div *ngIf="canAgregarImagenes; else sinCupo" class="imagen-upload-container"
+             (drop)="onDrop($event)"
+             (dragover)="onDragOver($event)"
              (dragleave)="onDragLeave($event)"
              [ngClass]="{'drag-over': isDragging}">
-          <input type="file" 
-                 #fileInput 
-                 multiple 
-                 accept="image/*" 
-                 (change)="onFileSelected($event)" 
-                 style="display:none">
+          <input type="file" #fileInput multiple accept="image/*" (change)="onFileSelected($event)" style="display:none">
           <div class="upload-placeholder" (click)="fileInput.click()">
             <span class="upload-icon">+</span>
             <p>Arrastra imágenes o haz clic para seleccionar</p>
           </div>
         </div>
+        <ng-template #sinCupo>
+          <div style="text-align:center; padding:12px; opacity:0.8;">
+            No hay cupo disponible para subir más imágenes. Elimina alguna para liberar espacio.
+          </div>
+        </ng-template>
       </div>
     </div>
     <div class="imagen-modal-footer">

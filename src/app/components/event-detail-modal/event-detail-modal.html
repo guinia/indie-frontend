@@ -28,7 +28,7 @@
     <div class="event-date-badge">
       <span class="date">{{date}}</span>
       <span class="time">{{time}}</span>
-      <span class="location">{{location}}</span>
+      @if (showDir) { <span class="location">{{location}}</span> }
     </div>
     
     <!-- Event title -->
@@ -71,9 +71,7 @@
         </div>
         
         <!-- Description -->
-        <div class="event-description">
-          <p>{{description}}</p>
-        </div>
+        <div class="event-description"><p>{{description}}</p></div>
         
         <!-- Interest button -->
         @if (status === 'publicado') {
