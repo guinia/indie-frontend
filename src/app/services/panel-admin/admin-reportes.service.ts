@@ -240,19 +240,19 @@ export class AdminReportesService {
   }
 
   /**
-   * Exporta el reporte de administrador a formato CSV
+   * Exporta el reporte de administrador a formato Excel
    */
-  private exportarCSV(fechaInicio: string, fechaFin: string): Observable<Blob> {
+  private exportarExcel(fechaInicio: string, fechaFin: string): Observable<Blob> {
     const params = new HttpParams()
       .set('fechaInicio', fechaInicio)
       .set('fechaFin', fechaFin);
 
     const headers = this.getDownloadHeaders();
 
-    console.log('Exportando CSV con:', { fechaInicio, fechaFin, url: `${this.baseUrl}/exportar/csv` });
+    console.log('Exportando Excel con:', { fechaInicio, fechaFin, url: `${this.baseUrl}/exportar/excel` });
 
     return this.http.get(
-      `${this.baseUrl}/exportar/csv`,
+      `${this.baseUrl}/exportar/excel`,
       { 
         headers, 
         params, 
@@ -260,7 +260,7 @@ export class AdminReportesService {
       }
     ).pipe(
       catchError(error => {
-        console.error('Error en exportarCSV:', error);
+        console.error('Error en exportarExcel:', error);
         return throwError(() => new Error(this.mapearError(error)));
       })
     );
@@ -295,7 +295,7 @@ export class AdminReportesService {
 
     switch (formato) {
       case 'csv':
-        return this.exportarCSV(fechaInicio, fechaFin);
+        return this.exportarExcel(fechaInicio, fechaFin);
       case 'pdf':
         return this.exportarPDF(fechaInicio, fechaFin);
       default:
@@ -342,7 +342,7 @@ export class AdminReportesService {
       case 'pdf':
         return 'pdf';
       case 'csv':
-        return 'csv';
+        return 'xlsx';
       default:
         return 'txt';
     }

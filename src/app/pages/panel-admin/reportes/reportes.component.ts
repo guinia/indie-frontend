@@ -69,7 +69,7 @@ export class ReportesPage implements OnInit {
   // Formatos de exportación disponibles
   formatosExportacion = [
     { valor: 'pdf' as FormatoExportacionAdmin, nombre: 'PDF', icono: 'bi-file-earmark-pdf', descripcion: 'Documento PDF' },
-    { valor: 'csv' as FormatoExportacionAdmin, nombre: 'CSV', icono: 'bi-file-earmark-spreadsheet', descripcion: 'Archivo CSV' }
+    { valor: 'csv' as FormatoExportacionAdmin, nombre: 'Excel', icono: 'bi-file-earmark-spreadsheet', descripcion: 'Hoja de cálculo' }
   ];
 
   constructor(
