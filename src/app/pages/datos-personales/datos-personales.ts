@@ -270,6 +270,31 @@ export class DatosPersonales implements OnInit {
     }
 
     const formValue = this.profileForm.value;
+    const nuevoUsername: string = (formValue.nombreUsuario || '').trim();
+    const actualId = this.currentUser?.id || null;
+
+    // Verificar duplicado de username antes de guardar
+    this.userService.checkUsernameTaken(nuevoUsername, actualId).subscribe({
+      next: (taken) => {
+        if (taken) {
+          // Marcar control inválido y mostrar mensaje
+          const ctrl = this.profileForm.get('nombreUsuario');
+          ctrl?.setErrors({ duplicate: true });
+          this.popupService.show('Ese nombre de usuario ya está en uso');
+          return;
+        }
+
+        // Continuar con guardado
+        this.doSave(formValue);
+      },
+      error: () => {
+        // Si falla la verificación, por seguridad no guardar
+        this.popupService.show('No se pudo verificar el nombre de usuario');
+      }
+    });
+  }
+
+  private doSave(formValue: any) {
 
     const userData = {
       id: this.currentUser?.id,

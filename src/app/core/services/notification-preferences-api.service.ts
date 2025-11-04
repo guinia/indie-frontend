@@ -7,6 +7,8 @@ import { AuthService } from './auth.service';
 export interface NotificationPreferenceItem {
   tipo: string;
   enabled: boolean;
+  // Opcional: preferencia del usuario para recibir por email (si el admin lo permite)
+  email?: boolean;
 }
 
 export interface NotificationPreferencesResponse {
@@ -30,6 +32,7 @@ export class NotificationPreferencesApiService {
   }
 
   updateMine(items: NotificationPreferenceItem[]): Observable<NotificationPreferencesResponse> {
+    // Enviamos los campos extra (por ejemplo, email) si existen; el backend puede ignorarlos si no los soporta
     return this.http.put<NotificationPreferencesResponse>(`${this.baseUrl}/mias`, { items }, { headers: this.authHeaders() });
   }
 }

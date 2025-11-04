@@ -29,14 +29,36 @@
       @if (!preferences.length) {
         <p style="opacity:0.8;">No hay notificaciones configurables para tu cuenta.</p>
       } @else {
-        <div class="prefs-list">
+        <div class="prefs-table">
+          <div class="prefs-header">
+            <div class="col-name">Notificación</div>
+            <div class="col-email">Email</div>
+            <div class="col-app">Aplicación</div>
+          </div>
           @for (p of preferences; track p.tipo) {
-            <div class="pref-row">
-              <span>{{ p.tipo }}</span>
-              <label class="switch">
-                <input type="checkbox" [checked]="p.enabled" (change)="togglePref(p)">
-                <span class="slider round"></span>
-              </label>
+            <div class="pref-row grid">
+              <div class="col-name pref-info">
+                <span class="pref-name">{{ p.tipo }}</span>
+                @if (isDisabledByAdmin(p.tipo)) {
+                  <span class="chip admin">Admin OFF</span>
+                }
+              </div>
+              <div class="col-email">
+                @if (isEmailConfigurable(p.tipo)) {
+                  <label class="switch" title="Recibir por email">
+                    <input type="checkbox" [checked]="getEmailPref(p.tipo)" (change)="toggleEmailPref(p)">
+                    <span class="slider round"></span>
+                  </label>
+                } @else {
+                  <span class="muted">—</span>
+                }
+              </div>
+              <div class="col-app">
+                <label class="switch" [title]="isDisabledByAdmin(p.tipo) ? 'Deshabilitado por admin' : 'Notificación en app'">
+                  <input type="checkbox" [checked]="p.enabled" (change)="togglePref(p)" [disabled]="isDisabledByAdmin(p.tipo)">
+                  <span class="slider round"></span>
+                </label>
+              </div>
             </div>
           }
         </div>

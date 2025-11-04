@@ -18,11 +18,23 @@ export interface HomeRecommendationsConfig {
   ordenUsuariosPrimero?: boolean;
 }
 
+export interface NotificationPublicItem {
+  name: string;
+  generaNotificacion: boolean;
+  notificarPorMail: boolean;
+  diasPrevios?: number;
+}
+
+export interface NotificationsPublicConfig {
+  items: NotificationPublicItem[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class PublicConfigService {
   private baseUrl = `${environment.apiUrl}/api/public/config`;
   private _event$ = new BehaviorSubject<EventConfig | null>(null);
   private _homeReco$ = new BehaviorSubject<HomeRecommendationsConfig | null>(null);
+  private _notif$ = new BehaviorSubject<NotificationsPublicConfig | null>(null);
 
   constructor(private http: HttpClient) {}
 
@@ -76,4 +88,23 @@ export class PublicConfigService {
 
   homeRecommendations$(): Observable<HomeRecommendationsConfig | null> { return this._homeReco$.asObservable(); }
   get homeRecommendations(): HomeRecommendationsConfig | null { return this._homeReco$.value; }
+
+  // Notifications public config (admin-driven flags)
+  loadNotificationsConfig(): void {
+    if (this._notif$.value) return;
+    this.http.get<NotificationsPublicConfig>(`${this.baseUrl}/notificaciones`).subscribe({
+      next: (cfg) => this._notif$.next(cfg ?? { items: [] }),
+      error: () => this._notif$.next({ items: [] })
+    });
+  }
+
+  refreshNotificationsConfig(): void {
+    this.http.get<NotificationsPublicConfig>(`${this.baseUrl}/notificaciones`).subscribe({
+      next: (cfg) => this._notif$.next(cfg ?? { items: [] }),
+      error: () => this._notif$.next({ items: [] })
+    });
+  }
+
+  notificationsConfig$(): Observable<NotificationsPublicConfig | null> { return this._notif$.asObservable(); }
+  get notificationsConfig(): NotificationsPublicConfig | null { return this._notif$.value; }
 }
