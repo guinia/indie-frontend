@@ -19,6 +19,7 @@ import {
   SolicitudReporteDTO,
   FormatoExportacion 
 } from '../../core/models/reportes.model';
+import { exportUserReportToStyledExcel } from '../../shared/utils/excel-export.util';
 
 interface ChartDataPoint {
   label: string;
@@ -606,6 +607,26 @@ export class Reportes implements OnInit, OnDestroy {
     } else {
       fechaInicio = this.reporte.fechaInicio;
       fechaFin = this.reporte.fechaFin;
+    }
+
+    // Si el formato es Excel, generamos un XLSX con estilo en el cliente
+    if (formatoFinal === 'excel') {
+      const nombreArchivo = this.reportesService.generarNombreArchivo(
+        formatoFinal,
+        this.usuarioId!,
+        fechaInicio,
+        fechaFin
+      );
+      try {
+        exportUserReportToStyledExcel(this.reporte!, nombreArchivo);
+        this.notifyService.success(`Reporte exportado como EXCEL estilizado`);
+        this.isExporting = false;
+        this.mostrarOpcionesExportacion = false;
+        return;
+      } catch (e) {
+        console.error('Fallo exportación Excel local, usando backend como fallback', e);
+        // Fallback al backend por si el navegador bloquea descarga o falla la lib
+      }
     }
 
     this.reportesService.exportarReporte(this.usuarioId, formatoFinal, fechaInicio, fechaFin)
