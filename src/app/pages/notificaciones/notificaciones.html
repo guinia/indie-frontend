@@ -18,6 +18,41 @@
     </div>
   </div>
 
+  <div class="prefs-panel panel-surface" style="margin-bottom:16px; padding:12px;">
+    <h3 style="margin:0 0 10px 0;">Preferencias de notificaciones</h3>
+    @if (prefLoading) {
+      <div class="loading-container">
+        <div class="spinner"></div>
+        <p>Cargando preferencias...</p>
+      </div>
+    } @else {
+      @if (!preferences.length) {
+        <p style="opacity:0.8;">No hay notificaciones configurables para tu cuenta.</p>
+      } @else {
+        <div class="prefs-list">
+          @for (p of preferences; track p.tipo) {
+            <div class="pref-row">
+              <span>{{ p.tipo }}</span>
+              <label class="switch">
+                <input type="checkbox" [checked]="p.enabled" (change)="togglePref(p)">
+                <span class="slider round"></span>
+              </label>
+            </div>
+          }
+        </div>
+        <div style="text-align:right; margin-top:8px;">
+          <button
+            class="save-btn"
+            [class.primary]="prefDirty"
+            [disabled]="!prefDirty"
+            (click)="savePrefs()">
+            Guardar preferencias
+          </button>
+        </div>
+      }
+    }
+  </div>
+
   @if (loading) {
     <div class="loading-container">
       <div class="spinner"></div>

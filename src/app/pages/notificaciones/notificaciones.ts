@@ -2,6 +2,7 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { NotificationApiService } from '../../core/services/notification-api.service';
+import { NotificationPreferencesApiService, NotificationPreferenceItem } from '../../core/services/notification-preferences-api.service';
 import { NotificacionDto } from '../../core/models/notification.models';
 import { UserService } from '../../services/user.service';
 import Swal from 'sweetalert2';
@@ -22,6 +23,10 @@ export class Notificaciones implements OnInit, OnDestroy {
   loading = true;
   activeFilter: 'all' | 'unread' = 'all';
   filteredNotifications: NotificationItem[] = [];
+  // Preferencias
+  prefLoading = true;
+  preferences: NotificationPreferenceItem[] = [];
+  prefDirty = false;
   
   // Mapa de avatars por ID de usuario
   avatarMap: Record<string, string> = {};
@@ -31,11 +36,38 @@ export class Notificaciones implements OnInit, OnDestroy {
     private api: NotificationApiService, 
     private router: Router,
     private userService: UserService,
-    private colaboracionApi: ColaboracionApiService
+    private colaboracionApi: ColaboracionApiService,
+    private prefApi: NotificationPreferencesApiService
   ) {}
 
   ngOnInit(): void {
+    this.loadPreferences();
     this.loadNotifications();
+  }
+
+  private loadPreferences(): void {
+    this.prefLoading = true;
+    this.prefApi.getMine().subscribe({
+      next: (res) => {
+        this.preferences = (res?.items || []).map(it => ({ tipo: it.tipo, enabled: !!it.enabled }));
+        this.prefLoading = false;
+      },
+      error: () => { this.preferences = []; this.prefLoading = false; }
+    });
+  }
+
+  togglePref(item: NotificationPreferenceItem): void {
+    item.enabled = !item.enabled;
+    this.prefDirty = true;
+  }
+
+  savePrefs(): void {
+    if (!this.prefDirty) return;
+    const items = this.preferences.map(p => ({ tipo: p.tipo, enabled: !!p.enabled }));
+    this.prefApi.updateMine(items).subscribe({
+      next: (res) => { this.preferences = (res?.items || []); this.prefDirty = false; },
+      error: () => { Swal.fire({ icon: 'error', title: 'No se pudieron guardar preferencias' }); }
+    });
   }
 
   isCollaborationInvite(notification: NotificationItem): boolean {
