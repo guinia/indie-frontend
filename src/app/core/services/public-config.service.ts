@@ -9,10 +9,20 @@ export interface EventConfig {
   imagenesMax: number;
 }
 
+export interface HomeRecommendationsConfig {
+  usuariosMasSeguidores: boolean;
+  usuariosEventosRecientes: boolean;
+  eventosMasProximos: boolean;
+  eventosMasInteresados: boolean;
+  ordenEventosPrimero?: boolean;
+  ordenUsuariosPrimero?: boolean;
+}
+
 @Injectable({ providedIn: 'root' })
 export class PublicConfigService {
   private baseUrl = `${environment.apiUrl}/api/public/config`;
   private _event$ = new BehaviorSubject<EventConfig | null>(null);
+  private _homeReco$ = new BehaviorSubject<HomeRecommendationsConfig | null>(null);
 
   constructor(private http: HttpClient) {}
 
@@ -33,4 +43,37 @@ export class PublicConfigService {
 
   eventConfig$(): Observable<EventConfig | null> { return this._event$.asObservable(); }
   get eventConfig(): EventConfig | null { return this._event$.value; }
+
+  loadHomeRecommendations(): void {
+    if (this._homeReco$.value) return;
+    this.http.get<HomeRecommendationsConfig>(`${this.baseUrl}/recomendaciones`).subscribe({
+      next: (cfg) => this._homeReco$.next(cfg),
+      error: () => this._homeReco$.next({
+        usuariosMasSeguidores: true,
+        usuariosEventosRecientes: false,
+        eventosMasProximos: true,
+        eventosMasInteresados: false,
+        ordenEventosPrimero: false,
+        ordenUsuariosPrimero: true
+      })
+    });
+  }
+
+  // Fuerza recarga desde el backend (no usa cache)
+  refreshHomeRecommendations(): void {
+    this.http.get<HomeRecommendationsConfig>(`${this.baseUrl}/recomendaciones`).subscribe({
+      next: (cfg) => this._homeReco$.next(cfg),
+      error: () => this._homeReco$.next({
+        usuariosMasSeguidores: true,
+        usuariosEventosRecientes: false,
+        eventosMasProximos: true,
+        eventosMasInteresados: false,
+        ordenEventosPrimero: false,
+        ordenUsuariosPrimero: true
+      })
+    });
+  }
+
+  homeRecommendations$(): Observable<HomeRecommendationsConfig | null> { return this._homeReco$.asObservable(); }
+  get homeRecommendations(): HomeRecommendationsConfig | null { return this._homeReco$.value; }
 }

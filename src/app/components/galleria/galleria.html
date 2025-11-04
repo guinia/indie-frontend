@@ -5,15 +5,20 @@
 
   @if (!loading && images.length === 0) {
     <div class="empty">
-      <div class="icon">📷</div>
+      <div class="icon"></div>
       @if (canEdit) {
         <p>Aún no tienes contenido digital.</p>
-        <small>Sube tus primeras imágenes para mostrarlas en tu perfil.</small>
+        <small>Sube tus primeras imágenes o videos (videos hasta 50MB) para mostrarlos en tu perfil.</small>
         <div class="actions">
           <label class="btn-primary">
-            Subir imágenes
-            <input type="file" multiple accept="image/*" (change)="onFileChange($event)" hidden />
+            Subir imágenes o videos
+            <input type="file" multiple accept="image/*,video/*" (change)="onFileChange($event)" hidden />
           </label>
+          <div class="upload-hint">
+            <span class="chip primary">Imágenes y videos</span>
+            <span class="chip">Videos hasta 50MB</span>
+            <span class="chip">JPG / PNG / MP4</span>
+          </div>
         </div>
       }
       @if (!canEdit) {
@@ -25,9 +30,14 @@
   @if (canEdit && images.length > 0) {
       <div class="uploader">
         <label class="btn-primary">
-          Agregar imágenes
-          <input type="file" multiple accept="image/*" (change)="onFileChange($event)" hidden />
+          Agregar imágenes o videos
+          <input type="file" multiple accept="image/*,video/*" (change)="onFileChange($event)" hidden />
         </label>
+        <div class="upload-hint right">
+          <span class="chip primary">Imágenes y videos</span>
+          <span class="chip">Videos hasta 50MB</span>
+          <span class="chip">JPG / PNG / MP4</span>
+        </div>
       </div>
     }
 
@@ -43,7 +53,11 @@
                  (dragover)="onDragOver($index, $event)"
                  (drop)="onDrop($index, $event)"
                  (click)="open($index)">
-              <img [src]="img.url" [alt]="img.name" />
+              @if (img.isVideo) {
+                <video [src]="img.url" muted preload="metadata"></video>
+              } @else {
+                <img [src]="img.url" [alt]="img.name" />
+              }
               <div class="caption">
                 {{ metas[img.id]?.titulo || img.name }}
               </div>
@@ -63,7 +77,11 @@
   @if (showLightbox && images.length) {
     <div class="lightbox" (click)="close()">
       <div class="content" (click)="$event.stopPropagation()">
-        <img [src]="images[lightboxIndex].url" [alt]="images[lightboxIndex].name" />
+        @if (images[lightboxIndex].isVideo) {
+          <video [src]="images[lightboxIndex].url" controls preload="metadata"></video>
+        } @else {
+          <img [src]="images[lightboxIndex].url" [alt]="images[lightboxIndex].name" />
+        }
         <div class="meta">
           <h4>{{ metas[images[lightboxIndex].id]?.titulo || images[lightboxIndex].name }}</h4>
           <p>{{ metas[images[lightboxIndex].id]?.descripcion || '' }}</p>

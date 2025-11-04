@@ -266,7 +266,7 @@ export class EventDetailModalComponent implements OnInit, OnChanges {
     }
     
     // Consultar el estado de interés del usuario actual
-    this.interesService.consultarEstado(this.id).subscribe({
+    this.interesService.consultarEstadoCached(this.id).subscribe({
       next: (result) => {
         this.isInterested = result.interesado;
         this.interested = result.cantidadInteresados;

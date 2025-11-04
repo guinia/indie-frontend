@@ -5,6 +5,7 @@ import { Component, signal, computed } from '@angular/core';
 import { Router, RouterOutlet, NavigationEnd } from '@angular/router';
 import { Footer } from './components/footer/footer';
 import { Header } from './components/header/header';
+import { ProximityNotifierService } from './core/services/proximity-notifier.service';
 
 @Component({
   selector: 'app-root',
@@ -30,7 +31,7 @@ export class App {
   currentUrl = signal<string>('');
   hideChrome = computed(() => this.shouldHideChrome(this.currentUrl()));
 
-  constructor(private router: Router, private popupService: PopupService, private notif: NotificationService) {
+  constructor(private router: Router, private popupService: PopupService, private notif: NotificationService, _proximity: ProximityNotifierService) {
      this.popupService.message$.subscribe(msg => this.message = msg);
     this.popupService.visible$.subscribe(vis => this.visible = vis);
     this.currentUrl.set(this.router.url);

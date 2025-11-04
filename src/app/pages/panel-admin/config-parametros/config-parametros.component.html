@@ -133,6 +133,8 @@
             (checkboxChange)="onNotificationCheckboxChange($event)">
           </app-data-table>
         </div>
+
+        
       </div>
     }
   </section>
@@ -150,12 +152,15 @@
       <div class="section-content">
         <div class="recommendations-layout">
           <div class="recommendation-group panel-surface">
-            <h3 class="subsection-title">Orden</h3>
+            <h3 class="subsection-title">Filtros</h3>
             @for (item of recommendations; track item) {
-              @if (item.group === 'order') {
+              @if (item.group === 'filter') {
                 <div class="config-item">
                   <span>{{ item.name }}</span>
-                  <app-form-checkbox label="" [(checked)]="item.enabled"></app-form-checkbox>
+                  <app-form-checkbox
+                    label=""
+                    [(checked)]="item.enabled"
+                    (checkedChange)="onRecommendationFilterToggle(item, $event)"></app-form-checkbox>
                 </div>
               }
             }

@@ -185,6 +185,7 @@
             [fechaHoraEvento]="event.fechaHoraEvento || ''"
             [showEditButton]="false"
             [showStatusLabel]="false"
+            [isCollaborator]="event.isColab === true"
             (interestChanged)="handleInterestChange($event)"
             (draftEdited)="handleEventEdited($event)">
           </app-event-card>
