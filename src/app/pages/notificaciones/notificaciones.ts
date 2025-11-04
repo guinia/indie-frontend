@@ -185,6 +185,8 @@ export class Notificaciones implements OnInit, OnDestroy {
               return tb - ta;
             });
             this.notifications = mapped;
+            // Ajustar acciones de invitaciones segun estado real de colaboracion
+            this.ensureInviteActionState();
             this.applyFilter(this.activeFilter);
             this.loadAvatars();
             this.loading = false;
@@ -192,6 +194,7 @@ export class Notificaciones implements OnInit, OnDestroy {
           error: () => {
             // Si falla unread, mostrar todas como leidas para evitar falsos badges
             this.notifications = (all || []).map(n => ({ ...n, read: true }));
+            this.ensureInviteActionState();
             this.applyFilter(this.activeFilter);
             this.loadAvatars();
             this.loading = false;
@@ -204,6 +207,29 @@ export class Notificaciones implements OnInit, OnDestroy {
         this.loading = false;
       }
     });
+  }
+
+  // Verifica en backend si la invitacion sigue pendiente; si no, oculta acciones
+  private ensureInviteActionState(): void {
+    const uid = this.userService.getIdUsuarioActual?.();
+    if (!uid) return;
+    for (const n of this.notifications) {
+      if (!this.isCollaborationInvite(n)) continue;
+      const eventoId = (n as any).eventoRelacionado?.id || (n as any).idEvento;
+      if (!eventoId) continue;
+      this.colaboracionApi.buscarPorUsuarioEventoEstado(uid, eventoId, 'PENDIENTE').subscribe({
+        next: () => {
+          // Sigue pendiente -> mostrar acciones (collabProcessed = false)
+          n.collabProcessed = false;
+        },
+        error: (err) => {
+          // Si no hay colaboracion pendiente (404 mapeado a Error('COLABORACION_NO_ENCONTRADA')) ocultar acciones
+          if (err instanceof Error && err.message === 'COLABORACION_NO_ENCONTRADA') {
+            n.collabProcessed = true;
+          }
+        }
+      });
+    }
   }
 
   ngOnDestroy(): void {

@@ -56,4 +56,9 @@ export class ColaboracionApiService {
     };
     return this.http.put<ColaboracionApiModel>(`${this.baseUrl}/${colaboracion.id}`, payload);
   }
+
+  renunciar(eventoId: string): Observable<ColaboracionApiModel> {
+    const params = new HttpParams().set('eventoId', eventoId);
+    return this.http.post<ColaboracionApiModel>(`${this.baseUrl}/renunciar`, null, { params });
+  }
 }

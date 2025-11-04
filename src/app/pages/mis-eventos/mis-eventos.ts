@@ -17,7 +17,7 @@ import { CommonModule } from '@angular/common';
 export class MisEventosComponent implements OnInit {
   events: Evento[] = [];
   filteredEvents: Evento[] = [];
-  activeFilter: 'todos' | 'creados' | 'borradores' = 'todos';
+  activeFilter: 'todos' | 'creados' | 'borradores' | 'colaboraciones' = 'todos';
   loading = true;
   error: string | null = null;
 
@@ -27,6 +27,11 @@ export class MisEventosComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    this.loadEvents();
+  }
+
+  onCardChanged(): void {
+    // Refrescar lista al producirse cambios desde una card (editar, renunciar, etc.)
     this.loadEvents();
   }
   
@@ -48,7 +53,7 @@ export class MisEventosComponent implements OnInit {
     });
   }
 
-  applyFilter(filter: 'todos' | 'creados' | 'borradores'): void {
+  applyFilter(filter: 'todos' | 'creados' | 'borradores' | 'colaboraciones'): void {
     this.activeFilter = filter;
     
     console.log('Aplicando filtro:', filter);
@@ -64,15 +69,23 @@ export class MisEventosComponent implements OnInit {
       this.filteredEvents = this.events.filter(event => event.status !== 'borrador');
       console.log('Eventos filtrados (todos):', this.filteredEvents.length);
     } else if (filter === 'creados') {
-      // Mostrar solo los eventos publicados o creados de los que el usuario es creador
+      // Mostrar solo los eventos publicados o creados por mí (excluye colaboraciones)
       this.filteredEvents = this.events.filter(event => 
-        (event.status === 'publicado' || event.status === 'creado')
+        (event.status === 'publicado' || event.status === 'creado') && !(event as any).soyColaborador
       );
       console.log('Eventos filtrados (creados por mí):', this.filteredEvents.length);
     } else if (filter === 'borradores') {
       // Mostrar solo los borradores
       this.filteredEvents = this.events.filter(event => event.status === 'borrador');
       console.log('Eventos filtrados (borradores):', this.filteredEvents.length);
+    } else if (filter === 'colaboraciones') {
+      // Mostrar solo eventos donde soy colaborador
+      this.filteredEvents = this.events.filter(event => !!(event as any).soyColaborador);
+      console.log('Eventos filtrados (colaboraciones):', this.filteredEvents.length);
+    } else if (filter === 'colaboraciones') {
+      // Mostrar solo los eventos donde participo como colaborador
+      this.filteredEvents = this.events.filter(event => !!(event as any).soyColaborador);
+      console.log('Eventos filtrados (colaboraciones):', this.filteredEvents.length);
     }
     
     console.log(`Filtro: ${filter} - Eventos filtrados: ${this.filteredEvents.length}`, this.filteredEvents);

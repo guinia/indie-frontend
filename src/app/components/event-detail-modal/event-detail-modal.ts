@@ -39,10 +39,12 @@ export class EventDetailModalComponent implements OnInit, OnChanges {
   @Input() showStatusLabel: boolean = true; // Set to false to hide the status label
   @Input() creatorId: string = '';
   @Input() showDeleteButton: boolean = false;
+  @Input() isCollaborator: boolean = false; // muestra botón de renuncia si es colaborador
   
   @Output() closed = new EventEmitter<void>();
   @Output() interestChanged = new EventEmitter<{id: number | string, isInterested: boolean}>();
   @Output() edited = new EventEmitter<string>();
+  @Output() renunciar = new EventEmitter<void>();
   
   isInterested = false;
   eventImages: ImagenEvento[] = [];
@@ -65,6 +67,10 @@ export class EventDetailModalComponent implements OnInit, OnChanges {
   
   ngOnInit(): void {
     const c = this.cfg.eventConfig; if (c) { this.showDir = !!c.direccion; } else { this.cfg.loadEventConfig(); this.cfg.eventConfig$().subscribe(ec => { if (!ec) return; this.showDir = !!ec.direccion; }); }
+  }
+
+  onRenunciarClick(): void {
+    this.renunciar.emit();
   }
 
 

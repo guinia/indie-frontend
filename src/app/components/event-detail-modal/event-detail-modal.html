@@ -21,6 +21,11 @@
         <i class="bi bi-pencil-fill"></i>
       </button>
       }
+      @if (isCollaborator && status === 'publicado') {
+      <button class="leave-button" (click)="onRenunciarClick()" title="Renunciar a colaborar">
+        <i class="bi bi-box-arrow-right"></i>
+      </button>
+      }
       <app-share-button [entityType]="'event'" [entityId]="id"></app-share-button>
     </div>
     
