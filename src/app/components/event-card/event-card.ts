@@ -7,6 +7,7 @@ import { InteresService } from '../../services/interes.service';
 import { UserService } from '../../services/user.service';
 import { AuthAlertService } from '../../core/services/auth-alert.service';
 import { Usuario } from '../../core/models/usuario.model';
+import { PublicConfigService } from '../../core/services/public-config.service';
 
 @Component({
   selector: 'app-event-card',
@@ -38,11 +39,15 @@ export class EventCard implements OnInit {
   imageLoaded = false;
   isInterested = false;
   showModal = false;
-  
+  // Config toggles para plantilla
+  showDir = true;
+  showDesc = true;
+
   constructor(
     private interesService: InteresService,
     private userService: UserService,
-    private authAlertService: AuthAlertService
+    private authAlertService: AuthAlertService,
+    private cfg: PublicConfigService
   ) {}
   
   ngOnInit() {
@@ -52,6 +57,13 @@ export class EventCard implements OnInit {
       this.image = 'assets/logo/images/event3.jpg';
     }
     this.imageLoaded = true;
+
+    // Leer configuración pública para condicionar campos en tarjeta
+    // Forzar refresh para reflejar cambios recientes de admin
+    this.cfg.refreshEventConfig?.();
+    const c = this.cfg.eventConfig;
+    if (c) { this.showDesc = !!c.descripcion; this.showDir = !!c.direccion; }
+    this.cfg.eventConfig$().subscribe(ec => { if (!ec) return; this.showDesc = !!ec.descripcion; this.showDir = !!ec.direccion; });
     
     // Cargar el estado de interés del usuario para este evento
     this.loadInterestStatus();

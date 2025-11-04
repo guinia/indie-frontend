@@ -27,7 +27,6 @@ interface EventConfig {
   descripcion: boolean;
   direccion: boolean;
   imagenes: number;
-  mapa: boolean;
 }
 
 interface NotificationConfig {
@@ -61,6 +60,10 @@ interface ReportConfig {
 export class ConfigParametrosPage implements OnInit {
   private readonly configuracionSistemaService = inject(ConfiguracionSistemaService);
 
+  // Limites para la cantidad de imágenes en detalle
+  readonly IMAGENES_MIN = 0;
+  readonly IMAGENES_MAX = 5;
+
   sectionState: Record<SectionKey, boolean> = {
     permissions: true,
     events: false,
@@ -88,8 +91,7 @@ export class ConfigParametrosPage implements OnInit {
   eventConfig: EventConfig = {
     descripcion: false,
     direccion: false,
-    imagenes: 0,
-    mapa: false
+    imagenes: 0
   };
 
   notifications: NotificationConfig[] = [];
@@ -295,8 +297,10 @@ export class ConfigParametrosPage implements OnInit {
 
     addConfiguracion('Eventos - descripcion', this.eventConfig.descripcion);
     addConfiguracion('Eventos - direccion', this.eventConfig.direccion);
-    addConfiguracion('Eventos - mapa', this.eventConfig.mapa);
-    addConfiguracion('Eventos - cantidad de imagenes', this.eventConfig.imagenes > 0, this.eventConfig.imagenes);
+    const imagenesClamped = this.clampImagenes(this.eventConfig.imagenes);
+    // Asegurar que el estado y el valor respeten los limites definidos
+    this.eventConfig.imagenes = imagenesClamped;
+    addConfiguracion('Eventos - cantidad de imagenes', imagenesClamped > 0, imagenesClamped);
 
     for (const notification of this.notifications) {
       addConfiguracion(`Notificaciones - ${notification.name} - genera`, notification.generaNotificacion);
@@ -401,7 +405,7 @@ export class ConfigParametrosPage implements OnInit {
   }
 
   private applyConfiguracionesItems(items: ConfiguracionItemDTO[]): void {
-    const eventConfig: EventConfig = { descripcion: false, direccion: false, imagenes: 0, mapa: false };
+    const eventConfig: EventConfig = { descripcion: false, direccion: false, imagenes: 0 };
     const notificationsMap = new Map<string, NotificationConfig>();
     const recommendationsMap = new Map<string, RecommendationConfig>();
     const reportsMap = new Map<string, { name: string; enabled: boolean }[]>();
@@ -419,12 +423,10 @@ export class ConfigParametrosPage implements OnInit {
           eventConfig.descripcion = !!item.activo;
         } else if (detail === 'direccion') {
           eventConfig.direccion = !!item.activo;
-        } else if (detail === 'mapa') {
-          eventConfig.mapa = !!item.activo;
         } else if (detail === 'cantidad de imagenes') {
           const parsed = Number(item.valor);
           if (!Number.isNaN(parsed)) {
-            eventConfig.imagenes = parsed;
+            eventConfig.imagenes = this.clampImagenes(parsed);
           }
         }
         continue;
@@ -529,6 +531,21 @@ export class ConfigParametrosPage implements OnInit {
         items: entries.sort((a, b) => a.name.localeCompare(b.name))
       }));
     this.reportGroups = reportGroups;
+  }
+
+  // Controlador del input para mantener el rango [IMAGENES_MIN, IMAGENES_MAX]
+  onImagenesChange(value: number | string): void {
+    const n = Number(value);
+    if (Number.isNaN(n)) {
+      this.eventConfig.imagenes = this.IMAGENES_MIN;
+      return;
+    }
+    this.eventConfig.imagenes = this.clampImagenes(n);
+  }
+
+  private clampImagenes(value: number): number {
+    if (value == null || Number.isNaN(value)) return this.IMAGENES_MIN;
+    return Math.min(this.IMAGENES_MAX, Math.max(this.IMAGENES_MIN, Math.trunc(value)));
   }
 
   private resolveErrorMessage(error: unknown): string {

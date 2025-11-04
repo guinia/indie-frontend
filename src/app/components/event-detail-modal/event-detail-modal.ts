@@ -11,6 +11,7 @@ import { ShareButtonComponent } from '../share-button/share-button';
 import { InterestedUsersModalComponent } from '../interested-users-modal/interested-users-modal';
 import { EventoService } from '../../services/evento.service';
 import Swal from 'sweetalert2';
+import { PublicConfigService } from '../../core/services/public-config.service';
 
 @Component({
   selector: 'app-event-detail-modal',
@@ -49,6 +50,8 @@ export class EventDetailModalComponent implements OnInit, OnChanges {
   isLoadingImages = false;
   isEventInFuture = false;
   canDelete = false;
+  // Config
+  showDir = true; // descripción se muestra siempre en detalle
   
   private dialog = inject(Dialog);
   
@@ -56,11 +59,12 @@ export class EventDetailModalComponent implements OnInit, OnChanges {
     private archivoEventoService: ArchivoEventoService,
     private interesService: InteresService,
     private userService: UserService,
-    private eventoService: EventoService
+    private eventoService: EventoService,
+    private cfg: PublicConfigService
   ) {}
   
   ngOnInit(): void {
-    // Nothing to do on init
+    const c = this.cfg.eventConfig; if (c) { this.showDir = !!c.direccion; } else { this.cfg.loadEventConfig(); this.cfg.eventConfig$().subscribe(ec => { if (!ec) return; this.showDir = !!ec.direccion; }); }
   }
 
 
@@ -80,6 +84,7 @@ export class EventDetailModalComponent implements OnInit, OnChanges {
       } else {
         this.canDelete = false;
       }
+      // mapa deshabilitado por decisión de producto
     }
   }
   
