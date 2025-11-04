@@ -1,7 +1,10 @@
 <div class="tipos-usuario-container">
     <div class="table-header">
         <div class="table-filters">
-            <app-search-bar (searchChange)="onSearch($event)"></app-search-bar>
+            <app-search-bar
+              [enableSuggestions]="false"
+              [placeholder]="'Buscar tipos de usuario...'"
+              (searchChange)="onSearch($event)"></app-search-bar>
             <app-filters [filters]="filters()" (filtersChange)="onFilters($event)"></app-filters>
         </div>
         <button class="add-user-button" (click)="onAddTipoUsuario()">Añadir Tipo de Usuario

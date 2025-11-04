@@ -107,21 +107,15 @@ export class AdminComentariosPage {
     }
 
     if (result.isDenied) {
-      await Swal.fire({
-        icon: 'info',
-        title: 'Denuncia rechazada',
-        text: `La denuncia de ${denuncia.usuarioDenunciante} fue rechazada.`,
-        background: '#261C38',
-        color: '#ffffff',
-        confirmButtonText: 'Aceptar',
-        confirmButtonColor: '#C567FF'
-      });
+      await this.rechazarDenuncia(denuncia);
     }
   }
 
   private async eliminarComentario(denuncia: AdminComentarioDenunciaDTO): Promise<void> {
     try {
       await firstValueFrom(this.commentsService.eliminarComentario(denuncia.idComentario));
+      this.denunciasSource.update((denuncias) => denuncias.filter((item) => item !== denuncia));
+      this.ensureValidPage();
 
       await Swal.fire({
         icon: 'success',
@@ -136,6 +130,34 @@ export class AdminComentariosPage {
       await Swal.fire({
         icon: 'error',
         title: 'No se pudo eliminar el comentario',
+        text: this.resolveErrorMessage(error),
+        background: '#261C38',
+        color: '#ffffff',
+        confirmButtonText: 'Aceptar',
+        confirmButtonColor: '#C567FF'
+      });
+    }
+  }
+
+  private async rechazarDenuncia(denuncia: AdminComentarioDenunciaDTO): Promise<void> {
+    try {
+      await firstValueFrom(this.denunciasService.rechazarDenuncia(denuncia.idComentario));
+      this.denunciasSource.update((denuncias) => denuncias.filter((item) => item !== denuncia));
+      this.ensureValidPage();
+
+      await Swal.fire({
+        icon: 'info',
+        title: 'Denuncia rechazada',
+        text: `La denuncia de ${denuncia.usuarioDenunciante} fue rechazada.`,
+        background: '#261C38',
+        color: '#ffffff',
+        confirmButtonText: 'Aceptar',
+        confirmButtonColor: '#C567FF'
+      });
+    } catch (error) {
+      await Swal.fire({
+        icon: 'error',
+        title: 'No se pudo rechazar la denuncia',
         text: this.resolveErrorMessage(error),
         background: '#261C38',
         color: '#ffffff',
@@ -172,5 +194,13 @@ export class AdminComentariosPage {
     }
 
     return 'Error desconocido.';
+  }
+
+  private ensureValidPage(): void {
+    const totalItems = this.denunciasSource().length;
+    const totalPages = totalItems > 0 ? Math.ceil(totalItems / this.pageSize) : 1;
+    if (this.page() > totalPages) {
+      this.page.set(totalPages);
+    }
   }
 }

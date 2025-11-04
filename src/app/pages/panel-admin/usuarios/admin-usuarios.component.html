@@ -1,7 +1,9 @@
 <div class="usuarios-container">
     <div class="table-header">
         <div class="table-filters">
-            <app-search-bar (searchChange)="onSearch($event)"></app-search-bar>
+            <app-search-bar
+              [enableSuggestions]="false"
+              (searchChange)="onSearch($event)"></app-search-bar>
             <app-filters [filters]="filters()" (filtersChange)="onFilters($event)"></app-filters>
         </div>
         <button class="add-user-button" (click)="onAddUser()">Añadir Usuario
@@ -112,9 +114,26 @@
         <div class="modal-overlay">
         <div class="modal-panel">
             <form>
-            <app-form-input label="Usuario" [(ngModel)]="editarUsuario.usuario" name="usuario"></app-form-input>
+            <app-form-input
+              label="Usuario"
+              inputId="admin-editar-usuario-usuario"
+              [(ngModel)]="editarUsuario.usuario"
+              name="usuario"
+              (ngModelChange)="onEditarUsuarioInput('usuario')"
+              [hasError]="shouldShowEditarUsuarioError('usuario')"
+              [errorMessage]="editarUsuarioErrores.usuario">
+            </app-form-input>
             <app-form-input label="Nombre" [(ngModel)]="editarUsuario.nombre" name="nombre"></app-form-input>
-            <app-form-input label="Email" type="email" [(ngModel)]="editarUsuario.email" name="email"></app-form-input>
+            <app-form-input
+              label="Email"
+              type="email"
+              inputId="admin-editar-usuario-email"
+              [(ngModel)]="editarUsuario.email"
+              name="email"
+              (ngModelChange)="onEditarUsuarioInput('email')"
+              [hasError]="shouldShowEditarUsuarioError('email')"
+              [errorMessage]="editarUsuarioErrores.email">
+            </app-form-input>
 
             <app-form-select label="Tipo de Usuario"
                                 [options]="tiposUsuario()"

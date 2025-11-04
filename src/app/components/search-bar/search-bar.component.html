@@ -6,12 +6,12 @@
         (keydown)="onKeyDown($event)"
         (blur)="onBlur()"
         (focus)="onFocus()"
-        placeholder="Buscar usuarios..."
+        [attr.placeholder]="placeholder"
         class="search-input"
       />
   
   <!-- Dropdown de sugerencias -->
-  @if (showSuggestions && suggestions.length > 0) {
+  @if (enableSuggestions && showSuggestions && suggestions.length > 0) {
     <div class="suggestions-dropdown">
       @for (suggestion of suggestions; track suggestion.id) {
         <div 

@@ -13,6 +13,7 @@ import { AdminUsuariosService } from '../../../services/panel-admin/admin-usuari
 
 interface SelectOption { value: string; label: string; }
 type NuevoUsuarioField = 'usuario' | 'nombre' | 'email' | 'password' | 'password2' | 'tipoUsuario';
+type EditarUsuarioFieldWithError = 'usuario' | 'email';
 
 
 @Component({
@@ -64,6 +65,11 @@ export class AdminUsuariosPage implements OnInit {
     password: '',
     password2: '',
     tipoUsuario: ''
+  };
+
+  editarUsuarioErrores: Record<EditarUsuarioFieldWithError, string> = {
+    usuario: '',
+    email: ''
   };
 
   get isNuevoUsuarioFormValid(): boolean {
@@ -302,7 +308,7 @@ export class AdminUsuariosPage implements OnInit {
         });
       },
       error: (error) => {
-        const mensaje = this.resolveCrearUsuarioError(error);
+        const mensaje = this.resolveUsuarioError(error, 'Ocurrió un error al crear el usuario.');
         Swal.fire({
           icon: 'error',
           title: 'No se pudo crear el usuario',
@@ -314,6 +320,7 @@ export class AdminUsuariosPage implements OnInit {
   }
 
   onEditUser(user: any) {
+    this.resetEditarUsuarioErrors();
 
     this.editarUsuario.usuario = user.nombreUsuario;
     this.editarUsuario.nombre = user.nombre;
@@ -327,6 +334,7 @@ export class AdminUsuariosPage implements OnInit {
   }
 
   guardarUsuario() {
+    this.resetEditarUsuarioErrors();
 
     const subtipo = this.editarUsuario.tipoUsuario;
     const dtoEditarUsuario = {
@@ -340,17 +348,48 @@ export class AdminUsuariosPage implements OnInit {
 
     this.adminUsuariosService.actualizarUsuario(dtoEditarUsuario.email, dtoEditarUsuario).subscribe({
       next: () => {
-        console.log('Datos a enviar:', dtoEditarUsuario);
         this.cargarUsuarios();
-        this.showEditUserForm = false; // opcional: cerrar formulario
+        this.showEditUserForm = false;
+        Swal.fire({
+          icon: 'success',
+          title: 'Se ha actualizado el usuario exitosamente',
+          timer: 2000,
+          showConfirmButton: false
+        });
       },
-      error: (error) => console.error('Error al actualizar usuario', error)
+      error: (error) => {
+        const field = this.resolveEditarUsuarioFieldError(error);
+        let mensaje = this.resolveUsuarioError(error, 'Ocurrio un error al actualizar el usuario.');
+
+        if (field === 'email') {
+          mensaje = 'El email ya se encuentra en uso.';
+        } else if (field === 'usuario') {
+          mensaje = 'El nombre de usuario ya se encuentra en uso.';
+        }
+
+        if (field) {
+          this.editarUsuarioErrores[field] = mensaje;
+        }
+
+        Swal.fire({
+          icon: 'error',
+          title: 'No se pudo actualizar el usuario',
+          text: mensaje,
+          confirmButtonText: 'Aceptar'
+        });
+      }
     });
   }
 
   cancelarNuevoUsuario(): void {
     this.showAddUserForm = false;
     this.resetNuevoUsuarioValidation();
+  }
+
+  private resetEditarUsuarioErrors(): void {
+    (Object.keys(this.editarUsuarioErrores) as EditarUsuarioFieldWithError[]).forEach((field) => {
+      this.editarUsuarioErrores[field] = '';
+    });
   }
 
   onNuevoUsuarioInput(field: NuevoUsuarioField): void {
@@ -363,6 +402,14 @@ export class AdminUsuariosPage implements OnInit {
 
   shouldShowNuevoUsuarioError(field: NuevoUsuarioField): boolean {
     return this.nuevoUsuarioTouched[field] && !!this.nuevoUsuarioErrores[field];
+  }
+
+  onEditarUsuarioInput(field: EditarUsuarioFieldWithError): void {
+    this.editarUsuarioErrores[field] = '';
+  }
+
+  shouldShowEditarUsuarioError(field: EditarUsuarioFieldWithError): boolean {
+    return !!this.editarUsuarioErrores[field];
   }
 
   private resetNuevoUsuarioValidation(): void {
@@ -463,8 +510,47 @@ export class AdminUsuariosPage implements OnInit {
     return errores;
   }
 
-  private resolveCrearUsuarioError(error: unknown): string {
-    const defaultMessage = 'Ocurrió un error al crear el usuario.';
+  private resolveEditarUsuarioFieldError(error: unknown): EditarUsuarioFieldWithError | undefined {
+    if (!error) {
+      return undefined;
+    }
+
+    const maybeHttpError = error as { status?: number; error?: any; message?: string };
+    const payload = maybeHttpError?.error ?? maybeHttpError;
+
+    const errorCode = this.extractErrorCode(payload);
+    if (errorCode === 'EMAIL_ALREADY_EXISTS') {
+      return 'email';
+    }
+    if (errorCode === 'USERNAME_ALREADY_EXISTS' || errorCode === 'USER_ALREADY_EXISTS') {
+      return 'usuario';
+    }
+
+    const backendMessage = this.extractBackendMessage(payload);
+    if (backendMessage) {
+      const normalized = backendMessage.toLowerCase();
+      if (normalized.includes('correo') || normalized.includes('email')) {
+        return 'email';
+      }
+      if (normalized.includes('usuario')) {
+        return 'usuario';
+      }
+    }
+
+    if (typeof maybeHttpError?.message === 'string') {
+      const normalized = maybeHttpError.message.toLowerCase();
+      if (normalized.includes('correo') || normalized.includes('email')) {
+        return 'email';
+      }
+      if (normalized.includes('usuario')) {
+        return 'usuario';
+      }
+    }
+
+    return undefined;
+  }
+
+  private resolveUsuarioError(error: unknown, defaultMessage: string): string {
     if (!error) {
       return defaultMessage;
     }
