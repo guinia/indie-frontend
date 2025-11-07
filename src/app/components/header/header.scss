@@ -67,6 +67,27 @@ form.d-flex {
   gap: 20px;
 }
 
+/* Barra de búsqueda: fondo claro especificado por el diseño */
+.navbar input.form-control,
+.navbar .form-control {
+  background-color: #fbeffc;
+  color: #261C38; /* texto oscuro para contraste */
+  border: 1px solid rgba(38,28,56,0.08);
+  box-shadow: none;
+}
+
+.navbar input.form-control::placeholder,
+.navbar .form-control::placeholder {
+  color: rgba(38,28,56,0.55);
+}
+
+.navbar input.form-control:focus,
+.navbar .form-control:focus {
+  outline: none;
+  border-color: rgba(197,103,255,0.45);
+  box-shadow: 0 0 0 4px rgba(197,103,255,0.08);
+}
+
 .position-absolute {
   color: #fbeffc;
   background-color: #c567ff;
@@ -117,6 +138,16 @@ form.d-flex {
   gap: 12px;
   margin-left: 12px;
   margin-right: 20px; // separa de los controles del formulario
+}
+
+.user-type {
+  color: #fbeffc;
+  background: rgba(108, 63, 157, 0.12);
+  border: 1px solid rgba(197,103,255,0.18);
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 0.95rem;
 }
 
 .nav-pill {
@@ -251,9 +282,9 @@ form.d-flex {
   input.form-control {
     height: 44px;
     border-radius: 12px;
-    background: #ffffff;
-    color: #2a2133;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+    background: #fbeffc; /* usar color solicitado también en mobile */
+    color: #261C38;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
   }
 
   form.d-flex .btn {

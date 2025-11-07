@@ -44,9 +44,8 @@ export function exportUserReportToStyledExcel(reporte: ReporteUsuarioDTO, fileNa
   pushMetrics(reporte.visualizacionesPerfil || []);
   pushMetrics(reporte.seguidoresNuevos || []);
   pushMetrics(reporte.usuariosInteresados || []);
-
   // Crear hoja
-  const ws: XLSX.WorkSheet = XLSX.utils.aoa_to_sheet(rows);
+  const ws: any = XLSX.utils.aoa_to_sheet(rows);
 
   // Anchos de columna
   ws['!cols'] = [
@@ -162,10 +161,9 @@ export function exportAdminDashboardToStyledExcel(rep: AdminDashboardReport, fil
   for (const u of rep.usuariosTop || []) {
     addRow([u.username || u.nombre, u.seguidores]);
   }
-
   // Crear hoja y estilos
-  const ws: XLSX.WorkSheet = XLSX.utils.aoa_to_sheet(rows);
-
+  // Crear hoja y estilos
+  const ws: any = XLSX.utils.aoa_to_sheet(rows);
   // Anchos generosos
   ws['!cols'] = [
     { wch: 28 }, // col A

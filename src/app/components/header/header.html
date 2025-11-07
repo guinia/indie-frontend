@@ -79,6 +79,7 @@
             }
           </div>
         <app-dropdown></app-dropdown>
+        
         @if (perm.has('Mensajeria')) {
         <button class="btn btn-primary position-relative" type="button" [routerLink]="['/chat']" routerLinkActive="active">
           <i class="bi bi-chat"></i>
@@ -93,6 +94,13 @@
         </button>
         }
       </form>
+
+      @if (isLoggedIn) {
+        <div class="user-type d-flex align-items-center ms-3">
+          {{ tipoUsuarioNombre || 'Usuario' }}
+        </div>
+      }
+
     </div>
   </div>
 </nav>

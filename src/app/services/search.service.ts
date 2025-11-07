@@ -22,6 +22,9 @@ export interface SearchSuggestion {
   organizerUsername?: string;
   eventDate?: string;
   location?: string;
+  // Nombre del tipo de usuario (rol) si aplica
+  tipoUsuario?: string;
+  subTipoUsuario?: string;
 }
 
 @Injectable({
@@ -254,6 +257,9 @@ export class SearchService {
         username: usuario.username,
         realName: usuario.nombreUsuario, // Solo mostrar el nombre, sin apellido
         description: usuario.descripcionUsuario
+        ,
+        tipoUsuario: usuario.tipoUsuario,
+        subTipoUsuario: usuario.subTipoUsuario
       });
     });
 
