@@ -74,68 +74,6 @@ export class LocationAutocompleteService {
     );
   }
 
-  /**
-   * Geocodifica un texto de dirección completo y devuelve lat/lon precisos.
-   * - Si hay API key de Google: usa Geocoder con sesgo a AR y Mendoza.
-   * - Caso contrario: usa Nominatim (OSM) con country bias.
-   */
-  async geocodeAddress(address: string, countryBias: string = 'ar'): Promise<{ lat: number; lon: number } | null> {
-    const query = (address || '').trim();
-    if (!query) return null;
-
-    // Preferir Google si está disponible
-    if (this.googleApiKey && this.googleApiKey.trim().length > 0) {
-      try {
-        await this.ensureGoogle();
-        // @ts-ignore
-        const geocoder = new (window as any).google.maps.Geocoder();
-        // @ts-ignore
-        const g = (window as any).google;
-        // Construir bounds sesgados a Mendoza (no obligatorio, solo bias)
-        const b = this.mendoza.bbox;
-        // @ts-ignore
-        const bounds = new g.maps.LatLngBounds(
-          new g.maps.LatLng(b.south, b.west),
-          new g.maps.LatLng(b.north, b.east)
-        );
-        return await new Promise<{ lat: number; lon: number } | null>((resolve) => {
-          geocoder.geocode({ address: query, region: countryBias, bounds }, (results: any[], status: any) => {
-            if (!results || !results.length) return resolve(null);
-            const loc = results[0]?.geometry?.location;
-            if (!loc) return resolve(null);
-            const lat = typeof loc.lat === 'function' ? loc.lat() : loc.lat;
-            const lng = typeof loc.lng === 'function' ? loc.lng() : loc.lng;
-            resolve({ lat, lon: lng });
-          });
-        });
-      } catch {
-        // Si falla Google, continuar con OSM
-      }
-    }
-
-    // Fallback OSM Nominatim
-    try {
-      const params = new URLSearchParams({
-        q: query,
-        format: 'jsonv2',
-        addressdetails: '1',
-        limit: '1',
-        'accept-language': 'es'
-      });
-      if (countryBias) params.append('countrycodes', countryBias);
-      const url = `${this.nominatimUrl}?${params.toString()}`;
-      const data: any[] = await fetch(url).then(r => r.json());
-      if (!Array.isArray(data) || data.length === 0) return null;
-      const r = data[0];
-      const lat = parseFloat(r.lat);
-      const lon = parseFloat(r.lon);
-      if (isFinite(lat) && isFinite(lon)) return { lat, lon };
-      return null;
-    } catch {
-      return null;
-    }
-  }
-
   private ensureGoogle(): Promise<void> {
     if (this.googleLoaded) return Promise.resolve();
     if (this.googleLoading) return this.googleLoading;

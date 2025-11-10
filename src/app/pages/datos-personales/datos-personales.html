@@ -35,9 +35,6 @@
               @if (f['nombreUsuario'].errors?.['minlength']) {
                 <p>Debe tener al menos 3 caracteres.</p>
               }
-              @if (f['nombreUsuario'].errors?.['duplicate']) {
-                <p>Ese nombre de usuario ya está en uso.</p>
-              }
             </div>
           }
         </div>
@@ -67,7 +64,26 @@
             <div class="invalid-feedback">Debe seleccionar un tipo de usuario.</div>
           }
         </div>
-        @if (perm.has('Geolocalizacion')) {
+        
+
+        <!-- Subtipo de usuario -->
+        <div class="form-field">
+          <label for="subtipoUsuario">Subtipo de usuario</label>
+          <div class="input-with-icon">
+            <i class="bi bi-tags social-icon"></i>
+              <select id="subtipoUsuario" formControlName="subTipoUsuario" class="form-control full-width">
+                @for (subtipo of subTiposUsuario; track subtipo) {
+                  @if (isSubtipoVisible(subtipo)) {
+                    <option [ngValue]="subtipo.nombreSubTipoUsuario">{{ subtipo.nombreSubTipoUsuario }}</option>
+                  }
+                }
+              </select>
+          </div>
+            @if((profileForm.get('subTipoUsuario')?.touched || profileForm.get('subTipoUsuario')?.dirty) && profileForm.get('subTipoUsuario')?.hasError('required')) {
+            <div class="invalid-feedback">Debe seleccionar un subtipo de usuario.</div>
+          }
+        </div>
+
         <div class="form-field form-field--full">
           <label for="ubicacion">Ubicaciones</label>
           <div class="autocomplete-wrapper">
@@ -131,11 +147,9 @@
             <p class="helper-text">Anade una o mas ubicaciones para que otros puedan encontrarte.</p>
           }
         </div>
-        }
       </div>
     </section>
 
-    @if (perm.has('Perfil - Editar descripcion')) {
     <section class="form-section">
       <h2>Sobre ti</h2>
       <div class="section-grid">
@@ -150,11 +164,27 @@
           ></textarea>
         </div>
 
+        <div class="form-field form-field--full">
+          <label for="sitioWeb">Sitio web</label>
+          <input
+            id="sitioWeb"
+            type="url"
+            formControlName="sitioWeb"
+            class="form-control"
+            [class.is-invalid]="f['sitioWeb'].invalid && (submitted || f['sitioWeb'].touched)"
+            placeholder="https://"
+          />
+          @if (f['sitioWeb'].invalid && (submitted || f['sitioWeb'].touched)) {
+            <div class="invalid-feedback">
+              @if (f['sitioWeb'].errors?.['pattern']) {
+                <p>Ingresa una URL valida.</p>
+              }
+            </div>
+          }
+        </div>
       </div>
     </section>
-    }
 
-    @if (perm.has('Perfil - Editar redes sociales')) {
     <section class="form-section">
       <h2>Redes sociales</h2>
       <div class="section-grid section-grid--three">
@@ -201,7 +231,6 @@
         </div>
       </div>
     </section>
-    }
 
     
 

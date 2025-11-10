@@ -23,8 +23,8 @@ export class RegisterComponent implements OnInit {
   registerForm: any;
   showPassword: boolean = false;
   showConfirmPassword: boolean = false;
+  subTiposUsuario: SubTipoUsuario[] = [];
   tiposUsuario: string[] = [];
-  private subTipoPorTipo = new Map<string, SubTipoUsuario>();
   loading: boolean = false;
 
   constructor(
@@ -40,6 +40,7 @@ export class RegisterComponent implements OnInit {
       nombreUsuario: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(50), Validators.pattern('^[a-zA-ZÀ-ÿ\\s]+$')]],
       emailUsuario: ['', [Validators.required, Validators.email]],
       tipoUsuario: ['', [Validators.required]],
+      subtipoUsuario: [''], 
       password: ['', [Validators.required, Validators.minLength(8), Validators.pattern('^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&])[A-Za-z\\d@$!%*?&]{8,}$')]],
       confirmPassword: ['', [Validators.required]],
       acceptTerms: [false, [Validators.requiredTrue]]
@@ -47,37 +48,26 @@ export class RegisterComponent implements OnInit {
 
     this.auth.getSubTipoUsuario().subscribe({
       next: (data) => {
-        const lista = (data || []).map(stu => ({
-          ...stu,
-          nombreTipoUsuario: (stu?.nombreTipoUsuario || '').trim(),
-          nombreSubTipoUsuario: (stu?.nombreSubTipoUsuario || '').trim()
-        }));
-
-        this.subTipoPorTipo.clear();
-        for (const subtipo of lista) {
-          const key = this.normalizar(subtipo.nombreTipoUsuario);
-          if (key && !this.subTipoPorTipo.has(key)) {
-            this.subTipoPorTipo.set(key, subtipo);
-          }
-        }
-
-        const prohibidos = new Set(['administrador', 'admin', 'administrator']);
-        this.tiposUsuario = Array.from(
-          new Set(lista.map(stu => stu.nombreTipoUsuario))
-        )
-          .filter(nombre => {
-            const key = this.normalizar(nombre);
-            return !!nombre && !prohibidos.has(key);
-          });
-        console.log('Tipos de usuario cargados:', this.tiposUsuario);
+        this.subTiposUsuario = data;
+        this.tiposUsuario = Array.from(new Set(data.map(stu => stu.nombreTipoUsuario)));
+        console.log('SubTipos de Usuario cargados:', this.subTiposUsuario);
       },
       error: (err) => {
-        console.error('Error al cargar tipos de usuario:', err);
-        this.tiposUsuario = ['Artista', 'Establecimiento', 'Fan'];
-        this.subTipoPorTipo.clear();
+        console.error('Error al cargar SubTipos de Usuario:', err);
       }
     });
 
+    // Escuchar cambios en tipoUsuario para manejar la validación de subtipoUsuario
+    this.registerForm.get('tipoUsuario')?.valueChanges.subscribe((value: string) => {
+      const subtipoControl = this.registerForm.get('subtipoUsuario');
+      if (value === 'artista') {
+        subtipoControl?.setValidators([Validators.required]);
+      } else {
+        subtipoControl?.clearValidators();
+        subtipoControl?.setValue(''); // Limpiar el valor si no es artista
+      }
+      subtipoControl?.updateValueAndValidity();
+    });
   }
 
   // Validador personalizado para verificar que las contraseñas coincidan
@@ -103,16 +93,12 @@ export class RegisterComponent implements OnInit {
 
   onSubmit() {
     if (this.registerForm.valid) {
-      const tipoSeleccionado: string = this.registerForm.value.tipoUsuario;
-      const subtipo = this.obtenerSubtipoPorTipo(tipoSeleccionado);
-
       const formData = {
         username: this.registerForm.value.username,
         nombreUsuario: this.registerForm.value.nombreUsuario,
         emailUsuario: this.registerForm.value.emailUsuario,
-        tipoUsuario: tipoSeleccionado,
-        subTipoUsuario: tipoSeleccionado,
-        subTipoUsuarioId: subtipo?.id ?? null,
+        tipoUsuario: this.registerForm.value.tipoUsuario,
+        subTipoUsuarioId: this.subTiposUsuario.find(stu => stu.nombreSubTipoUsuario === this.registerForm.value.subtipoUsuario)?.id || null,
         password: this.registerForm.value.password
       };
 
@@ -150,20 +136,6 @@ export class RegisterComponent implements OnInit {
   hasError(fieldName: string): boolean {
     const field = this.registerForm.get(fieldName);
     return field ? field.invalid && field.touched : false;
-  }
-
-  private obtenerSubtipoPorTipo(tipo: string): SubTipoUsuario | undefined {
-    const key = this.normalizar(tipo);
-    return key ? this.subTipoPorTipo.get(key) : undefined;
-  }
-
-  private normalizar(valor: string | null | undefined): string {
-    return (valor ?? '')
-      .toString()
-      .trim()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase();
   }
 
   // Método para obtener el mensaje de error específico

@@ -82,13 +82,6 @@ export class EventoService {
     return this.http.get<EventoResponse[]>(`${this.baseApiUrl}/usuario/${idUsuario}`);
   }
 
-  /**
-   * Obtiene los eventos publicados donde el usuario participa como colaborador (estado ACEPTADA)
-   */
-  getEventosComoColaborador(idUsuario: string): Observable<any[]> {
-    return this.http.get<any[]>(`${this.baseApiUrl}/colaborador/${idUsuario}`);
-  }
-
   // Obtiene eventos publicados y futuros, globales (sin filtrar por usuario)
   getPublicadosFuturos(limit: number = 15): Observable<any[]> {
     return this.http.get<any[]>(`${this.baseApiUrl}/upcoming?limit=${limit}`);
@@ -97,15 +90,5 @@ export class EventoService {
   // Obtiene eventos publicados con fechas futuras (a partir de hoy)
   getProximosEventos(): Observable<any[]> {
     return this.http.get<any[]>(`${this.baseApiUrl}/proximos`);
-  }
-
-  // Dar de baja lógica un evento
-  darDeBajaEvento(eventoId: string, usuarioId: string): Observable<{ message: string }> {
-    return this.http.put<{ message: string }>(`${this.baseApiUrl}/baja/${eventoId}?usuario=${usuarioId}`, {});
-  }
-
-  // Dar de baja lógica un borrador
-  darDeBajaBorrador(eventoId: string, usuarioId: string): Observable<{ message: string }> {
-    return this.http.put<{ message: string }>(`${this.baseApiUrl}/baja-borrador/${eventoId}?usuario=${usuarioId}`, {});
   }
 }

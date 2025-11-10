@@ -22,7 +22,6 @@ import { MapViewComponent } from '../../components/map-view/map-view';
 import { EventoService } from '../../services/evento.service';
 import { ArchivoEventoService } from '../../services/archivo-evento.service';
 import { ColaboradoresService } from '../../services/colaboradores.service';
-import { PermissionService } from '../../services/permission.service';
 
 
 interface ProfileEvent {
@@ -40,7 +39,6 @@ interface ProfileEvent {
   description: string;
   status?: 'creado' | 'borrador' | 'publicado' | 'finalizado';
   fechaHoraEvento?: string;
-  isColab?: boolean;
 }
 
 
@@ -56,7 +54,6 @@ export class ProfileComponent implements OnInit, OnDestroy {
   perfil: Usuario | null = null;
   usuarioActual: Usuario | null = null;
   esPerfilPropio = false;
-  tipoUsuarioDisplay = 'Usuario';
   profileImageUrl: string | null = null;
   private _avatarObjectUrl?: string;
 
@@ -105,33 +102,8 @@ export class ProfileComponent implements OnInit, OnDestroy {
     private ubicacionesService: UbicacionesService,
     private eventoService: EventoService,
     private archivoEventoService: ArchivoEventoService,
-    private colaboradoresService: ColaboradoresService,
-    public perm: PermissionService
+    private colaboradoresService: ColaboradoresService
   ) {}
-
-  private resolveTipoUsuario(usuario: Usuario | null | undefined): string {
-    if (!usuario) return 'Usuario';
-    const candidates: any[] = [
-      (usuario as any).tipoUsuario?.nombreTipoUsuario,
-      (usuario as any).tipoUsuario?.tipoUsuario,
-      (usuario as any).tipoUsuario,
-      (usuario as any).nombreTipoUsuario,
-      (usuario as any).rol,
-      (usuario as any).role,
-      (usuario as any).subTipoUsuario?.tipoUsuario?.nombreTipoUsuario,
-      (usuario as any).subTipoUsuario?.tipoUsuario,
-      (usuario as any).subTipoUsuario?.nombreTipoUsuario,
-      (usuario as any).subTipoUsuario?.nombreSubTipoUsuario
-    ];
-
-    const match = candidates.find(entry => {
-      if (entry == null) return false;
-      const value = entry.toString().trim();
-      return value.length > 0;
-    });
-
-    return match ? match.toString().trim() : 'Usuario';
-  }
 
   // Listener para cerrar menú al hacer clic fuera
   private documentClickListener = (event: Event) => {
@@ -154,22 +126,10 @@ export class ProfileComponent implements OnInit, OnDestroy {
     this.usuarioActualSub = this.userService.getUsuarioActual().subscribe({
       next: (usuario: Usuario | null) => {
         this.usuarioActual = usuario;
-        const usernameParam = this.route.snapshot.paramMap.get('username');
-
-        if (usuario) {
-          if (!usernameParam) {
-            this.perfil = usuario;
-            this.tipoUsuarioDisplay = this.resolveTipoUsuario(usuario);
-          } else if (this.perfil && this.perfil.id === usuario.id) {
-            this.perfil = { ...this.perfil, ...usuario };
-            this.tipoUsuarioDisplay = this.resolveTipoUsuario(this.perfil);
-          }
-        } else if (!usernameParam) {
-          this.perfil = null;
-          this.tipoUsuarioDisplay = 'Usuario';
+        
+        if (this.perfil && usuario) {
+          this.esPerfilPropio = this.perfil.id === usuario.id;
         }
-
-        this.esPerfilPropio = Boolean(this.perfil && usuario && this.perfil.id === usuario.id);
       },
       error: (err) => console.error('Error al obtener usuario actual:', err)
     });
@@ -185,7 +145,6 @@ export class ProfileComponent implements OnInit, OnDestroy {
         if (this.usuarioActual) {
           this.perfil = this.usuarioActual;
           this.esPerfilPropio = true;
-          this.tipoUsuarioDisplay = this.resolveTipoUsuario(this.perfil);
           if (this.perfil.id) this.cargarAvatar(this.perfil.id);
           if (this.perfil.id) this.cargarUbicacionesMapa(this.perfil.id);
           if (this.perfil.username) this.cargarEstadisticas(this.perfil.username);
@@ -197,7 +156,6 @@ export class ProfileComponent implements OnInit, OnDestroy {
             nombreUsuario: 'Usuario Demo'
           } as Usuario;
           this.esPerfilPropio = false;
-          this.tipoUsuarioDisplay = this.resolveTipoUsuario(this.perfil);
         }
       }
     });
@@ -228,7 +186,6 @@ export class ProfileComponent implements OnInit, OnDestroy {
           // YO bloqueé al usuario - no mostrar perfil
           this.perfilBloqueado = true;
           this.perfil = null;
-          this.tipoUsuarioDisplay = 'Usuario';
           this.cargandoPerfil = false;
           this.errorPerfil = 'No puedes ver este perfil porque lo has bloqueado.';
         } else {
@@ -250,7 +207,6 @@ export class ProfileComponent implements OnInit, OnDestroy {
         // Perfil cargado exitosamente - no hay bloqueos
         this.perfil = usuario;
         this.esPerfilPropio = this.usuarioActual?.id === usuario.id;
-        this.tipoUsuarioDisplay = this.resolveTipoUsuario(usuario);
         this.cargandoPerfil = false;
         
         // Registrar visualización del perfil si no es el perfil propio
@@ -286,7 +242,6 @@ export class ProfileComponent implements OnInit, OnDestroy {
         
         // Mantener información básica para mostrar error apropiado
         this.perfil = null;
-        this.tipoUsuarioDisplay = 'Usuario';
         this.esPerfilPropio = false;
         this.totalSeguidores = 0;
         this.totalSeguidos = 0;
@@ -345,40 +300,13 @@ export class ProfileComponent implements OnInit, OnDestroy {
 
   iniciarChat(): void {
     const otherId = this.perfil?.id;
-    const username = this.perfil?.username;
-    if (!otherId || !username) return;
-
-    // Verificar si hay bloqueo bidireccional antes de iniciar el chat
-    this.segSrv.verificarBloqueBidireccional(username).subscribe({
-      next: (isBloqueado) => {
-        if (isBloqueado) {
-          this.popupService.show('No puedes iniciar un chat con este usuario');
-          return;
-        }
-        
-        // Si no hay bloqueo, proceder con la creación del chat
-        this.chatApi.getOrCreateDirectChat(otherId).subscribe({
-          next: (chat) => {
-            this.router.navigate(['/chat'], { queryParams: { open: chat.id } });
-          },
-          error: (e) => {
-            console.error('No se pudo iniciar chat', e);
-            this.popupService.show('No se pudo iniciar el chat');
-          }
-        });
+    if (!otherId) return;
+    this.chatApi.getOrCreateDirectChat(otherId).subscribe({
+      next: (chat) => {
+        this.router.navigate(['/chat'], { queryParams: { open: chat.id } });
       },
       error: (e) => {
-        console.error('Error verificando bloqueo:', e);
-        // En caso de error en la verificación, permitir el chat para evitar falsos positivos
-        this.chatApi.getOrCreateDirectChat(otherId).subscribe({
-          next: (chat) => {
-            this.router.navigate(['/chat'], { queryParams: { open: chat.id } });
-          },
-          error: (e) => {
-            console.error('No se pudo iniciar chat', e);
-            this.popupService.show('No se pudo iniciar el chat');
-          }
-        });
+        console.error('No se pudo iniciar chat', e);
       }
     });
   }
@@ -487,9 +415,9 @@ export class ProfileComponent implements OnInit, OnDestroy {
         const m = (list || []).map(u => ({ lat: u.latitud || 0, lon: u.longitud || 0, title: u.direccion || 'Ubicación' }))
           .filter(x => !!x.lat && !!x.lon);
         this.mapMarkers = m.length ? m : [];
-        this.ubicacionesTexto = m.length ? (m.map(x => x.title!).filter(Boolean) as string[]) : [];
+        this.ubicacionesTexto = m.length ? (m.map(x => x.title!).filter(Boolean) as string[]) : ['UTN FR Mendoza'];
       },
-      error: () => { this.mapMarkers = []; this.ubicacionesTexto = []; }
+      error: () => { this.mapMarkers = []; this.ubicacionesTexto = ['UTN FR Mendoza']; }
     });
   }
 
@@ -498,17 +426,12 @@ export class ProfileComponent implements OnInit, OnDestroy {
   // =====================
   loadUpcomingEvents(): void {
     if (!this.perfil?.id) { return; }
-    // Incluir eventos donde el usuario es creador o colaborador (futuros)
-    this.eventoService.getEventosFuturosPorUsuario(this.perfil.id).pipe(
+    this.eventoService.getEventosPublicadosPorUsuario(this.perfil.id).pipe(
       switchMap((eventos: any[]) => {
         if (!eventos || eventos.length === 0) {
           return of([]);
         }
-        // Opcional: deduplicar por id por seguridad
-        const uniqueById = new Map<string, any>();
-        eventos.forEach((e: any) => { if (e?.id) uniqueById.set(e.id, e); });
-        const list = Array.from(uniqueById.values());
-        const eventObservables = list.map((evento: any) => {
+        const eventObservables = eventos.map((evento: any) => {
           const imagesObs = this.archivoEventoService.getImagenesEvento(evento.id).pipe(catchError(() => of([])));
           const collaboratorsObs = evento.colaboradoresIds && evento.colaboradoresIds.length > 0
             ? this.colaboradoresService.obtenerUsuariosPorIds(evento.colaboradoresIds).pipe(catchError(() => of([])))
@@ -522,14 +445,13 @@ export class ProfileComponent implements OnInit, OnDestroy {
       })
     ).subscribe({
       next: (results: any[]) => {
-        const mapped = results.map((r: any) => {
+        this.upcomingEvents = results.map((r: any) => {
           const e = r.evento;
           const fechaHora = new Date(e.fechaHoraEvento);
           let imageUrl = 'assets/logo/images/event' + (Math.floor(Math.random() * 3) + 1) + '.jpg';
           if (r.images && r.images.length > 0) {
             imageUrl = r.images[0].url;
           }
-          const isColab = Array.isArray(r.collaborators) && !!this.perfil?.id && r.collaborators.some((c: any) => c && c.id === this.perfil!.id);
           return {
             id: e.id,
             title: e.titulo,
@@ -544,11 +466,9 @@ export class ProfileComponent implements OnInit, OnDestroy {
             interested: Math.floor(Math.random() * 1000) + 200,
             description: e.descripcion || 'Sin descripción',
             status: 'publicado',
-            fechaHoraEvento: e.fechaHoraEvento,
-            isColab
+            fechaHoraEvento: e.fechaHoraEvento
           } as ProfileEvent;
         });
-        this.upcomingEvents = mapped.sort((a, b) => new Date(a.fechaHoraEvento || '').getTime() - new Date(b.fechaHoraEvento || '').getTime());
       },
       error: () => {
         this.upcomingEvents = [];
@@ -600,12 +520,6 @@ export class ProfileComponent implements OnInit, OnDestroy {
 
   handleInterestChange(_: {id: number | string, isInterested: boolean}): void {
     // Manejo opcional del cambio de interés
-  }
-
-  handleEventEdited(eventId: string): void {
-    console.log('Evento editado:', eventId);
-    // Recargar los eventos del perfil para reflejar los cambios
-    this.loadUpcomingEvents();
   }
 
   ngOnDestroy(): void {

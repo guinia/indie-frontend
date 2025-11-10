@@ -22,7 +22,6 @@ export interface Evento {
   description: string;
   status: 'creado' | 'borrador' | 'publicado' | 'finalizado';
   fechaHoraEvento?: string; // Fecha y hora completa del evento en formato ISO
-  soyColaborador: boolean;
 }
 
 @Injectable({
@@ -47,7 +46,7 @@ export class MisEventosService {
           return of([]);
         }
         
-        // Utilizamos forkJoin para obtener tanto los borradores, los eventos creados y colaboraciones en paralelo
+        // Utilizamos forkJoin para obtener tanto los borradores como los eventos creados en paralelo
         return forkJoin({
           // Obtener borradores - estos son los eventos en estado de borrador
           borradores: this.eventoService.getBorradoresPorUsuario(user.id).pipe(
@@ -62,15 +61,9 @@ export class MisEventosService {
               console.error('Error al cargar eventos publicados del usuario:', error);
               return of([]);
             })
-          ),
-          colaboraciones: this.http.get<any[]>(`${this.baseApiUrl}/colaborador/${user.id}`).pipe(
-            catchError(error => {
-              console.error('Error al cargar colaboraciones del usuario:', error);
-              return of([]);
-            })
           )
         }).pipe(
-          switchMap(({ borradores, eventosPublicados, colaboraciones }) => {
+          switchMap(({ borradores, eventosPublicados }) => {
             console.log('Borradores cargados:', borradores.length);
             console.log('Eventos publicados cargados:', eventosPublicados.length);
             
@@ -221,37 +214,8 @@ export class MisEventosService {
               )
             );
             
-            // Procesar colaboraciones (publicados), enriquecer con creador y colaboradores y marcar bandera
-            const colaboracionObservables = (colaboraciones || []).map((evento: any) =>
-              this.archivoEventoService.getImagenesEvento(evento.id).pipe(
-                switchMap(imagenes => {
-                  const eventWithImage = { ...evento, images: imagenes };
-                  // Cargar lista de colaboradores aceptados (nombres)
-                  const loadColabs$ = (eventWithImage.colaboradoresIds && eventWithImage.colaboradoresIds.length > 0)
-                    ? this.colaboradoresService.obtenerUsuariosPorIds(eventWithImage.colaboradoresIds).pipe(
-                        map(colaboradores => ({ ...eventWithImage, colaboradoresUsuarios: colaboradores })),
-                        catchError(() => of(eventWithImage))
-                      )
-                    : of(eventWithImage);
-                  return loadColabs$;
-                }),
-                switchMap(eventWithDetails => {
-                  // Cargar nombre del creador
-                  if (eventWithDetails.idUsuario) {
-                    return this.colaboradoresService.obtenerUsuarioPorId(eventWithDetails.idUsuario).pipe(
-                      map(usuario => ({ ...eventWithDetails, creadorNombre: (usuario?.nombreUsuario || usuario?.username) })),
-                      catchError(() => of(eventWithDetails))
-                    );
-                  }
-                  return of(eventWithDetails);
-                }),
-                map(enriched => this.mapEventoToEventoModel(enriched, 'publicado')),
-                map(mapped => ({ ...mapped, soyColaborador: true }))
-              )
-            );
-
             // Combine all observables into one that emits when all are complete
-            const allObservables = [...borradorObservables, ...eventoObservables, ...colaboracionObservables];
+            const allObservables = [...borradorObservables, ...eventoObservables];
             
             if (allObservables.length === 0) {
               return of([]);
@@ -371,8 +335,7 @@ export class MisEventosService {
       interested: evento.cantidadInteresados || 0, // Usar la información de interesados si está disponible
       description: evento.descripcion || 'Sin descripción',
       status: defaultStatus,
-      fechaHoraEvento: evento.fechaHoraEvento || '', // Preservar la fecha/hora original completa
-      soyColaborador: !!evento.soyColaborador
+      fechaHoraEvento: evento.fechaHoraEvento || '' // Preservar la fecha/hora original completa
     };
   }
 }

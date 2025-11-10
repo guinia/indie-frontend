@@ -105,6 +105,24 @@
           </div>
         </div>
 
+        <!-- Subtipo de usuario (solo si es artista) - ancho completo -->
+          <div class="form-group">
+          <mat-form-field appearance="outline" class="full-width">
+            <mat-label>Subtipo de usuario</mat-label>
+            <mat-icon matPrefix class="icon">category</mat-icon>
+            <mat-select formControlName="subtipoUsuario" placeholder="Seleccione un subtipo de usuario" class="custom-placeholder">
+              @for(subtipo of subTiposUsuario; track subtipo) {
+                @if(subtipo.nombreTipoUsuario === registerForm.value.tipoUsuario) {
+                  <mat-option [value]="subtipo.nombreSubTipoUsuario">{{ subtipo.nombreSubTipoUsuario }}</mat-option>
+                }
+              }
+            </mat-select>
+            @if(registerForm.get('tipoUsuario')?.value === 'artista' && (registerForm.get('subtipoUsuario')?.touched || registerForm.get('subtipoUsuario')?.dirty) && registerForm.get('subtipoUsuario')?.hasError('required')) {
+              <mat-error class="error-message">Debe seleccionar un subtipo de usuario.</mat-error>
+            }
+          </mat-form-field>
+        </div>
+
         <div class="form-columns">
           <!-- Tercera fila: Contraseña - Repetir Contraseña -->
           <div class="form-group">

@@ -7,8 +7,6 @@ import { ArchivoEventoService } from '../../services/archivo-evento.service';
 import { UserService } from '../../services/user.service';
 import { InteresService } from '../../services/interes.service';
 import { ColaboradoresService } from '../../services/colaboradores.service';
-import { ColaboracionApiService } from '../../core/services/colaboracion-api.service';
-import Swal from 'sweetalert2';
 import { Usuario } from '../../core/models/usuario.model';
 
 @Component({
@@ -46,12 +44,9 @@ import { Usuario } from '../../core/models/usuario.model';
           [fechaHoraEvento]="evento?.fechaHoraEvento || ''"
           [showEditButton]="false"
           [showStatusLabel]="false"
-          [isCollaborator]="canRenunciar"
           (closed)="volverAtras()"
           (interestChanged)="onInterestChanged($event)"
-          (renunciar)="onRenunciar()"
         ></app-event-detail-modal>
-        
       }
     </div>
   `,
@@ -101,17 +96,6 @@ import { Usuario } from '../../core/models/usuario.model';
       cursor: pointer;
       margin-top: 20px;
     }
-
-    .btn-renunciar {
-      background: transparent;
-      border: 1px solid rgba(255,255,255,0.4);
-      color: #fff;
-      border-radius: 20px;
-      padding: 8px 16px;
-      cursor: pointer;
-      transition: all .2s;
-    }
-    .btn-renunciar:hover { border-color: #C567FF; color: #C567FF; }
   `
 })
 export class EventoDetalleComponent implements OnInit {
@@ -120,8 +104,6 @@ export class EventoDetalleComponent implements OnInit {
   error = false;
   errorMessage = '';
   colaboradores: Usuario[] = [];
-  canRenunciar = false;
-  private eventoId: string | null = null;
 
   constructor(
     private route: ActivatedRoute,
@@ -130,57 +112,19 @@ export class EventoDetalleComponent implements OnInit {
     private archivoEventoService: ArchivoEventoService,
     private userService: UserService,
     private interesService: InteresService,
-    private colaboradoresService: ColaboradoresService,
-    private colabApi: ColaboracionApiService
+    private colaboradoresService: ColaboradoresService
   ) {}
 
   ngOnInit(): void {
     this.route.params.subscribe(params => {
-      const eventoId = params['id']; this.eventoId = eventoId;
+      const eventoId = params['id'];
       if (eventoId) {
         this.cargarEvento(eventoId);
-        this.verificarColaboradorAceptado(eventoId);
       } else {
         this.error = true;
         this.errorMessage = 'No se ha especificado un ID de evento válido.';
         this.loading = false;
       }
-    });
-  }
-
-  private verificarColaboradorAceptado(eventoId: string) {
-    const uid = this.userService.getIdUsuarioActual?.();
-    if (!uid) { this.canRenunciar = false; return; }
-    this.colabApi.buscarPorUsuarioEventoEstado(uid, eventoId, 'ACEPTADA').subscribe({
-      next: () => { this.canRenunciar = true; },
-      error: () => { this.canRenunciar = false; }
-    });
-  }
-
-  onRenunciar(): void {
-    if (!this.eventoId) return;
-    Swal.fire({
-      title: '¿Renunciar a colaborar?',
-      text: 'Dejarás de figurar como colaborador en este evento.',
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonText: 'Sí, renunciar',
-      cancelButtonText: 'Cancelar',
-      confirmButtonColor: '#C567FF',
-      cancelButtonColor: '#2C2048',
-      background: '#261C38',
-      color: '#ffffff'
-    }).then(res => {
-      if (!res.isConfirmed) return;
-      this.colabApi.renunciar(this.eventoId!).subscribe({
-        next: () => {
-          this.canRenunciar = false;
-          Swal.fire({ icon: 'success', title: 'Has renunciado a colaborar', timer: 1800, showConfirmButton: false, background: '#261C38', color: '#ffffff' });
-        },
-        error: () => {
-          Swal.fire({ icon: 'error', title: 'No se pudo renunciar', text: 'Inténtalo nuevamente más tarde.', background: '#261C38', color: '#ffffff' });
-        }
-      });
     });
   }
 

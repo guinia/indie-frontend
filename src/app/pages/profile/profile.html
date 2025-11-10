@@ -55,7 +55,7 @@
             <app-share-button [entityType]="'user'" [username]="perfil?.username || ''" [entityId]="perfil?.id || ''"></app-share-button>
           </div>
         </div>
-        <p class="type">{{ tipoUsuarioDisplay }}</p>
+        <p class="type">{{ perfil?.subTipoUsuario?.nombreSubTipoUsuario || perfil?.tipoUsuario?.nombreTipoUsuario || 'Usuario' }}</p>
 
         <div class="social-container">
           <div class="social">
@@ -74,11 +74,9 @@
                   [perfilUsername]="uname"
                   (changed)="onRelacionChange($event === 'unblock' ? 'block' : $event)">
                 </app-follow-button>
-                @if (perm.has('Mensajeria')) {
                 <button class="btn-chat" (click)="iniciarChat()">
                   <i class="bi bi-chat"></i> Chatear
                 </button>
-                }
                 
                 <!-- Menú de opciones -->
                 <div class="options-menu">
@@ -119,7 +117,7 @@
     </div>
 
     <div class="right-col">
-      @if (perm.has('Geolocalizacion') && ubicacionesTexto.length) {
+      @if (ubicacionesTexto.length) {
         <div class="locations">
           <h4>Ubicaciones</h4>
           <ul>
@@ -128,10 +126,10 @@
             }
           </ul>
         </div>
-        <div class="map">
-          <app-map-view [markers]="mapMarkers" [zoom]="12" [showControls]="true"></app-map-view>
-        </div>
       }
+      <div class="map">
+        <app-map-view [markers]="mapMarkers" [zoom]="12" [showControls]="true"></app-map-view>
+      </div>
     </div>
   </section>
 
@@ -143,8 +141,11 @@
     <div class="meta">
       <h4>Información</h4>
       <ul>
-        @if (tipoUsuarioDisplay) {
-          <li><strong>Tipo:</strong> {{ tipoUsuarioDisplay }}</li>
+        @if (perfil?.subTipoUsuario?.nombreTipoUsuario) {
+          <li><strong>Tipo:</strong> {{ perfil?.subTipoUsuario?.nombreTipoUsuario }}</li>
+        }
+        @if (perfil?.subTipoUsuario?.nombreSubTipoUsuario) {
+          <li><strong>Subtipo:</strong> {{ perfil?.subTipoUsuario?.nombreSubTipoUsuario }}</li>
         }
         @if (perfil?.emailUsuario) {
           <li><strong>Email:</strong> {{ perfil?.emailUsuario }}</li>
@@ -185,9 +186,7 @@
             [fechaHoraEvento]="event.fechaHoraEvento || ''"
             [showEditButton]="false"
             [showStatusLabel]="false"
-            [isCollaborator]="event.isColab === true"
-            (interestChanged)="handleInterestChange($event)"
-            (draftEdited)="handleEventEdited($event)">
+            (interestChanged)="handleInterestChange($event)">
           </app-event-card>
         }
       </div>
@@ -198,14 +197,11 @@
     </div>
   </div>
 
-  @if (perm.has('Contenido digital')) {
-    <div class="profile-carousel">
-      <h3 class="titulo-carousel">Contenido Digital</h3>
-      <app-galleria [userId]="perfil?.id" [canEdit]="esPerfilPropio"></app-galleria>
-    </div>
-  }
+  <div class="profile-carousel">
+    <h3 class="titulo-carousel">Contenido Digital</h3>
+    <app-galleria [userId]="perfil?.id" [canEdit]="esPerfilPropio"></app-galleria>
+  </div>
 
-  @if (perm.has('Calendario')) {
   <div class="profile-calendar" style="height: 1000px;">
     <div class="calendar-header">
       <h3 class="titulo-carousel">Calendario</h3>
@@ -218,16 +214,13 @@
     </div>
     <app-calendar [userId]="perfil?.id"></app-calendar>
   </div>
-  }
 
-    @if (perm.has('Seccion de comentarios')) {
-      <div class="profile-comments">
-        <h3 class="titulo-carousel">Comentarios</h3>
-        @if (perfil?.id; as targetId) {
-          <app-comments [idUsuarioComentado]="targetId"></app-comments>
-        }
-      </div>
-    }
+    <div class="profile-comments">
+      <h3 class="titulo-carousel">Comentarios</h3>
+      @if (perfil?.id; as targetId) {
+        <app-comments [idUsuarioComentado]="targetId"></app-comments>
+      }
+    </div>
   </div>
 }
 
