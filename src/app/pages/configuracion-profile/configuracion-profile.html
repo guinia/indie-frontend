@@ -13,7 +13,7 @@
         @if (perm.has('Visualizar Reportes y estadisticas')) {
           <li><a routerLink="./reportes" routerLinkActive="active">Reportes</a></li>
         }
-      </ul>
+      <li style="margin-top: 1.5rem;"><button type="button" class="projector-toggle" (click)="toggleProjectorMode()">Modo proyector: {{ projectorEnabled ? 'ON' : 'OFF' }}</button></li></ul>
     </nav>
   </aside>
 
@@ -22,3 +22,4 @@
     <router-outlet></router-outlet>
   </main>
 </div>
+

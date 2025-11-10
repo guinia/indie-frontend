@@ -165,3 +165,100 @@ body { margin: 0; font-family: Poppins, "Helvetica Neue", sans-serif; }
 }
 
 // auth-alert styles are loaded above via @use
+
+/* ================
+   Modo Proyector (activado con clase .projector-mode en <html> o <body>)
+   - Texto blanco por defecto en fondos oscuros
+   - Aumento leve del tamaño en textos normales/pequeños
+   - Hovers de texto: fondo blanco y texto en negrita (o solo fondo si ya es negrita)
+   ================ */
+
+:root {
+  --projection-text-scale: 1.15; /* ~15% increase for normal text */
+}
+
+.projector-mode {
+  /* Default text color to white everywhere */
+  font-size: 18px;
+  &, main, .app-container, .app-wrapper { color: var(--color-text-primary); }
+  /* Force absolutely all text to white */
+  &, * { color: #ffffff !important; }
+  /* Override theme variables to white text */
+  --color-text-primary: #ffffff;
+  --color-text-secondary: #ffffff;
+  --color-text-muted: #ffffff;
+  --mat-sys-on-surface: #ffffff;
+
+  /* Slight bump for normal text elements (not headings) */
+  p,
+  li,
+  label,
+  a,
+  span,
+  td,
+  th,
+  .mat-body-1,
+  .mat-body-2,
+  .mat-mdc-list-item,
+  .mat-mdc-form-field,
+  .mat-mdc-input-element {
+    font-size: calc(1rem * var(--projection-text-scale));
+    line-height: 1.6;
+  }
+
+  /* Small/caption text legibility */
+  small,
+  .caption,
+  .text-muted,
+  .mat-caption {
+    font-size: calc(0.92rem * var(--projection-text-scale));
+  }
+
+  /* Links readable on dark backgrounds */
+  a { color: var(--color-text-primary); }
+
+  /* Placeholder text on dark inputs */
+  input::placeholder,
+  textarea::placeholder { color: rgba(255, 255, 255, 0.75); }
+
+  /* Inputs/textarea placeholders readable */
+  .comments__form input::placeholder,
+  .comments__form textarea::placeholder { color: rgba(255,255,255,0.75) !important; }
+
+  /* Hover de textos: sin rosado; fondo oscuro, texto blanco y negrita */
+  a:hover,
+  a:focus-visible,
+  .link:hover,
+  .text-link:hover {
+    background: rgba(0,0,0,0.4);
+    color: #ffffff !important;
+    font-weight: 700; /* si ya es bold, no cambia */
+    text-decoration: none;
+    border-radius: 4px;
+    transition: background-color .15s ease, color .15s ease;
+  }
+
+  /* Actives/selecciones: fondo oscuro también */
+  a.active,
+  .active > a,
+  .sidebar a.active,
+  .menu a.active,
+  .nav a.active,
+  .router-link-active,
+  .routerLinkActive,
+  .selected {
+    background: rgba(0,0,0,0.45) !important;
+    color: #ffffff !important;
+    border-radius: 6px;
+  }
+
+  /* Hovers en elementos de navegación/listas comunes */
+  nav li:hover,
+  .sidebar li:hover,
+  .menu li:hover,
+  .nav li:hover {
+    background: rgba(0,0,0,0.35) !important;
+    color: #ffffff !important;
+    border-radius: 6px;
+  }
+}

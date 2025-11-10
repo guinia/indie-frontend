@@ -218,6 +218,12 @@ td > * { min-width: 0; }
   transition: all 0.2s;
 }
 
+/* Modo proyector: aumentar tipografías en tablas admin */
+.projector-mode .data-table th,
+.projector-mode .data-table td { font-size: 16px; }
+.projector-mode .page-button { font-size: 16px; }
+.projector-mode .status-badge { font-size: 13px; }
+
 .page-button:hover:not(:disabled) {
   background: #3a3d5c;
   color: #ffffff;

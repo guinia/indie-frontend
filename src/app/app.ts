@@ -43,6 +43,14 @@ export class App {
 
     // Iniciar polling de notificaciones cada 5s (si hay usuario logueado)
     this.notif.startPolling(5000);
+
+    // Aplicar modo proyector si quedó guardado
+    try {
+      const saved = localStorage.getItem('projectorMode');
+      if (saved === '1') {
+        (document.documentElement || document.body).classList.add('projector-mode');
+      }
+    } catch {}
   }
 
   private shouldHideChrome(url: string): boolean {

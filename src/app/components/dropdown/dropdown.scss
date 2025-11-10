@@ -16,23 +16,22 @@
 }
 
 .dropdown-menu {
-  background-color: #483186;
+  background-color: #2a2133; /* dark background, no violet */
   right: 0; // alinear con el borde derecho del botn
   left: auto; // evitar que se desborde hacia la derecha
   transform-origin: top right;
   
   .dropdown-item {
     color: #fbeffc;
-
     &:hover {
-      background-color: #c567ff;
-      color: #fbeffc;
+      background-color: rgba(0,0,0,0.45);
+      color: #ffffff;
     }
   }
 
   a.active {
-    background-color: #3a2869;
-    color: #fbeffc;
+    background-color: rgba(0,0,0,0.5);
+    color: #ffffff;
   }
 
 }

@@ -41,6 +41,21 @@
   color: #bb86fc;
 }
 
+/* Botón de modo proyector */
+.projector-toggle {
+  width: 100%;
+  background: transparent;
+  color: #fff;
+  border: 1px solid rgba(255,255,255,0.4);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color .15s ease, transform .05s ease;
+}
+.projector-toggle:hover { border-color: #fff; }
+.projector-toggle:active { transform: translateY(1px); }
+
 /* Área principal */
 .main-content {
   flex: 1;

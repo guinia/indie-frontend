@@ -484,6 +484,8 @@ export class ConfigParametrosPage implements OnInit {
         continue;
       }
 
+      
+
       if (name.startsWith('Notificaciones - ')) {
         const remainder = name.substring('Notificaciones - '.length);
         const segments = remainder.split(' - ').map((segment) => segment.trim()).filter(Boolean);
@@ -596,6 +598,7 @@ export class ConfigParametrosPage implements OnInit {
       }));
     this.reportGroups = reportGroups;
   }
+
 
   // Controlador del input para mantener el rango [IMAGENES_MIN, IMAGENES_MAX]
   onImagenesChange(value: number | string): void {

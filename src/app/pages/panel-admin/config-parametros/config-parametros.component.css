@@ -106,14 +106,14 @@
 }
 
 .user-type-item:hover {
-  border-color: #C567FF;
+  border-color: #ffffff;
 }
 
 .user-type-item.active {
-  background: #C567FF;
-  color: #0f0f18;
+  background: rgba(0,0,0,0.55);
+  color: #ffffff;
   font-weight: 600;
-  border-color: #C567FF;
+  border-color: #3a2f4f;
 }
 
 .permission-list {
@@ -198,6 +198,17 @@
 .notifications-table-panel .data-table td {
   vertical-align: middle;
 }
+
+/* ===== Proyector: aumentar tamaño de fuentes en esta pantalla ===== */
+.projector-mode .config-page .section-title { font-size: 22px; }
+.projector-mode .config-page .subsection-title { font-size: 16px; }
+.projector-mode .config-page .placeholder-text { font-size: 15px; }
+.projector-mode .config-page .user-type-item { font-size: 16px; }
+.projector-mode .config-page .permission-label { font-size: 16px; }
+.projector-mode .config-page .config-item { font-size: 16px; }
+.projector-mode .config-page .number-input { font-size: 16px; }
+.projector-mode .notifications-table-panel .data-table th,
+.projector-mode .notifications-table-panel .data-table td { font-size: 16px; }
 
 .recommendations-layout {
   display: flex;
