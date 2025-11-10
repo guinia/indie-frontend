@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, timeout, catchError, of } from 'rxjs';
+import { Observable, timeout, catchError, of, map, switchMap } from 'rxjs';
 import { environment } from '../../environments/environment';
 
 
@@ -31,10 +31,25 @@ seguir(username: string) { return this.http.post(`${this.baseUrl}/seguir/${usern
 dejarDeSeguir(username: string) { return this.http.delete(`${this.baseUrl}/dejarDeSeguir/${username}`); }
 bloquear(username: string) { return this.http.post(`${this.baseUrl}/bloquear/${username}`, {}); }
 desbloquear(username: string) { return this.http.delete(`${this.baseUrl}/desbloquear/${username}`); }
+desbloquearCompleto(username: string) { return this.http.post(`${this.baseUrl}/desbloquear-completo/${username}`, {}); }
 
 
 verificar(username: string): Observable<VerificacionSeguimiento> {
 return this.http.get<VerificacionSeguimiento>(`${this.baseUrl}/verificar-seguimiento/${username}`);
+}
+
+// Verificar si existe bloqueo bidireccional entre usuarios
+// Usa el endpoint del backend que verifica ambas direcciones
+verificarBloqueBidireccional(username: string): Observable<boolean> {
+  return this.http.get<{ bloqueado: boolean }>(`${this.baseUrl}/verificar-bloqueo-bidireccional/${username}`).pipe(
+    map(response => response.bloqueado),
+    timeout(10000),
+    catchError(error => {
+      console.error('Error verificando bloqueo bidireccional:', error);
+      // En caso de error, asumir que no hay bloqueo para evitar falsos positivos
+      return of(false);
+    })
+  );
 }
 
 

@@ -4,9 +4,12 @@ import { CommonModule } from '@angular/common';
 import { ImageDisplayComponent } from './image-display.component';
 import { EventDetailModalComponent } from '../event-detail-modal/event-detail-modal';
 import { InteresService } from '../../services/interes.service';
+import { ColaboracionApiService } from '../../core/services/colaboracion-api.service';
+import Swal from 'sweetalert2';
 import { UserService } from '../../services/user.service';
 import { AuthAlertService } from '../../core/services/auth-alert.service';
 import { Usuario } from '../../core/models/usuario.model';
+import { PublicConfigService } from '../../core/services/public-config.service';
 
 @Component({
   selector: 'app-event-card',
@@ -31,17 +34,25 @@ export class EventCard implements OnInit {
   @Input() fechaHoraEvento: string = ''; // Full ISO date from backend
   @Input() showEditButton: boolean = true; // Controls if edit button appears in the modal
   @Input() showStatusLabel: boolean = true; // Controls if status label appears in the card and modal
+  @Input() showDeleteButton: boolean = false; // Controls if delete button appears in the modal
+  @Input() isCollaborator: boolean = false; // Muestra badge de colaborador y puede condicionar acciones externas
   @Output() interestChanged = new EventEmitter<{id: number | string, isInterested: boolean}>();
   @Output() draftEdited = new EventEmitter<string>();
+  @Output() changed = new EventEmitter<void>();
   
   imageLoaded = false;
   isInterested = false;
   showModal = false;
-  
+  // Config toggles para plantilla
+  showDir = true;
+  showDesc = true;
+
   constructor(
     private interesService: InteresService,
     private userService: UserService,
-    private authAlertService: AuthAlertService
+    private authAlertService: AuthAlertService,
+    private cfg: PublicConfigService,
+    private colabApi: ColaboracionApiService
   ) {}
   
   ngOnInit() {
@@ -51,9 +62,45 @@ export class EventCard implements OnInit {
       this.image = 'assets/logo/images/event3.jpg';
     }
     this.imageLoaded = true;
+
+    // Leer configuración pública para condicionar campos en tarjeta
+    // Forzar refresh para reflejar cambios recientes de admin
+    this.cfg.refreshEventConfig?.();
+    const c = this.cfg.eventConfig;
+    if (c) { this.showDesc = !!c.descripcion; this.showDir = !!c.direccion; }
+    this.cfg.eventConfig$().subscribe(ec => { if (!ec) return; this.showDesc = !!ec.descripcion; this.showDir = !!ec.direccion; });
     
     // Cargar el estado de interés del usuario para este evento
     this.loadInterestStatus();
+  }
+
+  onRenunciar(): void {
+    if (!this.isCollaborator || !this.id || typeof this.id !== 'string') return;
+    Swal.fire({
+      title: '¿Renunciar a colaborar?',
+      text: 'Dejarás de figurar como colaborador en este evento.',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Sí, renunciar',
+      cancelButtonText: 'Cancelar',
+      confirmButtonColor: '#C567FF',
+      cancelButtonColor: '#2C2048',
+      background: '#261C38',
+      color: '#ffffff'
+    }).then(res => {
+      if (!res.isConfirmed) return;
+      this.colabApi.renunciar(this.id as string).subscribe({
+        next: () => {
+          this.isCollaborator = false;
+          this.showModal = false;
+          Swal.fire({ icon: 'success', title: 'Has renunciado a colaborar', timer: 1800, showConfirmButton: false, background: '#261C38', color: '#ffffff' });
+          this.changed.emit();
+        },
+        error: () => {
+          Swal.fire({ icon: 'error', title: 'No se pudo renunciar', text: 'Inténtalo nuevamente más tarde.', background: '#261C38', color: '#ffffff' });
+        }
+      });
+    });
   }
   
   loadInterestStatus() {
@@ -62,7 +109,7 @@ export class EventCard implements OnInit {
     }
     
     if (typeof this.id === 'string') {
-      this.interesService.consultarEstado(this.id).subscribe({
+      this.interesService.consultarEstadoCached(this.id).subscribe({
         next: (result) => {
           this.isInterested = result.interesado;
           this.interested = result.cantidadInteresados;

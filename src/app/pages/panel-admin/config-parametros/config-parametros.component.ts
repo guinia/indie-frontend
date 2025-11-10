@@ -14,9 +14,10 @@ import {
 } from '../../../services/panel-admin/configuracion-sistema.service';
 
 import { FormCheckboxComponent, FormButtonComponent } from '../../../components/form/form-components.component';
+import { PermissionService } from '../../../services/permission.service';
 import { DataTableComponent, TableColumn } from '../../../components/data-table/data-table.component';
 
-type SectionKey = 'permissions' | 'events' | 'notifications' | 'recommendations' | 'reports';
+type SectionKey = 'permissions' | 'profile' | 'events' | 'notifications' | 'recommendations' | 'reports';
 
 interface PermissionDefinition {
   id: string;
@@ -27,13 +28,13 @@ interface EventConfig {
   descripcion: boolean;
   direccion: boolean;
   imagenes: number;
-  mapa: boolean;
 }
 
 interface NotificationConfig {
   name: string;
   generaNotificacion: boolean;
   notificarPorMail: boolean;
+  diasPrevios?: number;
 }
 
 interface RecommendationConfig {
@@ -60,9 +61,15 @@ interface ReportConfig {
 })
 export class ConfigParametrosPage implements OnInit {
   private readonly configuracionSistemaService = inject(ConfiguracionSistemaService);
+  private readonly perm = inject(PermissionService);
+
+  // Limites para la cantidad de imágenes en detalle
+  readonly IMAGENES_MIN = 0;
+  readonly IMAGENES_MAX = 5;
 
   sectionState: Record<SectionKey, boolean> = {
     permissions: true,
+    profile: false,
     events: false,
     notifications: false,
     recommendations: false,
@@ -71,6 +78,7 @@ export class ConfigParametrosPage implements OnInit {
 
   readonly sectionTitles: Record<SectionKey, string> = {
     permissions: 'Configurar permisos',
+    profile: 'Editar información de perfil',
     events: 'Configurar eventos',
     notifications: 'Configurar notificaciones',
     recommendations: 'Configurar recomendaciones',
@@ -78,6 +86,18 @@ export class ConfigParametrosPage implements OnInit {
   };
 
   permissionDefinitions: PermissionDefinition[] = [];
+  readonly PROFILE_PERMISSION_NAMES = [
+    'Perfil - Editar descripcion',
+    'Perfil - Editar redes sociales'
+  ];
+
+  private normalizeName(s: string): string {
+    return (s || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]+/g, '')
+      .trim();
+  }
 
   userTypes: string[] = [];
   selectedUserType: string | null = null;
@@ -88,15 +108,17 @@ export class ConfigParametrosPage implements OnInit {
   eventConfig: EventConfig = {
     descripcion: false,
     direccion: false,
-    imagenes: 0,
-    mapa: false
+    imagenes: 0
   };
 
   notifications: NotificationConfig[] = [];
+  // Parámetro: días previos para notificar proximidad de eventos
+  proximityDays: number = 2;
 
   notificationColumns: TableColumn[] = [
     { key: 'name', label: 'Actividad' },
     { key: 'generaNotificacion', label: 'Genera notificacion', type: 'checkbox' },
+    { key: 'diasPrevios', label: 'Días previos', type: 'number', checkboxDisabled: (row) => (row?.name || '').toLowerCase() !== 'proximidad de eventos' },
     { key: 'notificarPorMail', label: 'Notificar por mail', type: 'checkbox' }
   ];
 
@@ -133,6 +155,12 @@ export class ConfigParametrosPage implements OnInit {
     assignment[userType] = value;
   }
 
+  onProfilePermissionToggle(permissionName: string, value: boolean): void {
+    const def = this.permissionDefinitions.find(d => d.name === permissionName);
+    if (!def) return;
+    this.onPermissionToggle(def.id, value);
+  }
+
   onNotificationCheckboxChange(event: { column: TableColumn; row: NotificationConfig; value: boolean }): void {
     const key = event?.column?.key;
     const row = event?.row;
@@ -153,10 +181,26 @@ export class ConfigParametrosPage implements OnInit {
       return [];
     }
 
-    return this.permissionDefinitions.map((permission) => ({
-      ...permission,
-      enabled: this.permissionAssignments[permission.id]?.[userType] ?? false
-    }));
+    const excluded = new Set(this.PROFILE_PERMISSION_NAMES.map(n => this.normalizeName(n)));
+    return this.permissionDefinitions
+      .filter(p => !excluded.has(this.normalizeName(p.name)))
+      .map((permission) => ({
+        ...permission,
+        enabled: this.permissionAssignments[permission.id]?.[userType] ?? false
+      }));
+  }
+
+  get selectedProfilePermissions(): { name: string; enabled: boolean }[] {
+    const userType = this.selectedUserType;
+    if (!userType) return [];
+
+    return this.PROFILE_PERMISSION_NAMES
+      .map(name => {
+        const norm = this.normalizeName(name);
+        const def = this.permissionDefinitions.find(d => this.normalizeName(d.name) === norm);
+        const enabled = def ? (this.permissionAssignments[def.id]?.[userType] ?? false) : false;
+        return { name, enabled };
+      });
   }
 
   private loadInitialData(): void {
@@ -248,6 +292,8 @@ export class ConfigParametrosPage implements OnInit {
 
     try {
       await firstValueFrom(this.configuracionSistemaService.guardarConfiguraciones(payload));
+      // Refrescar permisos del usuario actual para reflejar cambios sin F5
+      try { this.perm.loadMine(); } catch {}
 
       await Swal.fire({
         icon: 'success',
@@ -295,13 +341,23 @@ export class ConfigParametrosPage implements OnInit {
 
     addConfiguracion('Eventos - descripcion', this.eventConfig.descripcion);
     addConfiguracion('Eventos - direccion', this.eventConfig.direccion);
-    addConfiguracion('Eventos - mapa', this.eventConfig.mapa);
-    addConfiguracion('Eventos - cantidad de imagenes', this.eventConfig.imagenes > 0, this.eventConfig.imagenes);
+    const imagenesClamped = this.clampImagenes(this.eventConfig.imagenes);
+    // Asegurar que el estado y el valor respeten los limites definidos
+    this.eventConfig.imagenes = imagenesClamped;
+    addConfiguracion('Eventos - cantidad de imagenes', imagenesClamped > 0, imagenesClamped);
 
     for (const notification of this.notifications) {
       addConfiguracion(`Notificaciones - ${notification.name} - genera`, notification.generaNotificacion);
       addConfiguracion(`Notificaciones - ${notification.name} - notificarPorMail`, notification.notificarPorMail);
     }
+
+    // Guardar parámetro de proximidad (0 desactiva notificación anticipada)
+    const proxRow = this.notifications.find(n => (n.name || '').toLowerCase() === 'proximidad de eventos');
+    const days = Number(proxRow?.diasPrevios ?? this.proximityDays);
+    const safeDays = Number.isFinite(days) && days >= 0 ? Math.trunc(days) : 2;
+    this.proximityDays = safeDays;
+    if (proxRow) proxRow.diasPrevios = safeDays;
+    addConfiguracion('Notificaciones - Proximidad de eventos - dias previos', safeDays > 0, safeDays);
 
     for (const recommendation of this.recommendations) {
       const prefix = recommendation.sourcePrefix ?? (recommendation.group === 'order' ? 'Orden - ' : 'Filtro - ');
@@ -401,7 +457,7 @@ export class ConfigParametrosPage implements OnInit {
   }
 
   private applyConfiguracionesItems(items: ConfiguracionItemDTO[]): void {
-    const eventConfig: EventConfig = { descripcion: false, direccion: false, imagenes: 0, mapa: false };
+    const eventConfig: EventConfig = { descripcion: false, direccion: false, imagenes: 0 };
     const notificationsMap = new Map<string, NotificationConfig>();
     const recommendationsMap = new Map<string, RecommendationConfig>();
     const reportsMap = new Map<string, { name: string; enabled: boolean }[]>();
@@ -419,12 +475,10 @@ export class ConfigParametrosPage implements OnInit {
           eventConfig.descripcion = !!item.activo;
         } else if (detail === 'direccion') {
           eventConfig.direccion = !!item.activo;
-        } else if (detail === 'mapa') {
-          eventConfig.mapa = !!item.activo;
         } else if (detail === 'cantidad de imagenes') {
           const parsed = Number(item.valor);
           if (!Number.isNaN(parsed)) {
-            eventConfig.imagenes = parsed;
+            eventConfig.imagenes = this.clampImagenes(parsed);
           }
         }
         continue;
@@ -437,7 +491,16 @@ export class ConfigParametrosPage implements OnInit {
           continue;
         }
         const notifName = segments[0];
-        const entry = notificationsMap.get(notifName) ?? { name: notifName, generaNotificacion: false, notificarPorMail: false };
+        const entry = notificationsMap.get(notifName) ?? { name: notifName, generaNotificacion: false, notificarPorMail: false } as NotificationConfig;
+        // Capturar parámetro de días previos para proximidad
+        if (segments.length >= 2 && notifName.toLowerCase() === 'proximidad de eventos' && segments[1].toLowerCase() === 'dias previos') {
+          const parsed = Number(item.valor);
+          const days = Number.isFinite(parsed) && parsed >= 0 ? Math.trunc(parsed) : 2;
+          this.proximityDays = days;
+          entry.diasPrevios = days;
+          notificationsMap.set(notifName, entry);
+          continue;
+        }
         const property = (segments[1] ?? '').toLowerCase();
         if (property === 'genera') {
           entry.generaNotificacion = !!item.activo;
@@ -522,6 +585,9 @@ export class ConfigParametrosPage implements OnInit {
       return groupDiff !== 0 ? groupDiff : a.name.localeCompare(b.name);
     });
 
+    // Enforce exclusivity and at least one enabled per pair
+    this.normalizeRecommendationExclusivity();
+
     const reportGroups: ReportConfig[] = Array.from(reportsMap.entries())
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([category, entries]) => ({
@@ -529,6 +595,21 @@ export class ConfigParametrosPage implements OnInit {
         items: entries.sort((a, b) => a.name.localeCompare(b.name))
       }));
     this.reportGroups = reportGroups;
+  }
+
+  // Controlador del input para mantener el rango [IMAGENES_MIN, IMAGENES_MAX]
+  onImagenesChange(value: number | string): void {
+    const n = Number(value);
+    if (Number.isNaN(n)) {
+      this.eventConfig.imagenes = this.IMAGENES_MIN;
+      return;
+    }
+    this.eventConfig.imagenes = this.clampImagenes(n);
+  }
+
+  private clampImagenes(value: number): number {
+    if (value == null || Number.isNaN(value)) return this.IMAGENES_MIN;
+    return Math.min(this.IMAGENES_MAX, Math.max(this.IMAGENES_MIN, Math.trunc(value)));
   }
 
   private resolveErrorMessage(error: unknown): string {
@@ -554,5 +635,66 @@ export class ConfigParametrosPage implements OnInit {
     }
 
     return 'Error desconocido.';
+  }
+
+  // ================= Recomendaciones: Exclusividad =================
+  onRecommendationFilterToggle(item: RecommendationConfig, value: boolean): void {
+    if (!item || item.group !== 'filter') return;
+    item.enabled = !!value;
+    this.applyExclusiveRuleFor(item);
+  }
+
+  private normalizeRecommendationExclusivity(): void {
+    // Usuarios: Mas seguidores vs Eventos recien creados
+    const usuariosSeg = this.findRecommendation('Usuarios - Mas seguidores');
+    const usuariosRec = this.findRecommendation('Usuarios - Eventos recien creados');
+    if (usuariosSeg && usuariosRec) {
+      if (!usuariosSeg.enabled && !usuariosRec.enabled) usuariosSeg.enabled = true;
+      if (usuariosSeg.enabled && usuariosRec.enabled) usuariosRec.enabled = false;
+    }
+
+    // Eventos: Mas proximos vs Mas interesados
+    const eventosProx = this.findRecommendation('Eventos - Mas proximos');
+    const eventosInt = this.findRecommendation('Eventos - Mas interesados');
+    if (eventosProx && eventosInt) {
+      if (!eventosProx.enabled && !eventosInt.enabled) eventosProx.enabled = true;
+      if (eventosProx.enabled && eventosInt.enabled) eventosInt.enabled = false;
+    }
+  }
+
+  private applyExclusiveRuleFor(changed: RecommendationConfig): void {
+    const name = (changed?.name || '').toLowerCase();
+    const isUsuariosSeg = name.includes('usuarios') && name.includes('mas seguidores');
+    const isUsuariosRec = name.includes('usuarios') && name.includes('eventos recien creados');
+    const isEventosProx = name.includes('eventos') && name.includes('mas proximos');
+    const isEventosInt = name.includes('eventos') && name.includes('mas interesados');
+
+    if (isUsuariosSeg || isUsuariosRec) {
+      const a = this.findRecommendation('Usuarios - Mas seguidores');
+      const b = this.findRecommendation('Usuarios - Eventos recien creados');
+      if (a && b) {
+        if (changed.enabled) {
+          (changed === a ? b : a).enabled = false;
+        } else {
+          if (!a.enabled && !b.enabled) (changed === a ? b : a).enabled = true;
+        }
+      }
+    }
+
+    if (isEventosProx || isEventosInt) {
+      const a = this.findRecommendation('Eventos - Mas proximos');
+      const b = this.findRecommendation('Eventos - Mas interesados');
+      if (a && b) {
+        if (changed.enabled) {
+          (changed === a ? b : a).enabled = false;
+        } else {
+          if (!a.enabled && !b.enabled) (changed === a ? b : a).enabled = true;
+        }
+      }
+    }
+  }
+
+  private findRecommendation(name: string): RecommendationConfig | undefined {
+    return this.recommendations.find(r => r.group === 'filter' && r.name.toLowerCase() === name.toLowerCase());
   }
 }

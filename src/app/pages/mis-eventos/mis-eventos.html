@@ -20,6 +20,11 @@
       (click)="applyFilter('borradores')">
       BORRADORES
     </button>
+    <button 
+      [class.active]="activeFilter === 'colaboraciones'"
+      (click)="applyFilter('colaboraciones')">
+      COLABORACIONES
+    </button>
   </div>
 
   <div class="create-event">
@@ -52,7 +57,13 @@
             [collaborators]="event.collaborators"
             [interested]="event.interested"
             [description]="event.description"
-            [status]="event.status">
+            [status]="event.status"
+            [showDeleteButton]="!event.soyColaborador"
+            [showEditButton]="!event.soyColaborador"
+            [isCollaborator]="!!event.soyColaborador"
+            (draftEdited)="onCardChanged()"
+            (interestChanged)="onCardChanged()"
+            (changed)="onCardChanged()">
           </app-event-card>
         }
       } @else {

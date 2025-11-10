@@ -1,7 +1,8 @@
-import { Component, Input, OnDestroy, OnInit, HostListener } from '@angular/core';
+import { Component, Input, OnDestroy, OnInit, HostListener, HostBinding } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { ContenidoDigitalService, ArchivoMeta } from '../../services/contenido-digital.service';
+import Swal from 'sweetalert2';
 
 @Component({
   selector: 'app-galleria',
@@ -13,8 +14,10 @@ import { ContenidoDigitalService, ArchivoMeta } from '../../services/contenido-d
 export class Galleria implements OnInit, OnDestroy {
   @Input() userId?: string | null;
   @Input() canEdit: boolean = false;
+  @HostBinding('class.is-empty') get isEmpty() { return !this.loading && this.images.length === 0; }
+  @HostBinding('class.has-images') get hasImages() { return !this.loading && this.images.length > 0; }
 
-  images: { id: string; url: string; name: string }[] = [];
+  images: { id: string; url: string; name: string; mime?: string; isVideo?: boolean }[] = [];
   // Permitir claves faltantes para que el template pueda usar "?."
   metas: Partial<Record<string, { titulo?: string; descripcion?: string }>> = {};
   private _urls: string[] = [];
@@ -56,7 +59,7 @@ export class Galleria implements OnInit, OnDestroy {
     this.cdSvc.listarPorUsuario(this.userId).subscribe({
       next: (list: ArchivoMeta[]) => {
         // descargar blobs
-        const arr: { id: string; url: string; name: string }[] = [];
+        const arr: { id: string; url: string; name: string; mime?: string; isVideo?: boolean }[] = [];
         let pending = list.length;
         if (pending === 0) { this.images = []; this.loading = false; return; }
         // ordenar por 'orden' y luego por nombre si viene cargado
@@ -68,7 +71,9 @@ export class Galleria implements OnInit, OnDestroy {
               if (!blob || blob.size === 0) { pending--; if (pending===0){this.finishLoad(arr);} return; }
               const url = URL.createObjectURL(blob);
               this._urls.push(url);
-              arr.push({ id: meta.id, url, name: meta.nombreArchivo });
+              const mime = (blob && (blob as any).type) ? (blob as any).type as string : meta.tipoArchivo;
+              const isVideo = (mime || '').startsWith('video/');
+              arr.push({ id: meta.id, url, name: meta.nombreArchivo, mime, isVideo });
               pending--; if (pending === 0) this.finishLoad(arr);
             },
             error: () => { pending--; if (pending===0){this.finishLoad(arr);} }
@@ -79,7 +84,7 @@ export class Galleria implements OnInit, OnDestroy {
     });
   }
 
-  private finishLoad(arr: {id:string;url:string;name:string}[]) {
+  private finishLoad(arr: {id:string;url:string;name:string;mime?:string;isVideo?:boolean}[]) {
     // ordenar por nombre o dejar como viene
     this.images = arr;
     this.loading = false;
@@ -101,9 +106,20 @@ export class Galleria implements OnInit, OnDestroy {
     const files: FileList = ev?.target?.files;
     if (!files || files.length === 0) return;
     const list = Array.from(files);
+    // validación de tamaño para videos (máx 50MB)
+    const MAX_VIDEO = 50 * 1024 * 1024; // 50MB
+    const filtered = list.filter(f => {
+      const isVideo = (f.type || '').startsWith('video/');
+      if (isVideo && f.size > MAX_VIDEO) {
+        Swal.fire({ icon: 'error', title: 'Video demasiado grande', text: 'El video no debe superar 50MB.', heightAuto: false, returnFocus: false, scrollbarPadding: false });
+        return false;
+      }
+      return true;
+    });
+    if (filtered.length === 0) return;
     // subir en serie para simplificar
     const uploadNext = () => {
-      const f = list.shift();
+      const f = filtered.shift();
       if (!f) { this.loadImages(); return; }
       this.cdSvc.subir(f).subscribe({ next: () => uploadNext(), error: () => uploadNext() });
     };
@@ -112,7 +128,30 @@ export class Galleria implements OnInit, OnDestroy {
 
   eliminar(id: string) {
     if (!this.canEdit) return;
-    this.cdSvc.eliminarMio(id).subscribe({ next: () => this.loadImages() });
+    Swal.fire({
+      icon: 'question',
+      title: '¿Eliminar contenido?',
+      text: 'Esta acción eliminará el archivo permanentemente',
+      showCancelButton: true,
+      confirmButtonText: 'Eliminar',
+      cancelButtonText: 'Cancelar',
+      heightAuto: false,
+      returnFocus: false,
+      scrollbarPadding: false,
+      focusConfirm: true
+    }).then((result) => {
+      if (result.isConfirmed) {
+        this.cdSvc.eliminarMio(id).subscribe({
+          next: () => {
+            this.loadImages();
+            Swal.fire({ icon: 'success', title: 'Contenido eliminado', timer: 1500, showConfirmButton: false, heightAuto: false, returnFocus: false, scrollbarPadding: false });
+          },
+          error: () => {
+            Swal.fire({ icon: 'error', title: 'Error', text: 'No se pudo eliminar el archivo', timer: 2000, showConfirmButton: false, heightAuto: false, returnFocus: false, scrollbarPadding: false });
+          }
+        });
+      }
+    });
   }
 
   // ===== Drag & Drop reorder (solo si canEdit) =====

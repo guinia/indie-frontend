@@ -17,7 +17,7 @@ export class UserService {
   }
 
   /** Trae el usuario según el token (principal del JWT) */
-    fetchMe(): Observable<Usuario> {
+  fetchMe(): Observable<Usuario> {
     return this.http.get<Usuario>(`${this.apiUrl}/me`);
   }
 
@@ -95,6 +95,28 @@ export class UserService {
 
   getPerfilPorUsername(username: string): Observable<Usuario> {
     return this.http.get<Usuario>(`${this.apiUrl}/por-username`, { params: { username } });
+  }
+
+  // Verifica si un username ya existe. Devuelve true si está tomado por otro usuario.
+  checkUsernameTaken(username: string, currentUserId?: string | null): Observable<boolean> {
+    const u = (username || '').trim();
+    if (!u) {
+      return new Observable<boolean>(sub => { sub.next(false); sub.complete(); });
+    }
+    return new Observable<boolean>(subscriber => {
+      this.getPerfilPorUsername(u).subscribe({
+        next: (user) => {
+          const taken = !!user && (!currentUserId || user.id !== currentUserId);
+          subscriber.next(taken);
+          subscriber.complete();
+        },
+        error: () => {
+          // Si no se encuentra (404) u otro error, asumir disponible
+          subscriber.next(false);
+          subscriber.complete();
+        }
+      });
+    });
   }
 
   updatePerfil(email: string, usuario: Usuario): Observable<Usuario> {

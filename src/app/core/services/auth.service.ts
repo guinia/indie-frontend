@@ -1,10 +1,11 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { tap, delay, catchError } from 'rxjs/operators';
+import { tap, catchError, map, take } from 'rxjs/operators';
 import { of, Observable, BehaviorSubject } from 'rxjs';
 import { JwtHelperService } from '@auth0/angular-jwt';
 import { SubTipoUsuario } from '../models/subTipoUsuario.model';
 import { environment } from '../../../environments/environment';
+import { Usuario } from '../models/usuario.model';
 import { Router } from '@angular/router';
 
 interface DecodedToken {
@@ -27,8 +28,11 @@ export class AuthService {
   private apiUrl = `${environment.apiUrl}/api/auth`;
   private jwtHelper = new JwtHelperService();
   private currentUserSubject = new BehaviorSubject<UserDetails | null>(this.getUserFromToken());
+  private userRoleSubject = new BehaviorSubject<string | null>(null);
+  private roleLoaded = false;
   
   currentUser$ = this.currentUserSubject.asObservable();
+  userRole$ = this.userRoleSubject.asObservable();
 
   constructor(
     private http: HttpClient,
@@ -47,9 +51,11 @@ export class AuthService {
         
         // Guardar el token
         localStorage.setItem('token', response.token);
+        this.resetUserRoleCache();
         
         // Intentar actualizar los detalles del usuario
         this.updateUserDetails();
+        this.loadUserRole(true).pipe(take(1)).subscribe();
         
         // Verificar si tenemos el ID del usuario
         const userId = this.getCurrentUserId();
@@ -105,9 +111,21 @@ export class AuthService {
     return this.http.post(`${this.apiUrl}/register`, data);
   }
 
+  verifyEmail(token: string) {
+    return this.http.get(`${this.apiUrl}/verify`, {
+      params: { token },
+      responseType: 'text' as const
+    });
+  }
+
+  resendVerification(email: string) {
+    return this.http.post(`${this.apiUrl}/resend-verification`, { email }, { responseType: 'text' as const });
+  }
+
   logout() {
     localStorage.removeItem('token');
     this.currentUserSubject.next(null);
+    this.resetUserRoleCache();
     
     // Si estamos en la página de inicio, recargar la página en lugar de solo navegar
     if (this.router.url === '/' || this.router.url === '/home') {
@@ -135,6 +153,46 @@ export class AuthService {
     return user ? user.id : null;
   }
 
+  loadUserRole(force = false): Observable<string | null> {
+    if (this.roleLoaded && !force) {
+      return of(this.userRoleSubject.value);
+    }
+
+    const userId = this.getCurrentUserId();
+    if (!userId) {
+      this.roleLoaded = true;
+      this.userRoleSubject.next(null);
+      return of(null);
+    }
+
+    return this.http.get<Usuario>(`${environment.apiUrl}/api/usuario/${userId}/tipo-usuario`).pipe(
+      map(user => this.extractRoleNameFromUser(user)),
+      tap(role => {
+        this.userRoleSubject.next(role);
+        this.roleLoaded = true;
+      }),
+      catchError(error => {
+        console.error('No se pudo obtener el tipo de usuario', error);
+        this.userRoleSubject.next(null);
+        this.roleLoaded = true;
+        return of(null);
+      })
+    );
+  }
+
+  isRoleAdmin(role: string | null | undefined): boolean {
+    const normalized = this.normalizeRole(role);
+    return normalized === 'administrador' || normalized === 'admin';
+  }
+
+  isAdmin(): boolean {
+    const cachedRole = this.userRoleSubject.value;
+    if (cachedRole) {
+      return this.isRoleAdmin(cachedRole);
+    }
+    return this.isAdminFromToken();
+  }
+
   requestPasswordReset(email: string): Observable<string> {
     return this.http.post(`${this.apiUrl}/request-password-reset`, { email }, { responseType: 'text' as const });
   }
@@ -151,8 +209,74 @@ export class AuthService {
   }
 
   getSubTipoUsuario(): Observable<SubTipoUsuario[]> {
-  return this.http.get<SubTipoUsuario[]>(`${this.apiUrl}/sub-tipo-todos`);
-}
+    return this.http.get<SubTipoUsuario[]>(`${this.apiUrl}/sub-tipo-todos`);
+  }
+
+  private resetUserRoleCache(): void {
+    this.roleLoaded = false;
+    this.userRoleSubject.next(null);
+  }
+
+  private extractRoleNameFromUser(user: Usuario | null | undefined): string | null {
+    if (!user) return null;
+
+    const candidates: string[] = [];
+    const tipo = (user as any)?.tipoUsuario;
+
+    if (typeof tipo === 'string') {
+      candidates.push(tipo);
+    } else if (tipo && typeof tipo === 'object') {
+      candidates.push(
+        (tipo as any).nombreTipoUsuario,
+        (tipo as any).tipoUsuario
+      );
+    }
 
 
+    const role = candidates
+      .map(value => (typeof value === 'string' ? value.trim() : ''))
+      .find(value => !!value);
+
+    return role || null;
+  }
+
+  private normalizeRole(role: string | null | undefined): string {
+    return (role || '').toString().trim().toLowerCase();
+  }
+
+  private isAdminFromToken(): boolean {
+    const token = this.getToken();
+    if (!token) {
+      return false;
+    }
+    try {
+      const decoded: any = this.jwtHelper.decodeToken(token) || {};
+      const candidates: string[] = [];
+
+      const possibleFields = [
+        decoded.tipoUsuario,
+        decoded.role,
+        decoded.rol
+      ];
+
+      possibleFields.forEach(value => {
+        if (typeof value === 'string') {
+          candidates.push(value);
+        }
+      });
+
+      if (Array.isArray(decoded.roles)) {
+        decoded.roles.forEach((value: any) => {
+          if (typeof value === 'string') {
+            candidates.push(value);
+          }
+        });
+      }
+
+      return candidates.some(value => this.isRoleAdmin(value));
+    } catch (error) {
+      console.warn('No se pudo determinar rol del token', error);
+      return false;
+    }
+  }
 }

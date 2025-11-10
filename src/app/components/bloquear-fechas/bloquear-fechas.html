@@ -68,7 +68,7 @@
       <!-- Sección de horarios -->
       <div class="time-section">
         <div class="form-group checkbox-group">
-          <label class="checkbox-label">
+          <label class="checkbox-label" [class.disabled]="isMultiDayRange">
             <input 
               type="checkbox" 
               formControlName="todoElDia"
@@ -76,6 +76,12 @@
             <span class="checkmark"></span>
             Todo el día
           </label>
+          @if (isMultiDayRange) {
+            <div class="multi-day-info">
+              <i class="bi bi-info-circle"></i>
+              Los rangos de múltiples días solo pueden bloquearse por día completo.
+            </div>
+          }
         </div>
 
         @if (!rangoForm.get('todoElDia')?.value) {

@@ -14,4 +14,10 @@ export class DenunciasService {
   obtenerDenuncias(): Observable<AdminComentariosDTO> {
     return this.http.get<AdminComentariosDTO>(this.resourceUrl);
   }
+
+  rechazarDenuncia(idComentario: string): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(`${this.resourceUrl}/rechazar`, null, {
+      params: { idComentario }
+    });
+  }
 }

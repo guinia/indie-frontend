@@ -34,9 +34,13 @@ export class Calendario implements OnInit {
     const dialogRef = this.dialog.open(PublicarEvento, {disableClose: true});
     
     // Recargar el calendario cuando se cierre el modal de publicar evento
-    dialogRef.closed.subscribe(() => {
-      console.log('Modal de publicar evento cerrado, recargando calendario...');
-      this.reloadCalendar();
+    dialogRef.closed.subscribe((result) => {
+      console.log('Modal de publicar evento cerrado con resultado:', result);
+      // Recargar calendario tanto para eventos nuevos como para actualizaciones
+      if (result === 'updated' || !result) {
+        console.log('Recargando calendario...');
+        this.reloadCalendar();
+      }
     });
   }
 

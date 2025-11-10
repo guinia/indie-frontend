@@ -1,4 +1,4 @@
-﻿<!-- Hero -->
+<!-- Hero -->
 <section class="hero-section">
   <div class="hero-content">
     <h1>DESCUBRE LA ESCENA<span class="indie-purple">INDIE</span></h1>
@@ -14,7 +14,7 @@
 <!-- 1) Eventos -->
 <section class="upcoming-events" id="events-section">
   <div class="section-header text-center">
-    <h2>PRÓXIMOS EVENTOS</h2>
+    <h2>{{eventsTitle}}</h2>
     <p>No te pierdas los eventos más esperados. Desde conciertos íntimos hasta festivales, encuentra experiencias únicas.</p>
   </div>
   <div class="events-carousel">
@@ -48,6 +48,7 @@
 </section>
 
 <!-- 2) Artistas -->
+@if (showArtistsSection) {
 <section class="featured-artists" id="artists-section">
   <div class="section-header text-center">
     <h2>ARTISTAS DESTACADOS</h2>
@@ -75,7 +76,11 @@
       <a [routerLink]="['/artistas']">VER TODOS LOS ARTISTAS</a>
     </div>
   </div>
-</section><!-- 3) Establecimientos -->
+</section>
+}
+
+<!-- 3) Establecimientos -->
+@if (showEstablishmentsSection) {
 <section class="featured-artists" id="establishments-section">
   <div class="section-header text-center">
     <h2>ESTABLECIMIENTOS DESTACADOS</h2>
@@ -104,3 +109,5 @@
     </div>
   </div>
 </section>
+}
+

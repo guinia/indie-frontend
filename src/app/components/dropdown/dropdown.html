@@ -2,12 +2,23 @@
         <button class="btn btn-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
             <i class="bi bi-person"></i>
         </button>
-        <ul class="dropdown-menu">
-            <li><a class="dropdown-item" (click)="openModal()" routerLinkActive="active">Publicar Evento</a></li>
-            <li><a class="dropdown-item" routerLink="/profile" routerLinkActive="active">Mi Perfil</a></li>
-            <li><a class="dropdown-item" routerLink="/mis-eventos" (click)="$event.preventDefault()" routerLinkActive="active">Mis Eventos</a></li>
-            <li><a class="dropdown-item" routerLink="/calendario" routerLinkActive="active">Mi Calendario</a></li>
-            <li><a class="dropdown-item" routerLink="/configuracion-profile" routerLinkActive="active">Configuración</a></li>
-            <li><a class="dropdown-item" href="#" (click)="logout(); $event.preventDefault()" routerLinkActive="active">Cerrar Sesión</a></li>
+        <ul class="dropdown-menu dropdown-menu-end">
+            @if (perm.has('Gestionar eventos')) {
+              <li><a class="dropdown-item" (click)="openModal()" routerLinkActive="active">Publicar Evento</a></li>
+            }
+            @if (perm.has('Perfil publico')) {
+              <li><a class="dropdown-item" routerLink="/profile" routerLinkActive="active">Mi Perfil</a></li>
+            }
+            @if (perm.has('Gestionar eventos')) {
+              <li><a class="dropdown-item" routerLink="/mis-eventos" (click)="$event.preventDefault()" routerLinkActive="active">Mis Eventos</a></li>
+            }
+            @if (perm.has('Calendario')) {
+              <li><a class="dropdown-item" routerLink="/calendario" routerLinkActive="active">Mi Calendario</a></li>
+            }
+            <li><a class="dropdown-item" routerLink="/configuracion-profile" routerLinkActive="active">Configuracion</a></li>
+            @if (isAdmin$ | async) {
+                <li><a class="dropdown-item" routerLink="/admin" routerLinkActive="active">Panel Administrador</a></li>
+            }
+            <li><a class="dropdown-item" href="#" (click)="logout(); $event.preventDefault()" routerLinkActive="active">Cerrar Sesion</a></li>
         </ul>
 </div>

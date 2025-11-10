@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Output, OnInit, OnDestroy } from '@angular/core';
+import { Component, EventEmitter, Output, OnInit, OnDestroy, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -16,6 +16,8 @@ export class SearchBarComponent implements OnInit, OnDestroy {
   search = '';
   suggestions: SearchSuggestion[] = [];
   showSuggestions = false;
+  @Input() enableSuggestions = true;
+  @Input() placeholder = 'Buscar usuarios...';
   @Output() searchChange = new EventEmitter<string>();
   @Output() userSelected = new EventEmitter<string>();
 
@@ -27,6 +29,10 @@ export class SearchBarComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit() {
+    if (!this.enableSuggestions) {
+      return;
+    }
+
     // Suscribirse a las sugerencias de búsqueda
     this.searchSubscription = this.searchService.search$.subscribe({
       next: (suggestions) => {
@@ -54,7 +60,7 @@ export class SearchBarComponent implements OnInit, OnDestroy {
     this.searchChange.emit(this.search);
     
     // Activar búsqueda predictiva
-    if (this.search.length >= 2) {
+    if (this.enableSuggestions && this.search.length >= 2) {
       console.log('Iniciando búsqueda predictiva para:', this.search); // Debug log
       this.searchService.search(this.search);
     } else {
@@ -69,13 +75,21 @@ export class SearchBarComponent implements OnInit, OnDestroy {
       event.preventDefault();
       this.handleEnterKey();
     } else if (event.key === 'Escape') {
-      this.showSuggestions = false;
+      if (this.enableSuggestions) {
+        this.showSuggestions = false;
+      }
     }
   }
 
   private handleEnterKey() {
     const searchTerm = this.search.trim();
     if (!searchTerm) return;
+
+    if (!this.enableSuggestions) {
+      this.searchChange.emit(searchTerm);
+      this.showSuggestions = false;
+      return;
+    }
 
     // Navegar a la página de resultados de búsqueda
     this.router.navigate(['/search-results'], { 
@@ -163,13 +177,15 @@ export class SearchBarComponent implements OnInit, OnDestroy {
 
   onBlur() {
     // Delay para permitir click en sugerencias
-    setTimeout(() => {
-      this.showSuggestions = false;
-    }, 200);
+    if (this.enableSuggestions) {
+      setTimeout(() => {
+        this.showSuggestions = false;
+      }, 200);
+    }
   }
 
   onFocus() {
-    if (this.suggestions.length > 0) {
+    if (this.enableSuggestions && this.suggestions.length > 0) {
       this.showSuggestions = true;
     }
   }

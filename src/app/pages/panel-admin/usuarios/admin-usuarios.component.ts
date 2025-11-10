@@ -1,6 +1,7 @@
 
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import Swal from 'sweetalert2';
 
 import { DataTableComponent, TableColumn, TableAction } from '../../../components/data-table/data-table.component';
 import { SearchBarComponent } from '../../../components/search-bar/search-bar.component';
@@ -11,7 +12,8 @@ import { FormInputComponent, FormSelectComponent, FormButtonComponent, FormTextC
 import { AdminUsuariosService } from '../../../services/panel-admin/admin-usuarios.service';
 
 interface SelectOption { value: string; label: string; }
-interface TipoUsuarioCatalogo extends SelectOption { subtipos: SelectOption[]; }
+type NuevoUsuarioField = 'usuario' | 'nombre' | 'email' | 'password' | 'password2' | 'tipoUsuario';
+type EditarUsuarioFieldWithError = 'usuario' | 'email';
 
 
 @Component({
@@ -34,10 +36,8 @@ export class AdminUsuariosPage implements OnInit {
 
   private readonly adminUsuariosService = inject(AdminUsuariosService);
 
-  private readonly tiposUsuarioCatalogo = signal<TipoUsuarioCatalogo[]>([]);
-  tiposUsuario = computed<SelectOption[]>(() => this.tiposUsuarioCatalogo().map(({ value, label }) => ({ value, label })));
-  subtiposNuevoUsuario = signal<SelectOption[]>([]);
-  subtiposEditarUsuario = signal<SelectOption[]>([]);
+  private readonly tiposUsuarioCatalogo = signal<SelectOption[]>([]);
+  tiposUsuario = computed<SelectOption[]>(() => this.tiposUsuarioCatalogo());
 
 
   usuarios = signal<any[]>([]);
@@ -45,6 +45,43 @@ export class AdminUsuariosPage implements OnInit {
   search = signal('');
   page = signal(1);
   pageSize = 10;
+
+  private readonly emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  private readonly passwordPatternRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^\w\s]).+$/;
+
+  private nuevoUsuarioTouched: Record<NuevoUsuarioField, boolean> = {
+    usuario: false,
+    nombre: false,
+    email: false,
+    password: false,
+    password2: false,
+    tipoUsuario: false
+  };
+
+  nuevoUsuarioErrores: Record<NuevoUsuarioField, string> = {
+    usuario: '',
+    nombre: '',
+    email: '',
+    password: '',
+    password2: '',
+    tipoUsuario: ''
+  };
+
+  editarUsuarioErrores: Record<EditarUsuarioFieldWithError, string> = {
+    usuario: '',
+    email: ''
+  };
+
+  get isNuevoUsuarioFormValid(): boolean {
+    return [
+      this.isNombreUsuarioValido(this.nuevoUsuario.usuario),
+      this.isNombreValido(this.nuevoUsuario.nombre),
+      this.isEmailValido(this.nuevoUsuario.email),
+      this.isPasswordValida(this.nuevoUsuario.password),
+      this.isConfirmacionPasswordValida(this.nuevoUsuario.password2),
+      this.isTipoUsuarioValido(this.nuevoUsuario.tipoUsuario)
+    ].every(Boolean);
+  }
 
   filters = signal<Filter[]>([
     {
@@ -100,14 +137,12 @@ export class AdminUsuariosPage implements OnInit {
   private cargarTiposUsuario(): void {
     this.adminUsuariosService.obtenerTiposUsuario().subscribe({
       next: (tipos: any[]) => {
-        const catalogo = (tipos ?? []).map((tipo: any) => {
+        const catalogo: SelectOption[] = (tipos ?? []).map((tipo: any) => {
           const nombre = (tipo?.nombreTipoUsuario ?? tipo?.tipoUsuario ?? '').toString();
-          const subtipos = Array.isArray(tipo?.subtipos) ? tipo.subtipos : [];
           return {
             value: nombre,
-            label: nombre,
-            subtipos: subtipos.map((subtipo: any) => ({ value: String(subtipo), label: String(subtipo) })),
-          } as TipoUsuarioCatalogo;
+            label: nombre
+          };
         });
 
         this.tiposUsuarioCatalogo.set(catalogo);
@@ -125,8 +160,8 @@ export class AdminUsuariosPage implements OnInit {
           { ...estadoFilterActual },
         ]);
 
-        this.actualizarSubtiposPorTipo(this.nuevoUsuario.tipoUsuario, 'nuevo');
-        this.actualizarSubtiposPorTipo(this.editarUsuario.tipoUsuario, 'editar');
+        this.nuevoUsuario.subtipoUsuario = this.nuevoUsuario.tipoUsuario || '';
+        this.editarUsuario.subtipoUsuario = this.editarUsuario.tipoUsuario || '';
       },
       error: (error) => console.error('Error al cargar tipos de usuario', error)
     });
@@ -214,31 +249,15 @@ export class AdminUsuariosPage implements OnInit {
     { value: 'De baja', label: 'De baja' }
   ];
   
-
-  private actualizarSubtiposPorTipo(tipo: string, contexto: 'nuevo' | 'editar'): void {
-    const catalogo = this.tiposUsuarioCatalogo().find(opcion => opcion.value === tipo);
-    const opciones = catalogo ? catalogo.subtipos.map(subtipo => ({ ...subtipo })) : [];
-    if (contexto === 'nuevo') {
-      this.subtiposNuevoUsuario.set(opciones);
-      if (!opciones.some(opt => opt.value === this.nuevoUsuario.subtipoUsuario)) {
-        this.nuevoUsuario.subtipoUsuario = '';
-      }
-    } else {
-      this.subtiposEditarUsuario.set(opciones);
-      if (!opciones.some(opt => opt.value === this.editarUsuario.subtipoUsuario)) {
-        this.editarUsuario.subtipoUsuario = '';
-      }
-    }
-  }
-
   onTipoUsuarioChangeNuevo(tipo: string): void {
     this.nuevoUsuario.tipoUsuario = tipo;
-    this.actualizarSubtiposPorTipo(tipo, 'nuevo');
+    this.nuevoUsuario.subtipoUsuario = tipo;
+    this.onNuevoUsuarioInput('tipoUsuario');
   }
 
   onTipoUsuarioChangeEditar(tipo: string): void {
     this.editarUsuario.tipoUsuario = tipo;
-    this.actualizarSubtiposPorTipo(tipo, 'editar');
+    this.editarUsuario.subtipoUsuario = tipo;
   }
 
   onAddUser() {
@@ -254,67 +273,346 @@ export class AdminUsuariosPage implements OnInit {
       estado: 'Activo'
     };
 
-    this.actualizarSubtiposPorTipo(this.nuevoUsuario.tipoUsuario, 'nuevo');
+    this.resetNuevoUsuarioValidation();
     this.showAddUserForm = true;
 
   }
   
   guardarNuevoUsuario() {
+    if (!this.isNuevoUsuarioFormValid) {
+      this.markAllNuevoUsuarioFieldsTouched();
+      this.validateAllNuevoUsuarioFields();
+      return;
+    }
 
+    const subtipo = this.nuevoUsuario.tipoUsuario;
     const dtoCrearUsuario = {
-      usuario: this.nuevoUsuario.usuario,
-      nombre: this.nuevoUsuario.nombre,
-      email: this.nuevoUsuario.email,
+      usuario: this.nuevoUsuario.usuario.trim(),
+      nombre: this.nuevoUsuario.nombre.trim(),
+      email: this.nuevoUsuario.email.trim(),
       tipoUsuario: this.nuevoUsuario.tipoUsuario,
-      subtipoUsuario: this.nuevoUsuario.subtipoUsuario,
+      subtipoUsuario: subtipo,
       password: this.nuevoUsuario.password,
       estado: this.nuevoUsuario.estado
     };
 
     this.adminUsuariosService.crearUsuario(dtoCrearUsuario).subscribe({
       next: () => {
-        console.log('Datos a enviar:', dtoCrearUsuario);
         this.cargarUsuarios();
-        this.showAddUserForm = false; // opcional: cerrar formulario
+        this.cancelarNuevoUsuario();
+        Swal.fire({
+          icon: 'success',
+          title: 'Se ha añadido un usuario exitosamente',
+          timer: 2000,
+          showConfirmButton: false
+        });
       },
-      error: (error) => console.error('Error al crear usuario', error)
+      error: (error) => {
+        const mensaje = this.resolveUsuarioError(error, 'Ocurrió un error al crear el usuario.');
+        Swal.fire({
+          icon: 'error',
+          title: 'No se pudo crear el usuario',
+          text: mensaje,
+          confirmButtonText: 'Aceptar'
+        });
+      }
     });
   }
 
   onEditUser(user: any) {
+    this.resetEditarUsuarioErrors();
 
     this.editarUsuario.usuario = user.nombreUsuario;
     this.editarUsuario.nombre = user.nombre;
     this.editarUsuario.email = user.email;
     this.editarUsuario.tipoUsuario = user.tipoUsuario;
-    this.editarUsuario.subtipoUsuario = user.subtipoUsuario ?? '';
+    this.editarUsuario.subtipoUsuario = user.tipoUsuario || '';
     this.editarUsuario.estado = user.estado;
-
-    this.actualizarSubtiposPorTipo(this.editarUsuario.tipoUsuario, 'editar');
 
     this.showEditUserForm = true;
     
   }
 
   guardarUsuario() {
+    this.resetEditarUsuarioErrors();
 
+    const subtipo = this.editarUsuario.tipoUsuario;
     const dtoEditarUsuario = {
       usuario: this.editarUsuario.usuario,
       nombre: this.editarUsuario.nombre,
       email: this.editarUsuario.email,
       tipoUsuario: this.editarUsuario.tipoUsuario,
-      subtipoUsuario: this.editarUsuario.subtipoUsuario,
+      subtipoUsuario: subtipo,
       estado: this.editarUsuario.estado
     };
 
     this.adminUsuariosService.actualizarUsuario(dtoEditarUsuario.email, dtoEditarUsuario).subscribe({
       next: () => {
-        console.log('Datos a enviar:', dtoEditarUsuario);
         this.cargarUsuarios();
-        this.showEditUserForm = false; // opcional: cerrar formulario
+        this.showEditUserForm = false;
+        Swal.fire({
+          icon: 'success',
+          title: 'Se ha actualizado el usuario exitosamente',
+          timer: 2000,
+          showConfirmButton: false
+        });
       },
-      error: (error) => console.error('Error al actualizar usuario', error)
+      error: (error) => {
+        const field = this.resolveEditarUsuarioFieldError(error);
+        let mensaje = this.resolveUsuarioError(error, 'Ocurrio un error al actualizar el usuario.');
+
+        if (field === 'email') {
+          mensaje = 'El email ya se encuentra en uso.';
+        } else if (field === 'usuario') {
+          mensaje = 'El nombre de usuario ya se encuentra en uso.';
+        }
+
+        if (field) {
+          this.editarUsuarioErrores[field] = mensaje;
+        }
+
+        Swal.fire({
+          icon: 'error',
+          title: 'No se pudo actualizar el usuario',
+          text: mensaje,
+          confirmButtonText: 'Aceptar'
+        });
+      }
     });
+  }
+
+  cancelarNuevoUsuario(): void {
+    this.showAddUserForm = false;
+    this.resetNuevoUsuarioValidation();
+  }
+
+  private resetEditarUsuarioErrors(): void {
+    (Object.keys(this.editarUsuarioErrores) as EditarUsuarioFieldWithError[]).forEach((field) => {
+      this.editarUsuarioErrores[field] = '';
+    });
+  }
+
+  onNuevoUsuarioInput(field: NuevoUsuarioField): void {
+    this.nuevoUsuarioTouched[field] = true;
+    this.validateNuevoUsuarioField(field);
+    if (field === 'password') {
+      this.validateNuevoUsuarioField('password2');
+    }
+  }
+
+  shouldShowNuevoUsuarioError(field: NuevoUsuarioField): boolean {
+    return this.nuevoUsuarioTouched[field] && !!this.nuevoUsuarioErrores[field];
+  }
+
+  onEditarUsuarioInput(field: EditarUsuarioFieldWithError): void {
+    this.editarUsuarioErrores[field] = '';
+  }
+
+  shouldShowEditarUsuarioError(field: EditarUsuarioFieldWithError): boolean {
+    return !!this.editarUsuarioErrores[field];
+  }
+
+  private resetNuevoUsuarioValidation(): void {
+    (Object.keys(this.nuevoUsuarioTouched) as NuevoUsuarioField[]).forEach((field) => {
+      this.nuevoUsuarioTouched[field] = false;
+      this.nuevoUsuarioErrores[field] = '';
+    });
+  }
+
+  private validateAllNuevoUsuarioFields(): void {
+    (Object.keys(this.nuevoUsuarioErrores) as NuevoUsuarioField[]).forEach((field) => {
+      this.validateNuevoUsuarioField(field);
+    });
+  }
+
+  private validateNuevoUsuarioField(field: NuevoUsuarioField): void {
+    switch (field) {
+      case 'usuario':
+        this.nuevoUsuarioErrores.usuario = this.isNombreUsuarioValido(this.nuevoUsuario.usuario)
+          ? ''
+          : 'El nombre de usuario debe tener al menos 3 caracteres.';
+        break;
+      case 'nombre':
+        this.nuevoUsuarioErrores.nombre = this.isNombreValido(this.nuevoUsuario.nombre)
+          ? ''
+          : 'El nombre debe tener al menos 3 caracteres.';
+        break;
+      case 'email': {
+        const email = this.nuevoUsuario.email.trim();
+        this.nuevoUsuarioErrores.email = email && this.isEmailValido(email)
+          ? ''
+          : 'Formato de email inválido. Ejemplo: usuario@ejemplo.com';
+        break;
+      }
+      case 'password': {
+        const password = this.nuevoUsuario.password || '';
+        const mensajes = this.obtenerErroresPassword(password);
+        this.nuevoUsuarioErrores.password = mensajes.join('\n');
+        break;
+      }
+      case 'password2': {
+        const confirmacion = this.nuevoUsuario.password2 || '';
+        if (!confirmacion) {
+          this.nuevoUsuarioErrores.password2 = 'Debes repetir la contraseña.';
+        } else if (confirmacion !== (this.nuevoUsuario.password || '')) {
+          this.nuevoUsuarioErrores.password2 = 'Las contraseñas no coinciden.';
+        } else {
+          this.nuevoUsuarioErrores.password2 = '';
+        }
+        break;
+      }
+      case 'tipoUsuario':
+        this.nuevoUsuarioErrores.tipoUsuario = this.isTipoUsuarioValido(this.nuevoUsuario.tipoUsuario)
+          ? ''
+          : 'Selecciona un tipo de usuario.';
+        break;
+    }
+  }
+
+  private markAllNuevoUsuarioFieldsTouched(): void {
+    (Object.keys(this.nuevoUsuarioTouched) as NuevoUsuarioField[]).forEach((field) => {
+      this.nuevoUsuarioTouched[field] = true;
+    });
+  }
+
+  private isNombreUsuarioValido(value: string): boolean {
+    return value.trim().length >= 3;
+  }
+
+  private isNombreValido(value: string): boolean {
+    return value.trim().length >= 3;
+  }
+
+  private isEmailValido(value: string): boolean {
+    return this.emailRegex.test(value.trim());
+  }
+
+  private isPasswordValida(value: string): boolean {
+    return this.obtenerErroresPassword(value || '').length === 0;
+  }
+
+  private isConfirmacionPasswordValida(value: string): boolean {
+    return !!value && value === (this.nuevoUsuario.password || '');
+  }
+
+  private isTipoUsuarioValido(value: string): boolean {
+    return value.trim().length > 0;
+  }
+
+  private obtenerErroresPassword(password: string): string[] {
+    const errores: string[] = [];
+    if (!password || password.length < 8) {
+      errores.push('La contraseña debe tener al menos 8 caracteres.');
+    }
+    if (!this.passwordPatternRegex.test(password || '')) {
+      errores.push('La contraseña debe incluir al menos una letra mayúscula, una minúscula, un número y un carácter especial.');
+    }
+    return errores;
+  }
+
+  private resolveEditarUsuarioFieldError(error: unknown): EditarUsuarioFieldWithError | undefined {
+    if (!error) {
+      return undefined;
+    }
+
+    const maybeHttpError = error as { status?: number; error?: any; message?: string };
+    const payload = maybeHttpError?.error ?? maybeHttpError;
+
+    const errorCode = this.extractErrorCode(payload);
+    if (errorCode === 'EMAIL_ALREADY_EXISTS') {
+      return 'email';
+    }
+    if (errorCode === 'USERNAME_ALREADY_EXISTS' || errorCode === 'USER_ALREADY_EXISTS') {
+      return 'usuario';
+    }
+
+    const backendMessage = this.extractBackendMessage(payload);
+    if (backendMessage) {
+      const normalized = backendMessage.toLowerCase();
+      if (normalized.includes('correo') || normalized.includes('email')) {
+        return 'email';
+      }
+      if (normalized.includes('usuario')) {
+        return 'usuario';
+      }
+    }
+
+    if (typeof maybeHttpError?.message === 'string') {
+      const normalized = maybeHttpError.message.toLowerCase();
+      if (normalized.includes('correo') || normalized.includes('email')) {
+        return 'email';
+      }
+      if (normalized.includes('usuario')) {
+        return 'usuario';
+      }
+    }
+
+    return undefined;
+  }
+
+  private resolveUsuarioError(error: unknown, defaultMessage: string): string {
+    if (!error) {
+      return defaultMessage;
+    }
+
+    const maybeHttpError = error as { status?: number; error?: any; message?: string };
+    const payload = maybeHttpError?.error ?? maybeHttpError;
+
+    const errorCode = this.extractErrorCode(payload);
+    if (errorCode === 'EMAIL_ALREADY_EXISTS') {
+      return 'El email ya está registrado.';
+    }
+    if (errorCode === 'USERNAME_ALREADY_EXISTS' || errorCode === 'USER_ALREADY_EXISTS') {
+      return 'El usuario ya está registrado.';
+    }
+
+    const backendMessage = this.extractBackendMessage(payload);
+    if (backendMessage) {
+      const normalized = backendMessage.toLowerCase();
+      if (normalized.includes('correo') || normalized.includes('email')) {
+        return 'El email ya está registrado.';
+      }
+      if (normalized.includes('usuario')) {
+        return 'El usuario ya está registrado.';
+      }
+      return backendMessage;
+    }
+
+    if (maybeHttpError?.status === 409) {
+      return 'El usuario o el email ya están registrados.';
+    }
+
+    if (maybeHttpError?.message) {
+      return maybeHttpError.message;
+    }
+
+    return defaultMessage;
+  }
+
+  private extractBackendMessage(payload: unknown): string | undefined {
+    if (!payload) {
+      return undefined;
+    }
+    if (typeof payload === 'string') {
+      return payload;
+    }
+    const asRecord = payload as Record<string, unknown>;
+    const maybeMessage =
+      asRecord['message'] ??
+      asRecord['mensaje'] ??
+      asRecord['detail'] ??
+      asRecord['detalle'] ??
+      asRecord['error'];
+    return typeof maybeMessage === 'string' ? maybeMessage : undefined;
+  }
+
+  private extractErrorCode(payload: unknown): string | undefined {
+    if (!payload || typeof payload !== 'object') {
+      return undefined;
+    }
+    const asRecord = payload as Record<string, unknown>;
+    const maybeCode = asRecord['code'] ?? asRecord['codigo'] ?? asRecord['errorCode'];
+    return typeof maybeCode === 'string' ? maybeCode.toUpperCase() : undefined;
   }
 
 }

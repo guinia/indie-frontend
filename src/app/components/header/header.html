@@ -43,52 +43,64 @@
             (keydown)="onKeyDown($event)"
             name="search"/>
           <button class="btn" type="submit"><i class="bi bi-search"></i></button>
-          <button #notifBtn class="btn btn-primary position-relative" type="button" (click)="toggleNotifMenu()">
-            <i class="bi bi-bell"></i>
-            @if (notif.unreadCount$ | async; as ncount) {
-              @if (ncount > 0) {
-                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill">
-                  {{ ncount }}
-                  <span class="visually-hidden">unread notifications</span>
-                </span>
+          <div class="notification-container position-relative">
+            <button #notifBtn class="btn btn-primary position-relative" type="button" (click)="toggleNotifMenu()">
+              <i class="bi bi-bell"></i>
+              @if (notif.unreadCount$ | async; as ncount) {
+                @if (ncount > 0) {
+                  <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill">
+                    {{ ncount }}
+                    <span class="visually-hidden">unread notifications</span>
+                  </span>
+                }
               }
-            }
-          </button>
-        @if (showNotif) {
-          <div #notifMenu class="notif-menu">
-            <div class="notif-header">Notificaciones</div>
-            @if (loadingNotifs) {
-              <div class="notif-empty">Cargando...</div>
-            } @else {
-              @if (recentNotifs.length === 0) {
-                <div class="notif-empty">Sin notificaciones</div>
-              } @else {
-                <ul>
-                  @for (n of recentNotifs; track n.id) {
-                    <li (click)="openNotification(n)">
-                      <div class="msg">{{ n.contenidoNotificacion }}</div>
-                      <div class="time">{{ n.createdAt | date:'short' }}</div>
-                    </li>
+            </button>
+            @if (showNotif) {
+              <div #notifMenu class="notif-menu">
+                <div class="notif-header">Notificaciones</div>
+                @if (loadingNotifs) {
+                  <div class="notif-empty">Cargando...</div>
+                } @else {
+                  @if (recentNotifs.length === 0) {
+                    <div class="notif-empty">Sin notificaciones</div>
+                  } @else {
+                    <ul>
+                      @for (n of recentNotifs; track n.id) {
+                        <li (click)="openNotification(n)">
+                          <div class="msg">{{ n.contenidoNotificacion }}</div>
+                          <div class="time">{{ n.createdAt | date:'short' }}</div>
+                        </li>
+                      }
+                    </ul>
+                    <a class="notif-seeall" [routerLink]="['/configuracion-profile/notificaciones']" (click)="showNotif=false">Ver todas</a>
                   }
-                </ul>
-                <a class="notif-seeall" [routerLink]="['/configuracion-profile/notificaciones']" (click)="showNotif=false">Ver todas</a>
-              }
+                }
+              </div>
             }
           </div>
-        }
         <app-dropdown></app-dropdown>
+        
+        @if (perm.has('Mensajeria')) {
         <button class="btn btn-primary position-relative" type="button" [routerLink]="['/chat']" routerLinkActive="active">
           <i class="bi bi-chat"></i>
           @if (chatFacade.unreadTotal$ | async; as unread) {
             @if (unread > 0) {
-              <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill">
+              <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill chat-badge">
                 {{ unread }}
                 <span class="visually-hidden">unread messages</span>
               </span>
             }
           }
         </button>
+        }
       </form>
+
+      @if (isLoggedIn) {
+        <div class="user-type d-flex align-items-center ms-3">
+          {{ tipoUsuarioNombre || 'Usuario' }}
+        </div>
+      }
+
     </div>
   </div>
 </nav>

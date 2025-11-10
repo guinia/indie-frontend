@@ -11,21 +11,29 @@
     </button>
     
     <div class="action-buttons">
+      @if (showDeleteButton && canDelete) {
+      <button class="delete-button" (click)="deleteEvent()" title="Eliminar evento">
+        <i class="bi bi-trash-fill"></i>
+      </button>
+      }
+      @if ((status === 'borrador' || (status === 'publicado' && isEventInFuture)) && showEditButton) {
+      <button class="edit-button" (click)="editDraft()" title="{{status === 'publicado' ? 'Modificar evento ' : 'Editar borrador'}}">
+        <i class="bi bi-pencil-fill"></i>
+      </button>
+      }
+      @if (isCollaborator && status === 'publicado') {
+      <button class="leave-button" (click)="onRenunciarClick()" title="Renunciar a colaborar">
+        <i class="bi bi-box-arrow-right"></i>
+      </button>
+      }
       <app-share-button [entityType]="'event'" [entityId]="id"></app-share-button>
     </div>
-    
-    <!-- Edit button for drafts or future published events -->
-    @if ((status === 'borrador' || (status === 'publicado' && isEventInFuture)) && showEditButton) {
-    <button class="edit-button" (click)="editDraft()" title="{{status === 'publicado' ? 'Modificar evento ' : 'Editar borrador'}}">
-      <i class="bi bi-pencil-fill"></i>
-    </button>
-    }
     
     <!-- Event date badge -->
     <div class="event-date-badge">
       <span class="date">{{date}}</span>
       <span class="time">{{time}}</span>
-      <span class="location">{{location}}</span>
+      @if (showDir) { <span class="location">{{location}}</span> }
     </div>
     
     <!-- Event title -->
@@ -62,15 +70,13 @@
         </div>
         
         <!-- Interest count -->
-        <div class="interest-count">
+        <div class="interest-count" title="Ver interesados" (click)="openInterestedUsers()">
           <span class="number">{{interested}}</span>
           <span class="label">Interesados</span>
         </div>
         
         <!-- Description -->
-        <div class="event-description">
-          <p>{{description}}</p>
-        </div>
+        <div class="event-description"><p>{{description}}</p></div>
         
         <!-- Interest button -->
         @if (status === 'publicado') {

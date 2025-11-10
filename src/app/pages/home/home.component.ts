@@ -2,12 +2,15 @@
 import { RouterModule, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { EventCard } from '../../components/event-card/event-card';
+import { AuthService } from '../../core/services/auth.service';
 import { EventoService } from '../../services/evento.service';
 import { ArchivoEventoService } from '../../services/archivo-evento.service';
 import { ColaboradoresService } from '../../services/colaboradores.service';
 import { UserService } from '../../services/user.service';
 import { AuthAlertService } from '../../core/services/auth-alert.service';
 import { forkJoin, of, switchMap, catchError } from 'rxjs';
+import { PublicConfigService, HomeRecommendationsConfig } from '../../core/services/public-config.service';
+import { InteresService } from '../../services/interes.service';
 
 interface Artist {
   id: number;
@@ -53,13 +56,22 @@ export class HomeComponent implements OnInit, AfterViewInit, OnDestroy {
   visibleCount: number = 3;
   artistIndex: number = 0;
   estIndex: number = 0;
+  // Recomendaciones (config pública)
+  showArtistsSection: boolean = true;
+  showEstablishmentsSection: boolean = true;
+  eventsTitle: string = 'PRÓXIMOS EVENTOS';
+  private homeReco: HomeRecommendationsConfig | null = null;
+  eventsFirst: boolean = false;
 constructor(
     private eventoService: EventoService,
     private archivoEventoService: ArchivoEventoService,
     private colaboradoresService: ColaboradoresService,
     private userService: UserService,
     private authAlertService: AuthAlertService,
-    private router: Router
+    private router: Router,
+    private auth: AuthService,
+    private publicConfig: PublicConfigService,
+    private interesService: InteresService
   ) {}
 
   // TrackBy function for better rendering performance
@@ -68,19 +80,120 @@ constructor(
   }
 
   ngOnInit(): void {
+    if (this.auth.isAuthenticated()) {
+      this.auth.loadUserRole().subscribe();
+    }
+    // Cargar/forzar refresco de config de recomendaciones para Home
+    this.applyHomeRecommendations(true);
     // Pre-load images to prevent glitches
     this.preloadImages();
-    
-    // Load real artist data from the backend
-    this.loadFeaturedArtists();
-    // Load establishments destacados por seguidores
-    this.loadFeaturedEstablishments();
-    
-    // Fetch upcoming events from the backend
-    this.loadUpcomingEvents();
-    
+    // Cargar secciones iniciales según config conocida o por defecto
+    this.reloadUsersFromConfig();
+    this.reloadEventsFromConfig();
     // Fijar cantidad visible
     this.updateVisibleCount();
+  }
+
+  private applyHomeRecommendations(forceRefresh = false): void {
+    if (forceRefresh) this.publicConfig.refreshHomeRecommendations();
+    else this.publicConfig.loadHomeRecommendations();
+    const cfg = this.publicConfig.homeRecommendations;
+    if (cfg) {
+      this.homeReco = cfg;
+      this.showArtistsSection = !!(cfg.usuariosMasSeguidores || cfg.usuariosEventosRecientes);
+      this.showEstablishmentsSection = !!cfg.usuariosMasSeguidores;
+      this.eventsFirst = this.computeEventsFirst(cfg);
+    }
+    this.publicConfig.homeRecommendations$().subscribe(c => {
+      if (!c) return;
+      this.homeReco = c;
+      this.showArtistsSection = !!(c.usuariosMasSeguidores || c.usuariosEventosRecientes);
+      this.showEstablishmentsSection = !!c.usuariosMasSeguidores;
+      this.eventsTitle = c.eventosMasInteresados ? 'EVENTOS POPULARES' : 'PRÓXIMOS EVENTOS';
+      this.eventsFirst = this.computeEventsFirst(c);
+      // Re-cargar secciones cuando cambie la config
+      this.reloadUsersFromConfig();
+      this.reloadEventsFromConfig();
+    });
+  }
+
+  private computeEventsFirst(cfg: HomeRecommendationsConfig): boolean {
+    const evFirst = !!cfg.ordenEventosPrimero;
+    const usFirst = !!cfg.ordenUsuariosPrimero;
+    if (evFirst && !usFirst) return true;
+    if (!evFirst && usFirst) return false;
+    // Si ambos en el mismo estado, priorizamos usuarios primero (default)
+    return false;
+  }
+
+  private reloadUsersFromConfig(): void {
+    if (!this.showArtistsSection) {
+      this.featuredArtists = [];
+      this.featuredEstablishments = [];
+      return;
+    }
+    const usarRecientes = !!(this.homeReco?.usuariosEventosRecientes && !this.homeReco?.usuariosMasSeguidores);
+    this.featuredArtists = [];
+    this.featuredEstablishments = [];
+    if (usarRecientes) {
+      this.loadRecentArtists();
+    } else {
+      this.loadFeaturedArtists();
+      if (this.homeReco?.usuariosMasSeguidores) {
+        this.loadFeaturedEstablishments();
+      }
+    }
+  }
+
+  private reloadEventsFromConfig(): void {
+    this.upcomingEvents = [];
+    this.currentIndex = 0;
+    if (this.homeReco?.eventosMasInteresados) {
+      this.eventsTitle = 'EVENTOS POPULARES';
+      this.loadPopularEvents();
+    } else {
+      this.eventsTitle = 'PRÓXIMOS EVENTOS';
+      // Si está explícitamente seleccionado "Mas proximos" o no hay config, cargamos próximos
+      this.loadUpcomingEvents();
+    }
+  }
+
+  /**
+   * Carga artistas recientes (segun configuración Home)
+   */
+  loadRecentArtists(): void {
+    this.userService.getArtistasRecientes().subscribe({
+      next: (artistas: any[]) => {
+        // Mapeo con imagen por defecto y reemplazo por foto real
+        this.featuredArtists = (artistas || []).map((artista: any, index: number) => ({
+          id: artista.id ? parseInt(artista.id) : Math.floor(Math.random() * 1000),
+          name: artista.nombreUsuario || artista.username || 'Artista',
+          username: artista.username || '',
+          genre: artista.tipoUsuario?.nombreTipoUsuario || artista.tipoUsuario?.tipoUsuario || artista.tipoUsuario || 'Indie',
+          image: `assets/logo/images/artist${(index % 4) + 1}.jpg`
+        }));
+
+        // Cargar fotos reales si existen
+        (artistas || []).forEach((a: any, idx: number) => {
+          if (!a.id) return;
+          this.userService.getFotoPerfilBlobById(a.id).subscribe({
+            next: (blob: Blob) => {
+              if (!blob || blob.size === 0) return;
+              const url = URL.createObjectURL(blob);
+              this.objectUrls.push(url);
+              if (idx < this.featuredArtists.length) {
+                this.featuredArtists[idx].image = url;
+              }
+            },
+            error: () => {}
+          });
+        });
+      },
+      error: () => {
+        // En error, mantener artistas de muestra
+        this.loadSampleArtists();
+      }
+    });
   }
   
   loadUpcomingEvents(): void {
@@ -134,12 +247,11 @@ constructor(
         // Wait for all event observables to complete
         return forkJoin(eventObservables);
       })
-    ).subscribe({
+  ).subscribe({
       next: (eventResults: any[]) => {
         console.log('Processed event results:', eventResults);
-        
         // Map the results to our Event interface
-        this.upcomingEvents = eventResults.map((result: any) => {
+        const mapped: Event[] = eventResults.map((result: any): Event => {
           const evento = result.evento;
           const fechaHora = new Date(evento.fechaHoraEvento);
           
@@ -163,10 +275,17 @@ constructor(
             collaborators: result.collaborators || [],
             interested: Math.floor(Math.random() * 1000) + 200, // Placeholder for interested count
             description: evento.descripcion || 'Sin descripción',
-            status: 'publicado',
+            status: 'publicado' as const,
             fechaHoraEvento: evento.fechaHoraEvento
           };
         });
+        // Orden explícito por fecha (más próximos primero)
+        this.upcomingEvents = [...mapped].sort((a, b) => {
+          const ta = a.fechaHoraEvento ? new Date(a.fechaHoraEvento).getTime() : 0;
+          const tb = b.fechaHoraEvento ? new Date(b.fechaHoraEvento).getTime() : 0;
+          return ta - tb;
+        });
+        this.currentIndex = 0;
       },
       error: (err) => {
         console.error('Error al cargar eventos próximos:', err);
@@ -176,7 +295,77 @@ constructor(
       }
     });
   }
-  
+
+  // Carga eventos populares por cantidad de interesados, usando los proximos como base
+  loadPopularEvents(): void {
+    this.eventoService.getProximosEventos().pipe(
+      switchMap((eventos: any[]) => {
+        if (!eventos || eventos.length === 0) return of([]);
+        const eventObservables = eventos.map((evento: any) => {
+          const imagesObs = this.archivoEventoService.getImagenesEvento(evento.id).pipe(catchError(() => of([])));
+          const collaboratorsObs = evento.colaboradoresIds && evento.colaboradoresIds.length > 0
+            ? this.colaboradoresService.obtenerUsuariosPorIds(evento.colaboradoresIds).pipe(catchError(() => of([])))
+            : of([]);
+          const creatorObs = evento.idUsuario
+            ? this.colaboradoresService.obtenerUsuarioPorId(evento.idUsuario).pipe(catchError(() => of({ id: evento.idUsuario, username: 'Usuario' })))
+            : of({ id: '', username: 'Usuario' });
+          return forkJoin([imagesObs, collaboratorsObs, creatorObs]).pipe(
+            switchMap(([imagenes, colaboradores, creador]: [any[], any[], any]) =>
+              this.interesService.obtenerCantidadInteresadosCached(evento.id).pipe(
+                catchError(() => of(0)),
+                switchMap((cantidad: number) => {
+                  const mapped = this.mapEvento(evento, imagenes, colaboradores, creador);
+                  mapped.interested = cantidad || 0;
+                  return of(mapped);
+                })
+              )
+            )
+          );
+        });
+        return forkJoin(eventObservables);
+      })
+    ).subscribe({
+      next: (processedEvents: Event[]) => {
+        this.upcomingEvents = [...processedEvents].sort((a, b) => {
+          const diff = (b.interested || 0) - (a.interested || 0);
+          if (diff !== 0) return diff;
+          const da = a.fechaHoraEvento ? new Date(a.fechaHoraEvento).getTime() : 0;
+          const db = b.fechaHoraEvento ? new Date(b.fechaHoraEvento).getTime() : 0;
+          // En empate por interesados, ordenar por fecha más próxima (asc)
+          return da - db;
+        });
+      },
+      error: (err) => {
+        console.error('Error al cargar eventos populares:', err);
+        this.upcomingEvents = [];
+      }
+    });
+  }
+
+  private mapEvento(evento: any, imagenes: any[], colaboradores: any[], creador: any): Event {
+    const fechaHora = evento.fechaHoraEvento ? new Date(evento.fechaHoraEvento) : new Date();
+    let imageUrl = 'assets/logo/images/event' + (Math.floor(Math.random() * 3) + 1) + '.jpg';
+    if (imagenes && imagenes.length > 0 && imagenes[0]?.url) {
+      imageUrl = imagenes[0].url;
+    }
+    return {
+      id: evento.id,
+      title: evento.titulo || 'Evento',
+      date: this.formatFecha(fechaHora),
+      time: this.formatHora(fechaHora),
+      location: evento.ubicacion || 'Sin ubicacion',
+      image: imageUrl,
+      images: imagenes,
+      creator: (creador as any)?.nombreUsuario || creador?.username || evento.idUsuario || 'Usuario',
+      collaborator: colaboradores && colaboradores.length > 0 ?
+        (colaboradores[0] as any).nombreUsuario || colaboradores[0].username || '' : '',
+      collaborators: colaboradores || [],
+      interested: 0,
+      description: evento.descripcion || 'Sin descripcion',
+      status: 'publicado',
+      fechaHoraEvento: evento.fechaHoraEvento
+    };
+  }
   loadSampleEvents(): void {
     // Sample data for events (6 items) as fallback
     this.upcomingEvents = [
@@ -469,7 +658,7 @@ constructor(
             id: artista.id ? parseInt(artista.id) : Math.floor(Math.random() * 1000),
             name: artista.nombreUsuario || artista.username || 'Artista',
             username: artista.username || '',
-            genre: artista.subTipoUsuario?.nombreSubTipoUsuario || artista.tipoUsuario?.nombreTipoUsuario || 'Indie',
+            genre: artista.tipoUsuario?.nombreTipoUsuario || artista.tipoUsuario?.tipoUsuario || artista.tipoUsuario || 'Indie',
             // Usamos imagen por defecto temporalmente
             image: `assets/logo/images/artist${(index % 4) + 1}.jpg`
           };
@@ -498,7 +687,7 @@ constructor(
           id: e.id ? parseInt(e.id) : Math.floor(Math.random() * 100000),
           name: e.nombreUsuario || e.username || 'Establecimiento',
           username: e.username || '',
-          genre: e.subTipoUsuario?.nombreSubTipoUsuario || 'Establecimiento',
+          genre: e.tipoUsuario?.nombreTipoUsuario || e.tipoUsuario?.tipoUsuario || e.tipoUsuario || 'Establecimiento',
           image: `assets/logo/images/artist${(index % 4) + 1}.jpg`
         }));
         // Luego reemplazamos por fotos reales si existen

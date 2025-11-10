@@ -250,12 +250,15 @@ $dark-background: #0e0517;
     
     .calendar-header {
       display: flex;
-      justify-content: space-between;
+      justify-content: center;
       align-items: center;
       margin-bottom: 20px;
+      position: relative;
       
       .titulo-carousel {
         margin: 0;
+        text-align: center;
+        flex: 1;
       }
       
       .btn-edit-calendar {
@@ -271,6 +274,8 @@ $dark-background: #0e0517;
         gap: 8px;
         font-size: 14px;
         text-decoration: none;
+        position: absolute;
+        right: 0;
         
         &:hover {
           background: #d05bfb;
@@ -294,7 +299,14 @@ $dark-background: #0e0517;
     z-index: 10;
     color: #fbeffc;
     height: 650px;
-    
+  
+  }
+
+  // Reducir altura cuando la galería está vacía
+  .profile-carousel:has(app-galleria.is-empty) {
+    height: auto;
+    min-height: 0;
+    padding-bottom: 12px;
   }
 
   .titulo-carousel {

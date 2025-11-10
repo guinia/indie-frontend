@@ -14,6 +14,8 @@ import { HostListener, ElementRef, ViewChild } from '@angular/core';
 import { NotificacionDto } from '../../core/models/notification.models';
 import { UserService } from '../../services/user.service';
 import { AuthService } from '../../core/services/auth.service';
+import { PermissionService } from '../../services/permission.service';
+import { Usuario } from '../../core/models/usuario.model';
 
 @Component({
   selector: 'app-header',
@@ -31,6 +33,9 @@ export class Header implements OnInit, OnDestroy {
   
   private searchSubscription?: Subscription;
   private routerSubscription?: Subscription;
+  private usuarioSubscription?: Subscription;
+
+  public tipoUsuarioNombre: string | null = null;
 
   // Notificaciones dropdown
   showNotif = false;
@@ -46,7 +51,8 @@ export class Header implements OnInit, OnDestroy {
     public notif: NotificationService,
     private notifApi: NotificationApiService,
     private userService: UserService,
-    private authService: AuthService
+    private authService: AuthService,
+    public perm: PermissionService
   ) {}
 
   ngOnInit(): void {
@@ -58,7 +64,13 @@ export class Header implements OnInit, OnDestroy {
       this.chatFacade.loadChats();
       this.chatFacade.startAutoRefresh(4000);
       this.notif.startPolling(7000);
+      this.perm.loadMine();
     }
+
+    // Suscribirse al usuario actual para obtener el tipo de usuario y mostrarlo en el header
+    this.usuarioSubscription = this.userService.getUsuarioActual().subscribe(u => {
+      this.tipoUsuarioNombre = this.determineTipoUsuarioNombre(u);
+    });
 
     // Detectar la ruta actual y cambios de ruta
     this.isHomePage = this.router.url === '/' || this.router.url === '/home';
@@ -72,12 +84,31 @@ export class Header implements OnInit, OnDestroy {
       });
   }
 
+  private determineTipoUsuarioNombre(u: Usuario | null): string | null {
+    if (!u) return null;
+    // Varias APIs pueden devolver el nombre del tipo en diferentes lugares;
+    // intentamos las rutas más comunes observadas en el repo.
+    return (
+      u.tipoUsuario?.nombreTipoUsuario ||
+      // Algunos endpoints devuelven el nombre directamente en la raíz
+      (u as any).nombreTipoUsuario ||
+      // O puede venir en el subTipo
+      u.subTipoUsuario?.nombreTipoUsuario ||
+      // Algunas entidades usan nombreSubTipoUsuario
+      (u.subTipoUsuario as any)?.nombreSubTipoUsuario ||
+      null
+    );
+  }
+
   ngOnDestroy(): void {
     if (this.searchSubscription) {
       this.searchSubscription.unsubscribe();
     }
     if (this.routerSubscription) {
       this.routerSubscription.unsubscribe();
+    }
+    if (this.usuarioSubscription) {
+      this.usuarioSubscription.unsubscribe();
     }
   }
   

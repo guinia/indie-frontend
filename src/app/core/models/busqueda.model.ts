@@ -8,6 +8,7 @@ export interface UsuarioBusquedaDTO {
   descripcionUsuario?: string;
   tipoUsuario?: string;
   subTipoUsuario?: string;
+  deletedAt?: Date | string | null;
 }
 
 export interface EventoBusquedaDTO {
@@ -40,4 +41,7 @@ export interface SearchSuggestion {
   organizerUsername?: string;
   eventDate?: string;
   location?: string;
+  // Nombre del tipo de usuario (rol) si aplica
+  tipoUsuario?: string;
+  subTipoUsuario?: string;
 }

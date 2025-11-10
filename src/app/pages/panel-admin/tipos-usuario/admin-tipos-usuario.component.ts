@@ -1,19 +1,20 @@
 
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import Swal from 'sweetalert2';
 
 import { DataTableComponent, TableColumn, TableAction } from '../../../components/data-table/data-table.component';
 import { Filter, FiltersComponent } from '../../../components/filters/filters.component';
 import { PaginationComponent } from "../../../components/pagination/pagination.component";
 import { SearchBarComponent } from "../../../components/search-bar/search-bar.component";
 import { FormsModule } from '@angular/forms';
-import { FormSubtypesComponent, FormInputComponent, FormButtonComponent, FormSelectComponent, FormTextComponent } from "../../../components/form/form-components.component";
+import { FormInputComponent, FormButtonComponent, FormSelectComponent, FormTextComponent } from "../../../components/form/form-components.component";
 import { AdminUsuariosService } from '../../../services/panel-admin/admin-usuarios.service';
 
 @Component({
   selector: 'admin-tipos-usuario-page',
   standalone: true,
-  imports: [DataTableComponent, PaginationComponent, SearchBarComponent, FiltersComponent, FormSubtypesComponent, FormInputComponent, FormButtonComponent, FormsModule, FormSelectComponent],
+  imports: [DataTableComponent, PaginationComponent, SearchBarComponent, FiltersComponent, FormInputComponent, FormButtonComponent, FormsModule, FormSelectComponent],
   templateUrl: "./admin-tipos-usuario.component.html",
   styleUrl: "./admin-tipos-usuario.component.css"
 })
@@ -40,7 +41,6 @@ export class AdminTiposUsuarioPage implements OnInit {
 
   columns: TableColumn[] = [
     { key: 'tipoUsuario', label: 'Tipo de usuario' },
-    { key: 'subtipos', label: 'Subtipos de usuario', type: 'list',},
     { key: 'cantidadUsuarios', label: 'Cantidad de usuarios' },
     { key: 'fechaAlta', label: 'Fecha de alta' },
     { key: 'estado', label: 'Estado', type: 'badge', width: '100px' },
@@ -60,23 +60,10 @@ export class AdminTiposUsuarioPage implements OnInit {
       next: (tipos: any[]) => {
         const normalizados = (tipos ?? []).map((tipo: any) => {
           const nombre = (tipo?.nombreTipoUsuario ?? tipo?.tipoUsuario ?? '').toString();
-          const subtipos = Array.isArray(tipo?.subtipos)
-            ? tipo.subtipos
-                .map((subtipo: any) => {
-                  if (typeof subtipo === 'string') {
-                    return subtipo;
-                  }
-                  const nombreSubtipo = subtipo?.nombreSubtipo ?? subtipo?.subtipo ?? '';
-                  return nombreSubtipo ? String(nombreSubtipo) : '';
-                })
-                .filter(Boolean)
-            : [];
-
           return {
             ...tipo,
             nombreTipoUsuario: nombre,
-            tipoUsuario: nombre,
-            subtipos,
+            tipoUsuario: nombre
           };
         });
 
@@ -93,22 +80,9 @@ export class AdminTiposUsuarioPage implements OnInit {
 
     return this.tiposUsuario().filter(tipo => {
       const nombreTipo = (tipo?.nombreTipoUsuario ?? tipo?.tipoUsuario ?? '').toString().toLowerCase();
-      const subtipos = Array.isArray(tipo?.subtipos)
-        ? tipo.subtipos
-            .map((subtipo: any) => {
-              if (typeof subtipo === 'string') {
-                return subtipo;
-              }
-              const nombreSubtipo = subtipo?.nombreSubtipo ?? subtipo?.subtipo ?? subtipo ?? '';
-              return nombreSubtipo ? String(nombreSubtipo) : '';
-            })
-            .filter(Boolean)
-        : [];
-
       const matchesSearch =
         !term ||
-        nombreTipo.includes(term) ||
-        subtipos.some((subtipo: string) => subtipo.toLowerCase().includes(term));
+        nombreTipo.includes(term);
 
       const matchesEstado =
         !estadoFilter.value || tipo.estado === estadoFilter.value;
@@ -157,8 +131,7 @@ export class AdminTiposUsuarioPage implements OnInit {
 
   nuevoTipoUsuario = {
     nombreTipoUsuario: '',
-    subtipos: signal<string[]>([]),
-    estado: 'Activo'
+    estado: 'Activo' as 'Activo' | 'De baja'
   };
 
   estados = [
@@ -170,7 +143,6 @@ export class AdminTiposUsuarioPage implements OnInit {
 
     this.nuevoTipoUsuario = {
       nombreTipoUsuario: '',
-      subtipos: signal<string[]>([]),
       estado: 'Activo'
     };
 
@@ -181,26 +153,39 @@ export class AdminTiposUsuarioPage implements OnInit {
 
     const dtoCrearTipoUsuario = {
       nombreTipoUsuario: this.nuevoTipoUsuario.nombreTipoUsuario,
-      subtipos: [...this.nuevoTipoUsuario.subtipos()],
+      subtipos: [this.nuevoTipoUsuario.nombreTipoUsuario].filter(Boolean),
       estado: this.nuevoTipoUsuario.estado,
     };
 
     this.adminUsuariosService.crearTipoUsuario(dtoCrearTipoUsuario).subscribe({
       next: () => {
-        console.log('Guardar nuevo tipo de usuario:', dtoCrearTipoUsuario);
         this.cargarTiposUsuario();
         this.showAddTipoUsuarioForm = false;
+        Swal.fire({
+          icon: 'success',
+          title: 'Tipo de usuario creado',
+          text: `Se creo el tipo de usuario ${dtoCrearTipoUsuario.nombreTipoUsuario}.`,
+          showConfirmButton: false,
+          timer: 2000,
+          width: '28em'
+        });
       },
-      error: (error) => console.error('Error al guardar nuevo tipo de usuario', error)
+      error: (error) => {
+        const mensaje = this.resolveTipoUsuarioError(error, 'Ocurrio un error al crear el tipo de usuario.');
+        Swal.fire({
+          icon: 'error',
+          title: 'No se pudo crear el tipo de usuario',
+          text: mensaje,
+          confirmButtonText: 'Aceptar',
+          confirmButtonColor: '#C567FF'
+        });
+      }
     });
   }
 
   onEditTipoUsuario(tipo: any) {
-    const subtipos = Array.isArray(tipo?.subtipos) ? tipo.subtipos : [];
-
     this.nuevoTipoUsuario = {
       nombreTipoUsuario: tipo?.nombreTipoUsuario ?? tipo?.tipoUsuario ?? '',
-      subtipos: signal(subtipos),
       estado: tipo?.estado ?? 'Activo'
     };
 
@@ -211,17 +196,93 @@ export class AdminTiposUsuarioPage implements OnInit {
 
     const dtoEditarTipoUsuario = {
       nombreTipoUsuario: this.nuevoTipoUsuario.nombreTipoUsuario,
-      subtipos: [...this.nuevoTipoUsuario.subtipos()],
+      subtipos: [this.nuevoTipoUsuario.nombreTipoUsuario].filter(Boolean),
       estado: this.nuevoTipoUsuario.estado,
     };
 
     this.adminUsuariosService.actualizarTipoUsuario(dtoEditarTipoUsuario.nombreTipoUsuario, dtoEditarTipoUsuario).subscribe({
       next: () => {
-        console.log('Guardar tipo de usuario:', dtoEditarTipoUsuario);
         this.cargarTiposUsuario();
         this.showEditTipoUsuarioForm = false;
+        Swal.fire({
+          icon: 'success',
+          title: 'Tipo de usuario actualizado',
+          text: `Se actualizo el tipo de usuario ${dtoEditarTipoUsuario.nombreTipoUsuario}.`,
+          showConfirmButton: false,
+          timer: 2000,
+          width: '28em'
+        });
       },
-      error: (error) => console.error('Error al actualizar tipo de usuario', error)
+      error: (error) => {
+        const mensaje = this.resolveTipoUsuarioError(error, 'Ocurrio un error al actualizar el tipo de usuario.');
+        Swal.fire({
+          icon: 'error',
+          title: 'No se pudo actualizar el tipo de usuario',
+          text: mensaje,
+          confirmButtonText: 'Aceptar',
+          confirmButtonColor: '#C567FF'
+        });
+      }
     });
+  }
+
+  private resolveTipoUsuarioError(error: unknown, defaultMessage: string): string {
+    if (!error) {
+      return defaultMessage;
+    }
+
+    const maybeHttpError = error as { status?: number; error?: any; message?: string };
+    const payload = maybeHttpError?.error ?? maybeHttpError;
+    const duplicateMessage = 'El tipo de usuario ya se encuentra en uso.';
+
+    const errorCode = this.extractErrorCode(payload);
+    if (errorCode === 'USER_TYPE_ALREADY_EXISTS' || errorCode === 'TIPO_USUARIO_ALREADY_EXISTS' || errorCode === 'TYPE_ALREADY_EXISTS') {
+      return duplicateMessage;
+    }
+
+    const backendMessage = this.extractBackendMessage(payload);
+    if (backendMessage) {
+      const normalized = backendMessage.toLowerCase();
+      if (normalized.includes('tipo') && normalized.includes('usuario') && normalized.includes('existe')) {
+        return duplicateMessage;
+      }
+      return backendMessage;
+    }
+
+    if (typeof maybeHttpError?.message === 'string') {
+      const normalized = maybeHttpError.message.toLowerCase();
+      if (normalized.includes('tipo') && normalized.includes('usuario') && normalized.includes('existe')) {
+        return duplicateMessage;
+      }
+      return maybeHttpError.message;
+    }
+
+    return defaultMessage;
+  }
+
+  private extractBackendMessage(payload: unknown): string | undefined {
+    if (!payload) {
+      return undefined;
+    }
+    if (typeof payload === 'string') {
+      return payload;
+    }
+    const asRecord = payload as Record<string, unknown>;
+    const maybeMessage =
+      asRecord['message'] ??
+      asRecord['mensaje'] ??
+      asRecord['detail'] ??
+      asRecord['detalle'] ??
+      asRecord['error'];
+    return typeof maybeMessage === 'string' ? maybeMessage : undefined;
+  }
+
+  private extractErrorCode(payload: unknown): string | undefined {
+    if (!payload || typeof payload !== 'object') {
+      return undefined;
+    }
+    const asRecord = payload as Record<string, unknown>;
+    const maybeCode = asRecord['code'] ?? asRecord['codigo'] ?? asRecord['errorCode'];
+    return typeof maybeCode === 'string' ? maybeCode.toUpperCase() : undefined;
   }
 }

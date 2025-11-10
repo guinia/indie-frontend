@@ -1,7 +1,10 @@
 <div class="tipos-usuario-container">
     <div class="table-header">
         <div class="table-filters">
-            <app-search-bar (searchChange)="onSearch($event)"></app-search-bar>
+            <app-search-bar
+              [enableSuggestions]="false"
+              [placeholder]="'Buscar tipos de usuario...'"
+              (searchChange)="onSearch($event)"></app-search-bar>
             <app-filters [filters]="filters()" (filtersChange)="onFilters($event)"></app-filters>
         </div>
         <button class="add-user-button" (click)="onAddTipoUsuario()">Añadir Tipo de Usuario
@@ -24,12 +27,6 @@
             <div class="modal-panel">
                 <form>
                     <app-form-input label="Tipo de Usuario" [(ngModel)]="nuevoTipoUsuario.nombreTipoUsuario" name="TipoUsuario"></app-form-input>
-                    <app-form-subtypes
-                        label="Subtipos de usuario"
-                        [ngModel]="nuevoTipoUsuario.subtipos()"
-                        name="SubtiposUsuario"
-                        (ngModelChange)="nuevoTipoUsuario.subtipos.set($event)">
-                    </app-form-subtypes>
                     <app-form-select label="Estado del Tipo de Usuario"
                                 [options]="estados"
                                 [(value)]="nuevoTipoUsuario.estado">
@@ -47,12 +44,6 @@
             <div class="modal-panel">
                 <form>
                     <app-form-input label="Tipo de Usuario" [(ngModel)]="nuevoTipoUsuario.nombreTipoUsuario" name="TipoUsuario"></app-form-input>
-                    <app-form-subtypes
-                        label="Subtipos de usuario"
-                        [ngModel]="nuevoTipoUsuario.subtipos()"
-                        name="SubtiposUsuario"
-                        (ngModelChange)="nuevoTipoUsuario.subtipos.set($event)">
-                    </app-form-subtypes>
                     <app-form-select label="Estado del Tipo de Usuario"
                                 [options]="estados"
                                 [(value)]="nuevoTipoUsuario.estado">
