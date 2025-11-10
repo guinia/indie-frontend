@@ -1,6 +1,5 @@
 
 @use '@angular/material' as mat;
-@use './app/core/services/auth-alert';
 
 // Include theming for Angular Material with modern @use syntax
 html {
@@ -164,4 +163,5 @@ body { margin: 0; font-family: Poppins, "Helvetica Neue", sans-serif; }
   --color-border-light: rgba(255, 255, 255, 0.08);
 }
 
-// auth-alert styles are loaded above via @use
+// Importando estilos personalizados para popups de autenticación
+@import './app/core/services/auth-alert.scss';

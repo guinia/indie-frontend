@@ -17,9 +17,6 @@
 
 .dropdown-menu {
   background-color: #483186;
-  right: 0; // alinear con el borde derecho del botn
-  left: auto; // evitar que se desborde hacia la derecha
-  transform-origin: top right;
   
   .dropdown-item {
     color: #fbeffc;

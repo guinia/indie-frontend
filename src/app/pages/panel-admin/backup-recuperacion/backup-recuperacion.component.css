@@ -3,8 +3,8 @@
 }
 
 .backup-section {
-  background: #1e1624;
-  border-radius: 12px;
+  background: #1E1624;
+  border-radius: 8px;
   padding: 24px 24px 0px 24px;
 }
 
@@ -13,98 +13,26 @@
   font-weight: 600;
   color: #ffffff;
   padding-bottom: 12px;
-  margin: 0;
+  margin: 0px;
 }
 
 .backup-actions {
   display: flex;
-  gap: 12px;
 }
 
-.pb-4 {
-  padding-bottom: 16px;
-}
-
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(1px);
-  z-index: 1050;
-}
-
-.modal-panel {
-  position: relative;
-  width: 100%;
-  max-width: 420px;
-  background: #261c38;
-  border-radius: 14px;
-  padding: 28px 26px 24px;
-  box-shadow: 0 24px 48px rgba(14, 7, 26, 0.55);
-  color: #ffffff;
-}
-
-.modal-close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  border: none;
-  background: transparent;
-  color: #c5b5ff;
-  font-size: 20px;
-  cursor: pointer;
-  padding: 4px;
-  line-height: 1;
-  transition: color 0.2s ease;
-}
-
-.modal-close:hover {
-  color: #ffffff;
-}
-
-.modal-title {
-  margin: 0 0 20px;
-  font-size: 18px;
-  font-weight: 600;
-  text-align: center;
-  color: #ffffff;
-}
-
-.modal-form {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.modal-form ::ng-deep .form-group {
-  margin: 0;
-}
-
-.modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-}
-
+/* Responsive */
 @media (max-width: 768px) {
   .backup-container {
     padding: 0 16px;
   }
-
+  
   .backup-section {
     padding: 16px;
     margin-bottom: 16px;
   }
-
+  
   .section-title {
     font-size: 16px;
   }
-
-  .modal-panel {
-    padding: 24px 20px;
-  }
 }
+

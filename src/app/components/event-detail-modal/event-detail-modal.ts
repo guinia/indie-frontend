@@ -8,10 +8,6 @@ import { InteresService } from '../../services/interes.service';
 import { UserService } from '../../services/user.service';
 import { Usuario } from '../../core/models/usuario.model';
 import { ShareButtonComponent } from '../share-button/share-button';
-import { InterestedUsersModalComponent } from '../interested-users-modal/interested-users-modal';
-import { EventoService } from '../../services/evento.service';
-import Swal from 'sweetalert2';
-import { PublicConfigService } from '../../core/services/public-config.service';
 
 @Component({
   selector: 'app-event-detail-modal',
@@ -37,43 +33,28 @@ export class EventDetailModalComponent implements OnInit, OnChanges {
   @Input() fechaHoraEvento: string = ''; // Original ISO date string from the backend
   @Input() showEditButton: boolean = true; // Set to false to hide the edit button
   @Input() showStatusLabel: boolean = true; // Set to false to hide the status label
-  @Input() creatorId: string = '';
-  @Input() showDeleteButton: boolean = false;
-  @Input() isCollaborator: boolean = false; // muestra botón de renuncia si es colaborador
   
   @Output() closed = new EventEmitter<void>();
   @Output() interestChanged = new EventEmitter<{id: number | string, isInterested: boolean}>();
   @Output() edited = new EventEmitter<string>();
-  @Output() renunciar = new EventEmitter<void>();
   
   isInterested = false;
   eventImages: ImagenEvento[] = [];
   currentImageIndex = 0;
   isLoadingImages = false;
   isEventInFuture = false;
-  canDelete = false;
-  // Config
-  showDir = true; // descripción se muestra siempre en detalle
   
   private dialog = inject(Dialog);
   
   constructor(
     private archivoEventoService: ArchivoEventoService,
     private interesService: InteresService,
-    private userService: UserService,
-    private eventoService: EventoService,
-    private cfg: PublicConfigService
+    private userService: UserService
   ) {}
   
   ngOnInit(): void {
-    const c = this.cfg.eventConfig; if (c) { this.showDir = !!c.direccion; } else { this.cfg.loadEventConfig(); this.cfg.eventConfig$().subscribe(ec => { if (!ec) return; this.showDir = !!ec.direccion; }); }
+    // Nothing to do on init
   }
-
-  onRenunciarClick(): void {
-    this.renunciar.emit();
-  }
-
-
   
   // Detect when inputs change, especially when isOpen becomes true
   ngOnChanges(changes: SimpleChanges): void {
@@ -85,12 +66,6 @@ export class EventDetailModalComponent implements OnInit, OnChanges {
       if (changes['isOpen'] || changes['fechaHoraEvento']) {
         this.checkEventDate();
       }
-      if (this.showDeleteButton) {
-        this.resolveCreatorAndComputeDelete();
-      } else {
-        this.canDelete = false;
-      }
-      // mapa deshabilitado por decisión de producto
     }
   }
   
@@ -109,7 +84,6 @@ export class EventDetailModalComponent implements OnInit, OnChanges {
         const eventDate = new Date(this.fechaHoraEvento);
         const now = new Date();
         this.isEventInFuture = eventDate > now;
-        console.log('[EventDetailModal] checkEventDate parsed');
         console.log(`Evento fecha: ${eventDate}, Ahora: ${now}, Es futuro: ${this.isEventInFuture}`);
         return;
       }
@@ -142,73 +116,10 @@ export class EventDetailModalComponent implements OnInit, OnChanges {
       // Unlike before, we don't try next year. If it's in the past, it's in the past.
       // This ensures we properly detect finished events.
       this.isEventInFuture = eventDate > now;
-      console.log('[EventDetailModal] checkEventDate parsed');
       console.log(`Evento fecha (parseado): ${eventDate}, Ahora: ${now}, Es futuro: ${this.isEventInFuture}`);
     } catch (error) {
       console.error('Error parsing event date:', error);
       this.isEventInFuture = false;
-    }
-  }
-
-  private async resolveCreatorAndComputeDelete(): Promise<void> {
-    this.canDelete = false;
-
-    if (!this.showDeleteButton) {
-      return;
-    }
-
-    try {
-      let creator = this.creatorId;
-      if ((!creator || creator === '') && this.id && typeof this.id === 'string') {
-        const detail = await this.eventoService.getEventoPorId(this.id).toPromise();
-        creator = (detail && (detail as any).idUsuario) ? (detail as any).idUsuario : '';
-        this.creatorId = creator;
-        console.log('[EventDetailModal] creatorId fetched');
-      }
-      const currentUserId = this.userService.getIdUsuarioActual();
-      const esBorrador = this.status === 'borrador';
-      this.canDelete = !!currentUserId && !!creator && currentUserId === creator && (esBorrador || this.isEventInFuture);
-      console.log('[EventDetailModal] canDelete check con canDelete:', this.canDelete);
-    } catch (e) {
-      console.warn('No se pudo resolver creatorId para el evento', e);
-      this.canDelete = false;
-    }
-  }
-
-  async deleteEvent(): Promise<void> {
-    if (!this.showDeleteButton || !this.canDelete || !this.id || typeof this.id !== 'string') return;
-    const usuarioId = this.userService.getIdUsuarioActual();
-    if (!usuarioId) return;
-
-    const title = this.status === 'borrador' ? '¿Eliminar borrador?' : '¿Eliminar evento?';
-    const text = this.status === 'borrador'
-      ? 'Se eliminará el borrador de forma permanente.'
-      : 'Se eliminará el evento de forma permanente.';
-
-    const { isConfirmed } = await Swal.fire({
-      title: title,
-      text: text,
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonText: 'Si, eliminar',
-      cancelButtonText: 'Cancelar',
-      confirmButtonColor: '#e74c3c'
-    });
-
-    if (!isConfirmed) return;
-
-    try {
-      const request$ = this.status === 'borrador'
-        ? this.eventoService.darDeBajaBorrador(this.id, usuarioId)
-        : this.eventoService.darDeBajaEvento(this.id, usuarioId);
-
-      await request$.toPromise();
-      await Swal.fire({ icon: 'success', title: 'Evento eliminado', timer: 1200, showConfirmButton: false });
-      this.closeModal();
-      window.location.reload();
-    } catch (err) {
-      console.error('Error al dar de baja evento:', err);
-      await Swal.fire({ icon: 'error', title: 'No se pudo eliminar' });
     }
   }
   
@@ -251,8 +162,8 @@ export class EventDetailModalComponent implements OnInit, OnChanges {
     });
     
     dialogRef.closed.subscribe(result => {
-      if (result === 'updated') {
-        // Notify parent that event was edited/updated
+      if (result) {
+        // Notify parent that event was edited
         this.edited.emit(this.id as string);
       }
     });
@@ -266,7 +177,7 @@ export class EventDetailModalComponent implements OnInit, OnChanges {
     }
     
     // Consultar el estado de interés del usuario actual
-    this.interesService.consultarEstadoCached(this.id).subscribe({
+    this.interesService.consultarEstado(this.id).subscribe({
       next: (result) => {
         this.isInterested = result.interesado;
         this.interested = result.cantidadInteresados;
@@ -337,19 +248,6 @@ export class EventDetailModalComponent implements OnInit, OnChanges {
     if ((event.target as HTMLElement).classList.contains('modal-overlay')) {
       this.closeModal();
     }
-  }
-
-  openInterestedUsers(): void {
-    if (!this.id || typeof this.id !== 'string') return;
-    if (this.status !== 'publicado') return;
-    if (!this.interested || this.interested <= 0) return;
-
-    const ref = this.dialog.open(InterestedUsersModalComponent, {
-      minWidth: '340px',
-      maxWidth: '95vw',
-      data: { eventId: this.id }
-    });
-    // No additional handling needed on close
   }
   
   // Load event images when the modal opens

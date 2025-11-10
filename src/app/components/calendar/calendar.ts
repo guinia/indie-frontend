@@ -6,7 +6,6 @@ import interactionPlugin from '@fullcalendar/interaction';
 import esLocale from '@fullcalendar/core/locales/es';
 import { FullCalendarModule } from '@fullcalendar/angular';
 import { CalendarioService } from '../../services/calendario.service';
-import { EventoService } from '../../services/evento.service';
 import { AuthService } from '../../core/services/auth.service';
 import { Subject, takeUntil } from 'rxjs';
 import { Calendario, FechaBloqueadaResponseDTO } from '../../core/models/calendario.model';
@@ -38,8 +37,7 @@ export class Calendar implements OnInit, OnDestroy, OnChanges {
 
   constructor(
     private calendarioService: CalendarioService,
-    private authService: AuthService,
-    private eventoService: EventoService
+    private authService: AuthService
   ) {
     // Obtener ID del usuario logueado (para permisos)
     this.currentUserId = this.authService.getCurrentUserId();
@@ -180,8 +178,7 @@ export class Calendar implements OnInit, OnDestroy, OnChanges {
         next: (fechas: FechaBloqueadaResponseDTO[]) => {
           this.fechasBloqueadas = fechas;
           this.updateCalendarEvents();
-          // Una vez cargado el calendario base, fusionar colaboraciones
-          this.mergeCollaborationsIntoCalendar();
+          this.loading = false;
         },
         error: (error: any) => {
           console.error('Error al cargar fechas bloqueadas:', error);
@@ -329,86 +326,6 @@ export class Calendar implements OnInit, OnDestroy, OnChanges {
 
     // Actualizar las opciones del calendario
     this.options = { ...this.options, events: this.events };
-  }
-
-  // Carga eventos donde el usuario objetivo es colaborador y los agrega al calendario
-  private mergeCollaborationsIntoCalendar(): void {
-    if (!this.targetUserId) {
-      this.loading = false;
-      return;
-    }
-
-    this.eventoService.getEventosComoColaborador(this.targetUserId)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: (colabs: any[]) => {
-          if (!Array.isArray(colabs) || colabs.length === 0) {
-            this.options = { ...this.options, events: this.events };
-            this.loading = false;
-            return;
-          }
-
-          const existingIds = new Set(
-            this.events
-              .map(e => (e?.extendedProps && (e.extendedProps as any).eventoId) ? (e.extendedProps as any).eventoId : null)
-              .filter((v: any) => !!v)
-          );
-
-          colabs.forEach(ev => {
-            const evId = ev.id || ev.eventoId;
-            if (evId && existingIds.has(evId)) return; // evitar duplicados
-
-            // Determinar fecha/hora de inicio
-            let start: Date | string | null = null;
-            if (ev.fechaHoraEvento) {
-              start = new Date(ev.fechaHoraEvento);
-            } else if (ev.fecha || ev.fechaEvento) {
-              // fallback si solo viene fecha
-              const fechaStr = ev.fecha || ev.fechaEvento;
-              const horaStr = ev.hora || ev.horaEvento || '00:00';
-              start = new Date(`${fechaStr}T${horaStr.length === 5 ? horaStr + ':00' : horaStr}`);
-            }
-
-            // Si no tenemos fecha, omitir
-            if (!start) return;
-
-            const titleBase = ev.titulo || ev.tituloEvento || 'Evento';
-            const title = `[Colaboración] ${titleBase}`;
-
-            const end = (start instanceof Date) ? new Date(start.getTime() + 60 * 60 * 1000) : undefined;
-            const eventObj: any = {
-              title,
-              start,
-              end,
-              allDay: false,
-              color: '#17a2b8', // color distinto para colaboraciones
-              textColor: '#ffffff',
-              borderColor: '#17a2b8',
-              backgroundColor: '#17a2b8',
-              className: 'evento-colaboracion',
-              extendedProps: {
-                tipo: 'evento',
-                eventoId: evId,
-                descripcion: ev.descripcion || ev.eventoDescripcion || '',
-                ubicacion: ev.ubicacion || ev.eventoUbicacion || '',
-                organizador: ev.creadorNombre || ev.creador?.nombreCompleto || ev.creador?.username || '',
-                username: ev.creador?.username || ''
-              }
-            };
-
-            this.events.push(eventObj);
-          });
-
-          // Actualizar calendario con los nuevos eventos fusionados
-          this.options = { ...this.options, events: this.events };
-          this.loading = false;
-        },
-        error: () => {
-          // Si falla la carga de colaboraciones, continuar con lo existente
-          this.options = { ...this.options, events: this.events };
-          this.loading = false;
-        }
-      });
   }
 
   private getDayCellClasses(date: Date): string[] {

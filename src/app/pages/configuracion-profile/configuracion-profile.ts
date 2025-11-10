@@ -1,6 +1,5 @@
-import { Component, inject } from '@angular/core';
+import { Component } from '@angular/core';
 import { RouterModule, RouterOutlet } from '@angular/router';
-import { PermissionService } from '../../services/permission.service';
 
 @Component({
   selector: 'app-configuracion-profile',
@@ -10,5 +9,5 @@ import { PermissionService } from '../../services/permission.service';
   styleUrl: './configuracion-profile.scss'
 })
 export class ConfiguracionProfile {
-  public perm = inject(PermissionService);
+
 }

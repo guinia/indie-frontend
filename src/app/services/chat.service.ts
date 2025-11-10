@@ -12,10 +12,7 @@ export class ChatServiceFacade {
   activeChatId$ = new BehaviorSubject<string | null>(null);
   messages$ = new BehaviorSubject<MensajeDto[]>([]);
   unreadTotal$ = this.chats$.pipe(
-    // Excluir chats silenciados del total de no leídos
-    map(list => (list || [])
-      .filter(c => !c.muted)
-      .reduce((acc, c) => acc + (c.unreadCount || 0), 0))
+    map(list => (list || []).reduce((acc, c) => acc + (c.unreadCount || 0), 0))
   );
   // typing deshabilitado para ahorrar recursos
   // typing$ = new BehaviorSubject<boolean>(false);
@@ -141,14 +138,6 @@ export class ChatServiceFacade {
     this.api.getReadState(chatId).subscribe((arr: any[]) => {
       const other = (arr || []).find(x => x && x.userId && x.userId !== myId);
       this.otherReadAt$.next(other?.lastReadAt || null);
-    });
-  }
-
-  setMuted(chatId: string, muted: boolean) {
-    const req$ = muted ? this.api.muteChat(chatId) : this.api.unmuteChat(chatId);
-    req$.subscribe(() => {
-      // refrescar lista de chats para reflejar estado
-      this.loadChats();
     });
   }
 }

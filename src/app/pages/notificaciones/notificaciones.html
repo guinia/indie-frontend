@@ -18,63 +18,6 @@
     </div>
   </div>
 
-  <div class="prefs-panel panel-surface" style="margin-bottom:16px; padding:12px;">
-    <h3 style="margin:0 0 10px 0;">Preferencias de notificaciones</h3>
-    @if (prefLoading) {
-      <div class="loading-container">
-        <div class="spinner"></div>
-        <p>Cargando preferencias...</p>
-      </div>
-    } @else {
-      @if (!preferences.length) {
-        <p style="opacity:0.8;">No hay notificaciones configurables para tu cuenta.</p>
-      } @else {
-        <div class="prefs-table">
-          <div class="prefs-header">
-            <div class="col-name">Notificación</div>
-            <div class="col-email">Email</div>
-            <div class="col-app">Aplicación</div>
-          </div>
-          @for (p of preferences; track p.tipo) {
-            <div class="pref-row grid">
-              <div class="col-name pref-info">
-                <span class="pref-name">{{ p.tipo }}</span>
-                @if (isDisabledByAdmin(p.tipo)) {
-                  <span class="chip admin">Admin OFF</span>
-                }
-              </div>
-              <div class="col-email">
-                @if (isEmailConfigurable(p.tipo)) {
-                  <label class="switch" title="Recibir por email">
-                    <input type="checkbox" [checked]="getEmailPref(p.tipo)" (change)="toggleEmailPref(p)">
-                    <span class="slider round"></span>
-                  </label>
-                } @else {
-                  <span class="muted">—</span>
-                }
-              </div>
-              <div class="col-app">
-                <label class="switch" [title]="isDisabledByAdmin(p.tipo) ? 'Deshabilitado por admin' : 'Notificación en app'">
-                  <input type="checkbox" [checked]="p.enabled" (change)="togglePref(p)" [disabled]="isDisabledByAdmin(p.tipo)">
-                  <span class="slider round"></span>
-                </label>
-              </div>
-            </div>
-          }
-        </div>
-        <div style="text-align:right; margin-top:8px;">
-          <button
-            class="save-btn"
-            [class.primary]="prefDirty"
-            [disabled]="!prefDirty"
-            (click)="savePrefs()">
-            Guardar preferencias
-          </button>
-        </div>
-      }
-    }
-  </div>
-
   @if (loading) {
     <div class="loading-container">
       <div class="spinner"></div>
@@ -111,22 +54,6 @@
               {{notification.contenidoNotificacion}}
             </div>
             <div class="notification-time">{{notification.createdAt | date:'short'}}</div>
-            @if (isCollaborationInvite(notification) && !notification.collabProcessed) {
-              <div class="collaboration-actions">
-                <button
-                  type="button"
-                  class="btn-action accept"
-                  (click)="onAcceptInvite($event, notification)">
-                  Aceptar
-                </button>
-                <button
-                  type="button"
-                  class="btn-action reject"
-                  (click)="onRejectInvite($event, notification)">
-                  Rechazar
-                </button>
-              </div>
-            }
           </div>
           
           @if (!notification.read) {

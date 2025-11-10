@@ -22,9 +22,6 @@ export interface SearchSuggestion {
   organizerUsername?: string;
   eventDate?: string;
   location?: string;
-  // Nombre del tipo de usuario (rol) si aplica
-  tipoUsuario?: string;
-  subTipoUsuario?: string;
 }
 
 @Injectable({
@@ -39,20 +36,6 @@ export class SearchService {
     private eventoService: EventoService,
     private adminUsuariosService: AdminUsuariosService
   ) { }
-
-  /**
-   * Verifica si un usuario está dado de baja (filtro de seguridad adicional)
-   */
-  private isUserDeleted(usuario: UsuarioBusquedaDTO): boolean {
-    return usuario.deletedAt != null;
-  }
-
-  /**
-   * Filtra usuarios que no estén dados de baja (filtro de seguridad adicional)
-   */
-  private filterActiveUsers(usuarios: UsuarioBusquedaDTO[]): UsuarioBusquedaDTO[] {
-    return usuarios.filter(usuario => !this.isUserDeleted(usuario));
-  }
 
   // Búsqueda con debounce para texto predictivo
   search$ = this.searchSubject.pipe(
@@ -90,14 +73,11 @@ export class SearchService {
       eventos: busquedaEventos
     }).pipe(
       map(results => {
-        // Filtrar usuarios dados de baja como medida de seguridad adicional
-        const usuariosActivos = this.filterActiveUsers(results.usuarios.usuarios || []);
-        
         // Combinar resultados limitados para el dropdown
         const resultadoCombinado: ResultadoBusquedaDTO = {
-          usuarios: usuariosActivos.slice(0, 3),
+          usuarios: (results.usuarios.usuarios || []).slice(0, 3),
           eventos: (results.eventos.eventos || []).slice(0, 3),
-          totalUsuarios: usuariosActivos.length,
+          totalUsuarios: results.usuarios.totalUsuarios || 0,
           totalEventos: results.eventos.totalEventos || 0,
           terminoBuscado: term
         };
@@ -137,14 +117,11 @@ export class SearchService {
         console.log('Respuesta usuarios:', results.usuarios);
         console.log('Respuesta eventos publicados:', results.eventos);
 
-        // Filtrar usuarios dados de baja como medida de seguridad adicional
-        const usuariosActivos = this.filterActiveUsers(results.usuarios.usuarios || []);
-
         // Combinar resultados
         const resultadoCombinado: ResultadoBusquedaDTO = {
-          usuarios: usuariosActivos,
+          usuarios: results.usuarios.usuarios || [],
           eventos: results.eventos.eventos || [],
-          totalUsuarios: usuariosActivos.length,
+          totalUsuarios: results.usuarios.totalUsuarios || 0,
           totalEventos: results.eventos.totalEventos || 0,
           terminoBuscado: term
         };
@@ -257,9 +234,6 @@ export class SearchService {
         username: usuario.username,
         realName: usuario.nombreUsuario, // Solo mostrar el nombre, sin apellido
         description: usuario.descripcionUsuario
-        ,
-        tipoUsuario: usuario.tipoUsuario,
-        subTipoUsuario: usuario.subTipoUsuario
       });
     });
 
@@ -363,6 +337,8 @@ export class SearchService {
               tipoUsuario: usuario.tipoUsuario,
               nombreTipoUsuario: usuario.nombreTipoUsuario,
               tipoUsuarioId: usuario.tipoUsuarioId,
+              subtipo: usuario.subtipo,
+              subtipos: usuario.subtipos,
               todasLasPropiedades: Object.keys(usuario),
               estructuraCompleta: JSON.stringify(usuario, null, 2)
             });
@@ -408,26 +384,18 @@ export class SearchService {
         }
         
         // Convertir usuarios del AdminService al formato UsuarioBusquedaDTO
-        const usuariosConvertidos: UsuarioBusquedaDTO[] = usuariosFiltrados.map((usuario: any) => {
-          const tipoCanonCandidates = [
-            typeof usuario.tipoUsuario === 'string' ? usuario.tipoUsuario : null,
-            usuario.tipoUsuario?.nombreTipoUsuario,
-            usuario.tipoUsuario?.tipoUsuario,
-            usuario.nombreTipoUsuario
-          ];
-          const tipoCanon = (tipoCanonCandidates.find((valor: any) => !!(valor && valor.toString().trim())) || '').toString().trim();
-          return {
-            id: usuario.id,
-            username: usuario.username || usuario.nombreUsuario || '',
-            nombreUsuario: usuario.nombreUsuario || '',
-            apellidoUsuario: usuario.apellidoUsuario || '',
-            nombreCompleto: usuario.nombreCompleto || `${usuario.nombreUsuario || ''} ${usuario.apellidoUsuario || ''}`.trim(),
-            emailUsuario: usuario.email || usuario.emailUsuario || '',
-            descripcionUsuario: usuario.descripcion || usuario.descripcionUsuario || null,
-            tipoUsuario: tipoCanon,
-            subTipoUsuario: tipoCanon || null
-          };
-        });
+        const usuariosConvertidos: UsuarioBusquedaDTO[] = usuariosFiltrados.map((usuario: any) => ({
+          id: usuario.id,
+          username: usuario.username || usuario.nombreUsuario || '',
+          nombreUsuario: usuario.nombreUsuario || '',
+          apellidoUsuario: usuario.apellidoUsuario || '',
+          nombreCompleto: usuario.nombreCompleto || `${usuario.nombreUsuario || ''} ${usuario.apellidoUsuario || ''}`.trim(),
+          emailUsuario: usuario.email || usuario.emailUsuario || '',
+          descripcionUsuario: usuario.descripcion || usuario.descripcionUsuario || null,
+          // Preservar información de tipo
+          tipoUsuario: usuario.tipoUsuario,
+          subTipoUsuario: usuario.subtipo || usuario.subTipoUsuario
+        }));
         
         console.log(`Usuarios convertidos finales: ${usuariosConvertidos.length}`);
         
@@ -462,7 +430,7 @@ export class SearchService {
       .set('limite', limit.toString());
 
     return this.http.get<ResultadoBusquedaDTO>(`${this.apiUrl}/usuarios`, { params }).pipe(
-      map(result => this.filterActiveUsers(result.usuarios)),
+      map(result => result.usuarios),
       catchError(error => {
         console.error('Error en búsqueda de usuarios:', error);
         return of([]);

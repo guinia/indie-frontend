@@ -1,6 +1,5 @@
 import { Routes } from '@angular/router';
 import { AuthGuard } from './core/guards/auth.guard';
-import { AdminGuard } from './core/guards/admin.guard';
 import { AuthAlertGuard } from './core/guards/auth-alert.guard';
 import { NotFoundRedirectGuard } from './core/guards/not-found-redirect.guard';
 import { ConfiguracionProfile } from './pages/configuracion-profile/configuracion-profile';
@@ -10,7 +9,6 @@ import { Reportes } from './pages/reportes/reportes';
 import { AdminRoutes } from './pages/panel-admin/admin-routes';
 import { ProfileComponent } from './pages/profile/profile';
 import { Notificaciones } from './pages/notificaciones/notificaciones';
-import { PermissionGuard } from './core/guards/permission.guard';
 import { UsuariosSeguidos } from './pages/usuarios-seguidos/usuarios-seguidos';
 
 export const routes: Routes = [
@@ -31,10 +29,10 @@ export const routes: Routes = [
     path: '',
     canActivate: [AuthAlertGuard],
     children: [
-      { path: 'profile', component: ProfileComponent, canActivate: [PermissionGuard], data: { permission: 'Perfil publico' } },
+      { path: 'profile', component: ProfileComponent },          
       { path: 'profile/:username', component: ProfileComponent },
-      {
-        path: 'search-results',
+      { 
+        path: 'search-results', 
         loadComponent: () => import('./pages/search-results/search-results.component').then(m => m.SearchResultsComponent),
         title: 'Resultados de Búsqueda'
       },
@@ -61,14 +59,11 @@ export const routes: Routes = [
       {
         path: 'chat',
         loadComponent: () => import('./pages/chat/chat.component').then(m => m.ChatComponent),
-        title: 'Chat',
-        canActivate: [/* AuthAlertGuard ya aplica arriba */ PermissionGuard],
-        data: { permission: 'Mensajeria' }
+        title: 'Chat'
       },
-      {
-        path: 'configuracion-profile',
+      { path: 'configuracion-profile', 
         component: ConfiguracionProfile,
-        title: 'Configuracion de Perfil',
+        title: 'Configuración de Perfil',
         children: [
             { path: '', redirectTo: 'datos-personales', pathMatch: 'full' },
             { path: 'datos-personales', component: DatosPersonales, title: 'Datos Personales' },
@@ -84,32 +79,31 @@ export const routes: Routes = [
               title: 'Usuarios Bloqueados' 
             },
             { path: 'notificaciones', component: Notificaciones, title: 'Notificaciones' },
-            { path: 'reportes', component: Reportes, title: 'Reportes', canActivate: [PermissionGuard], data: { permission: 'Visualizar Reportes y estadisticas' } },
+            { path: 'reportes', component: Reportes, title: 'Reportes' },
             { 
               path: 'eventos-interesados', 
               loadComponent: () => import('./pages/eventos-interesados/eventos-interesados').then(m => m.EventosInteresadosComponent),
               title: 'Eventos Interesados' 
             }
         ] },
-      // Mis eventos requiere permiso
-      {
-        path: 'mis-eventos',
+      { path: 'calendario', component: Calendario, title: 'Calendario' },
+      { 
+        path: 'mis-eventos', 
         loadComponent: () => import('./pages/mis-eventos/mis-eventos').then(m => m.MisEventosComponent),
-        title: 'Mis Eventos',
-        canActivate: [PermissionGuard],
-        data: { permission: 'Gestionar eventos' }
+        title: 'Mis Eventos' 
       },
-      { path: 'calendario', component: Calendario, title: 'Calendario', canActivate: [PermissionGuard], data: { permission: 'Calendario' } }
     ]
   },
 
-  // Rutas de autenticacion (sin proteccion)
-  {
-    path: 'login',
+  { path: '', redirectTo: '/login', pathMatch: 'full' },
+  
+  // Rutas de autenticación (sin protección)
+  { 
+    path: 'login', 
     loadComponent: () => import('./module/auth/login/login.component').then(m => m.LoginComponent)
   },
-  {
-    path: 'register',
+  { 
+    path: 'register', 
     loadComponent: () => import('./module/auth/register/register.component').then(m => m.RegisterComponent)
   },
   {
@@ -132,25 +126,15 @@ export const routes: Routes = [
     path: 'new-password',
     loadComponent: () => import('./module/auth/login/new-password/new-password.component').then(m => m.NewPasswordComponent)
   },
-  {
-    path: 'verify-email',
-    loadComponent: () => import('./module/auth/verify-email/verify-email.component').then(m => m.VerifyEmailComponent),
-    title: 'Verificando correo'
-  },
-  {
-    path: 'email-verified',
-    loadComponent: () => import('./module/auth/verify-email/email-verified.component').then(m => m.EmailVerifiedComponent),
-    title: 'Correo verificado'
-  },
+      
+  
+  // Ruta para el panel de administración (protegida)
 
-  // Ruta para el panel de administracion (protegida)
-  {
-    path: 'admin',
-    canActivate: [AuthGuard, AdminGuard],
-    canActivateChild: [AdminGuard],
-    children: AdminRoutes
-  },
-
-  // Fallback: cualquier ruta desconocida va a home
-  { path: '**', redirectTo: 'home', pathMatch: 'full' }
+  { path: 'admin', children: AdminRoutes },
+  // Ruta wildcard: redirige según autenticación
+  { 
+    path: '**', 
+    canActivate: [NotFoundRedirectGuard],
+    loadComponent: () => import('./core/components/empty/empty.component').then(m => m.EmptyComponent)
+  }
 ];

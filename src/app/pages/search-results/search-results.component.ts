@@ -3,8 +3,6 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { SearchService, SearchSuggestion } from '../../services/search.service';
-import { UserService } from '../../services/user.service';
-import { Usuario } from '../../core/models/usuario.model';
 import { EventDetailModalComponent } from '../../components/event-detail-modal/event-detail-modal';
 
 @Component({
@@ -32,8 +30,7 @@ export class SearchResultsComponent implements OnInit {
   constructor(
     private route: ActivatedRoute,
     private router: Router,
-    private searchService: SearchService,
-    private userService: UserService
+    private searchService: SearchService
   ) {}
 
   ngOnInit() {
@@ -48,35 +45,6 @@ export class SearchResultsComponent implements OnInit {
         this.performSearch();
       }
     });
-  }
-
-  /**
-   * Determina el nombre visible del tipo/rol de un SearchSuggestion.
-   * El campo `tipoUsuario` puede venir como string o como objeto; también
-   * soportamos `subTipoUsuario` y otras variantes.
-   */
-  determineTipoUsuarioNombreFromSuggestion(s: SearchSuggestion | null): string | null {
-    if (!s) return null;
-    // Priorizar si viene tipoUsuario como string limpio
-    const tipo = s.tipoUsuario;
-    if (typeof tipo === 'string' && tipo.trim()) return tipo.toString().trim();
-
-    // Si vino como objeto (ej: { nombreTipoUsuario }) intentamos extraerlo
-    try {
-      const anyTipo: any = tipo as any;
-      if (anyTipo && anyTipo.nombreTipoUsuario) return anyTipo.nombreTipoUsuario;
-    } catch {}
-
-    // Subtipo como fallback
-    if (s.subTipoUsuario && typeof s.subTipoUsuario === 'string') return s.subTipoUsuario;
-    try {
-      const anySub: any = s.subTipoUsuario as any;
-      if (anySub && anySub.nombreTipoUsuario) return anySub.nombreTipoUsuario;
-      if (anySub && anySub.nombreSubTipoUsuario) return anySub.nombreSubTipoUsuario;
-    } catch {}
-
-    // Si no hay nada explícito, devolver null para que el template muestre 'Usuario'
-    return null;
   }
 
   private performSearch() {
@@ -144,52 +112,6 @@ export class SearchResultsComponent implements OnInit {
       ubicaciones: this.locationResults.length,
       filtroAplicado: this.filtroActivo ? this.tipoFiltro : 'ninguno'
     });
-
-    // Intentar enriquecer los resultados de usuario con el tipo/rol si no vienen
-    this.enrichUserResultsWithTipo();
-  }
-
-  /**
-   * Para cada resultado de usuario que no tenga `tipoUsuario`, intentamos
-   * obtener el perfil completo para extraer el tipo y actualizar la sugerencia.
-   */
-  private enrichUserResultsWithTipo(): void {
-    if (!this.userResults || this.userResults.length === 0) return;
-
-    // Limitar el número de requests simultáneos para no saturar el backend
-    const MAX_TO_ENRICH = 10;
-    let enriched = 0;
-
-    this.userResults.forEach((sugg) => {
-      if (enriched >= MAX_TO_ENRICH) return;
-      if (sugg.tipoUsuario && sugg.tipoUsuario.toString().trim()) return; // ya tiene tipo
-      const username = sugg.username || (sugg.text || '').replace(/^@/, '');
-      if (!username) return;
-
-      enriched++;
-      this.userService.getPerfilPorUsername(username).subscribe({
-        next: (u: Usuario) => {
-          const tipo = this.determineTipoFromUsuario(u);
-          if (tipo) {
-            sugg.tipoUsuario = tipo;
-          }
-        },
-        error: () => {
-          // Silencioso: no hacer nada si falla
-        }
-      });
-    });
-  }
-
-  private determineTipoFromUsuario(u: Usuario | null): string | null {
-    if (!u) return null;
-    return (
-      u.tipoUsuario?.nombreTipoUsuario ||
-      (u as any).nombreTipoUsuario ||
-      u.subTipoUsuario?.nombreTipoUsuario ||
-      (u.subTipoUsuario as any)?.nombreSubTipoUsuario ||
-      null
-    );
   }
 
   onUserClick(user: SearchSuggestion) {

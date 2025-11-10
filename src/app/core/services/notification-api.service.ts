@@ -32,8 +32,4 @@ export class NotificationApiService {
   markRead(ids: string[]): Observable<void> {
     return this.http.post<void>(`${this.baseUrl}/mark-read`, { ids }, { headers: this.authHeaders() });
   }
-
-  checkProximidadNow(): Observable<{ generated: number }> {
-    return this.http.get<{ generated: number }>(`${this.baseUrl}/check-proximidad`, { headers: this.authHeaders() });
-  }
 }

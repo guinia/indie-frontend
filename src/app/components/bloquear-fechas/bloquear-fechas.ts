@@ -57,20 +57,15 @@ export class BloquearFechas implements OnInit {
     // Inicializar el estado de "todo el día"
     this.onTodoElDiaChange(true); // Por defecto está marcado como todo el día
 
-    // Verificar si el rango inicial es de múltiples días
-    this.checkMultiDayRange();
-
     // Validación personalizada para el rango de fechas
     this.rangoForm.get('fechaDesde')?.valueChanges.subscribe(() => {
       this.validateDateRange();
       this.validateConflicts(); // Nueva validación de conflictos
-      this.checkMultiDayRange(); // Verificar si es rango de múltiples días
     });
     
     this.rangoForm.get('fechaHasta')?.valueChanges.subscribe(() => {
       this.validateDateRange();
       this.validateConflicts(); // Nueva validación de conflictos
-      this.checkMultiDayRange(); // Verificar si es rango de múltiples días
     });
 
     // Validar rango de tiempo cuando cambian las horas
@@ -89,42 +84,6 @@ export class BloquearFechas implements OnInit {
       this.onTodoElDiaChange(todoElDia || false);
       this.validateConflicts(); // Nueva validación de conflictos
     });
-  }
-
-  /**
-   * Verificar si es un rango de múltiples días y forzar "todo el día"
-   */
-  checkMultiDayRange() {
-    const fechaDesde = this.rangoForm.get('fechaDesde')?.value;
-    const fechaHasta = this.rangoForm.get('fechaHasta')?.value;
-    const todoElDiaControl = this.rangoForm.get('todoElDia');
-
-    if (fechaDesde && fechaHasta) {
-      const isMultiDay = new Date(fechaDesde).getTime() !== new Date(fechaHasta).getTime();
-      
-      if (isMultiDay) {
-        // Si es rango de múltiples días, forzar "todo el día" y deshabilitar el checkbox
-        todoElDiaControl?.setValue(true);
-        todoElDiaControl?.disable();
-        this.onTodoElDiaChange(true);
-      } else {
-        // Si es un solo día, habilitar el checkbox para que el usuario pueda elegir
-        todoElDiaControl?.enable();
-      }
-    }
-  }
-
-  /**
-   * Getter para saber si el rango es de múltiples días
-   */
-  get isMultiDayRange(): boolean {
-    const fechaDesde = this.rangoForm.get('fechaDesde')?.value;
-    const fechaHasta = this.rangoForm.get('fechaHasta')?.value;
-    
-    if (fechaDesde && fechaHasta) {
-      return new Date(fechaDesde).getTime() !== new Date(fechaHasta).getTime();
-    }
-    return false;
   }
 
   onTodoElDiaChange(todoElDia: boolean) {

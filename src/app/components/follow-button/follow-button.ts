@@ -81,8 +81,7 @@ export class FollowButtonComponent implements OnInit {
     // Confirmación con SweetAlert
     const { isConfirmed } = await Swal.fire({
       title: '¿Desbloquear usuario?',
-      html: `¿Estás seguro de que quieres desbloquear a <strong>${this.perfilUsername}</strong>?<br><br>
-             <small class="text-muted">Esto eliminará el bloqueo y todas las relaciones de seguimiento entre ambos usuarios.</small>`,
+      text: `¿Estás seguro de que quieres desbloquear a ${this.perfilUsername}?`,
       icon: 'question',
       showCancelButton: true,
       confirmButtonText: 'Sí, desbloquear',
@@ -93,32 +92,9 @@ export class FollowButtonComponent implements OnInit {
     if (!isConfirmed) return;
 
     this.cargando = true; this.errorMsg = '';
-    this.segSrv.desbloquearCompleto(this.perfilUsername).subscribe({
-      next: () => { 
-        this.cargando = false; 
-        this.refrescar(); 
-        this.changed.emit('unblock');
-        
-        // Mostrar mensaje de éxito informativo
-        Swal.fire({
-          title: 'Usuario desbloqueado',
-          text: 'Se eliminaron el bloqueo y todas las relaciones de seguimiento.',
-          icon: 'success',
-          timer: 3000,
-          showConfirmButton: false
-        });
-      },
-      error: (e) => { 
-        this.cargando = false; 
-        this.errorMsg = e?.error?.error || 'No se pudo desbloquear'; 
-        
-        // Mostrar error
-        Swal.fire({
-          title: 'Error',
-          text: this.errorMsg,
-          icon: 'error'
-        });
-      }
+    this.segSrv.desbloquear(this.perfilUsername).subscribe({
+      next: () => { this.cargando = false; this.refrescar(); this.changed.emit('unblock');},
+      error: (e) => { this.cargando = false; this.errorMsg = e?.error?.error || 'No se pudo desbloquear'; }
     });
   }
 }

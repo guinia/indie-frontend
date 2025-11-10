@@ -7,10 +7,10 @@ import { Usuario } from '../../core/models/usuario.model';
 import { MatInputModule } from "@angular/material/input";
 import { MatIconModule } from "@angular/material/icon";
 import { AuthService } from '../../core/services/auth.service';
+import { SubTipoUsuario } from '../../core/models/subTipoUsuario.model';
 import { Ubicacion } from '../../core/models/ubicacion.model';
 import { UbicacionesService } from '../../services/ubicaciones.service';
 import { LocationAutocompleteService, SugerenciaUbicacion } from '../../services/location-autocomplete.service';
-import { PermissionService } from '../../services/permission.service';
 
 // Custom validator para comparar contraseñas
 export function matchingPasswords(controlName: string, matchingControlName: string) {
@@ -58,6 +58,7 @@ export class DatosPersonales implements OnInit {
   profileImageUrl: string | null = null;
   currentUser: Usuario | null = null;
   showDeleteModal = false;
+  subTiposUsuario: SubTipoUsuario[] = [];
   tiposUsuario: string[] = []
   private _pfObjUrl?: string;
   private _fotoChequeada = false;
@@ -77,8 +78,7 @@ export class DatosPersonales implements OnInit {
     private formBuilder: FormBuilder,
     private auth: AuthService,
     private ubicacionesService: UbicacionesService,
-    private autoService: LocationAutocompleteService,
-    public perm: PermissionService
+    private autoService: LocationAutocompleteService
   ) {}
 
   private dialogRef = inject(DialogRef, {optional: true});
@@ -101,14 +101,19 @@ export class DatosPersonales implements OnInit {
 
      this.auth.getSubTipoUsuario().subscribe({
       next: (data) => {
-        const lista = (data || []).map(stu => (stu?.nombreTipoUsuario || '').trim()).filter(Boolean);
-        this.tiposUsuario = Array.from(new Set(lista));
+        // normalizar lista proveniente del backend (trim)
+        this.subTiposUsuario = (data || []).map(stu => ({
+          ...stu,
+          nombreTipoUsuario: (stu?.nombreTipoUsuario || '').trim(),
+          nombreSubTipoUsuario: (stu?.nombreSubTipoUsuario || '').trim(),
+        }));
+        this.tiposUsuario = Array.from(new Set(this.subTiposUsuario.map(stu => stu.nombreTipoUsuario)));
+        // Alinear valores del formulario con valores canónicos de listas
+        this.normalizeSelectValues();
+        this.setupTipoWatcher();
       },
       error: (err) => {
-        console.error('Error al cargar tipos de usuario:', err);
-        if (!this.tiposUsuario.length) {
-          this.tiposUsuario = ['Artista', 'Establecimiento', 'Fan'];
-        }
+        console.error('Error al cargar SubTipos de Usuario:', err);
       }
     });
 
@@ -136,6 +141,7 @@ export class DatosPersonales implements OnInit {
       youtubeUsuario: [''],
       spotifyUsuario: [''],
       instagramUsuario: [''],
+      subTipoUsuario: ['', [Validators.required]],
       apellidoUsuario: [''],
       descripcionUsuario: [''],
       ubicacion: [''],
@@ -181,12 +187,15 @@ export class DatosPersonales implements OnInit {
 
     const defaultDescription = 'Artista y productor musical con mas de 5 anos de experiencia en la escena indie.';
 
-    const tipoDesdeUser = this.resolveTipoUsuario(this.currentUser);
+    const st = (this.currentUser as any)?.subTipoUsuario ?? this.currentUser?.subTipoUsuario;
+    const tipoDesdeUser = (st?.tipoUsuario?.nombreTipoUsuario || st?.nombreTipoUsuario || '').trim();
+    const subDesdeUser = (st?.nombreSubTipoUsuario || '').trim();
 
     this.profileForm.patchValue({
       nombreUsuario: this.currentUser.nombreUsuario || '',
       apellidoUsuario: this.currentUser.apellidoUsuario || '',
       emailUsuario: this.currentUser.emailUsuario || '',
+      subTipoUsuario: subDesdeUser,
       tipoUsuario: tipoDesdeUser,
       descripcionUsuario: this.currentUser.descripcionUsuario || defaultDescription,
       ubicacion: this.currentUser.ubicacion || '',
@@ -195,7 +204,8 @@ export class DatosPersonales implements OnInit {
       spotifyUsuario: this.currentUser.spotifyUsuario || '',
       instagramUsuario: this.currentUser.instagramUsuario || ''
     });
-    this.normalizeTipoUsuario();
+    // si las listas ya están, normalizamos al valor exacto de las opciones
+    this.normalizeSelectValues();
   }
   getUserInitials(): string {
     if (this.currentUser?.nombreUsuario) {
@@ -270,39 +280,17 @@ export class DatosPersonales implements OnInit {
     }
 
     const formValue = this.profileForm.value;
-    const nuevoUsername: string = (formValue.nombreUsuario || '').trim();
-    const actualId = this.currentUser?.id || null;
 
-    // Verificar duplicado de username antes de guardar
-    this.userService.checkUsernameTaken(nuevoUsername, actualId).subscribe({
-      next: (taken) => {
-        if (taken) {
-          // Marcar control inválido y mostrar mensaje
-          const ctrl = this.profileForm.get('nombreUsuario');
-          ctrl?.setErrors({ duplicate: true });
-          this.popupService.show('Ese nombre de usuario ya está en uso');
-          return;
-        }
-
-        // Continuar con guardado
-        this.doSave(formValue);
-      },
-      error: () => {
-        // Si falla la verificación, por seguridad no guardar
-        this.popupService.show('No se pudo verificar el nombre de usuario');
-      }
-    });
-  }
-
-  private doSave(formValue: any) {
+    console.log(formValue);
+    console.log(this.subTiposUsuario);
+    console.log(this.subTiposUsuario.find(stu => stu.nombreSubTipoUsuario === formValue.subTipoUsuario) || null);
 
     const userData = {
       id: this.currentUser?.id,
       nombreUsuario: formValue.nombreUsuario,
       apellidoUsuario: formValue.apellidoUsuario,
       emailUsuario: formValue.emailUsuario,
-      tipoUsuario: formValue.tipoUsuario,
-      subTipoUsuario: formValue.tipoUsuario,
+      subTipoUsuario: this.subTiposUsuario.find(stu => stu.nombreSubTipoUsuario === formValue.subTipoUsuario) || null,
       descripcionUsuario: formValue.descripcionUsuario,
       ubicacion: formValue.ubicacion,
       sitioWeb: formValue.sitioWeb,
@@ -310,6 +298,8 @@ export class DatosPersonales implements OnInit {
       spotifyUsuario: formValue.spotifyUsuario,
       instagramUsuario: formValue.instagramUsuario
     };
+
+    console.log(userData);
 
     this.userService.updatePerfil(this.currentUser?.emailUsuario || '', userData as Usuario).subscribe({
       next: (updatedUser) => {
@@ -376,53 +366,69 @@ export class DatosPersonales implements OnInit {
     // Redirect to login page or similar
   }
 
-  private normalizeTipoUsuario() {
+  // Ajusta los selects a los valores canónicos de las opciones disponibles
+  private normalizeSelectValues() {
     const tipoCtrl = this.profileForm.get('tipoUsuario');
-    if (!tipoCtrl || !this.tiposUsuario?.length) return;
-    const canonical = this.tiposUsuario.find(t => this.eqCanon(t, tipoCtrl.value));
-    if (canonical && canonical !== tipoCtrl.value) {
-      tipoCtrl.patchValue(canonical, { emitEvent: false });
+    const subCtrl = this.profileForm.get('subTipoUsuario');
+    if (!tipoCtrl || !subCtrl) return;
+
+    const currentTipo: string = this.sanitize(tipoCtrl.value);
+    if (currentTipo && this.tiposUsuario?.length) {
+      const canonicalTipo = this.tiposUsuario.find(t => this.eqCanon(t, currentTipo));
+      if (canonicalTipo && canonicalTipo !== tipoCtrl.value) {
+        tipoCtrl.patchValue(canonicalTipo, { emitEvent: false });
+      }
     }
+
+    const effectiveTipo: string = this.sanitize(tipoCtrl.value);
+    const currentSub: string = this.sanitize(subCtrl.value);
+    if (effectiveTipo && this.subTiposUsuario?.length && currentSub) {
+      const candidates = this.subTiposUsuario.filter(st => this.eqCanon(st.nombreTipoUsuario, effectiveTipo));
+      const canonicalSub = candidates.find(st => this.eqCanon(st.nombreSubTipoUsuario, currentSub))?.nombreSubTipoUsuario;
+      if (canonicalSub && canonicalSub !== subCtrl.value) {
+        subCtrl.patchValue(canonicalSub, { emitEvent: false });
+      }
+    }
+    this.profileForm.updateValueAndValidity({ emitEvent: false });
   }
 
-  private resolveTipoUsuario(user: Usuario | null): string {
-    if (!user) return '';
-
-    const candidates: any[] = [];
-    const tipo = (user as any)?.tipoUsuario;
-
-    const pushCandidate = (value: any) => {
-      if (value == null) return;
-      if (typeof value === 'string') {
-        candidates.push(value);
-        return;
-      }
-      if (typeof value === 'object') {
-        candidates.push(
-          (value as any).nombreTipoUsuario,
-          (value as any).tipoUsuario
-        );
-        const nested = (value as any).tipoUsuario;
-        if (nested && typeof nested === 'object') {
-          candidates.push(
-            (nested as any).nombreTipoUsuario,
-            (nested as any).tipoUsuario
-          );
-        } else if (typeof nested === 'string') {
-          candidates.push(nested);
-        }
-      }
+  private setupTipoWatcher() {
+    const tipoCtrl = this.profileForm.get('tipoUsuario');
+    const subCtrl = this.profileForm.get('subTipoUsuario');
+    if (!tipoCtrl || !subCtrl) return;
+    const applyEnabled = (val: string) => {
+      const isArtista = this.sanitize(val) === 'artista';
+      if (true) {
+        subCtrl.enable({ emitEvent: false });
+      } 
     };
+    // Aplicar estado inicial
+    applyEnabled(tipoCtrl.value as any);
 
-    pushCandidate(tipo);
+    tipoCtrl.valueChanges.subscribe((val: string) => {
+      applyEnabled(val);
+      const value = this.sanitize(val);
+      // Si el subtipo actual no pertenece al tipo seleccionado, resetear
+      const valid = this.subTiposUsuario.some(st => this.eqCanon(st.nombreTipoUsuario, value) && this.eqCanon(st.nombreSubTipoUsuario, subCtrl.value));
+      if (!valid) {
+        subCtrl.patchValue('', { emitEvent: false });
+      }
+    });
+  }
 
-    const subTipo = (user as any)?.subTipoUsuario;
-    if (subTipo && typeof subTipo === 'object') {
-      pushCandidate((subTipo as any).tipoUsuario);
+  // Helpers para plantilla
+  isSubtipoVisible(st: SubTipoUsuario): boolean {
+    console.log('isSubtipoVisible', st);
+    const tipoUsuario = this.subTiposUsuario.find(stu => stu.nombreSubTipoUsuario === st.nombreSubTipoUsuario)?.nombreTipoUsuario;
+    console.log('  tipoUsuario', tipoUsuario);
+    const selectedTipo = this.profileForm.get('tipoUsuario')?.value;
+    console.log('  selectedTipo', selectedTipo);
+    if(tipoUsuario && selectedTipo && this.sanitize(tipoUsuario) === this.sanitize(selectedTipo)) {
+      console.log('  isSubtipoVisible: true');
+      return true;
+
     }
-
-    const found = candidates.find(value => !!this.sanitize(value));
-    return (found ?? '').toString().trim();
+    return false;
   }
 
   private sanitize(v: any): string {
@@ -480,14 +486,13 @@ export class DatosPersonales implements OnInit {
         error: () => this.popupService.show('No se pudo agregar la ubicacion')
       });
     };
-    // Geocodificar SIEMPRE el texto final para respetar altura (4000, etc.)
-    this.autoService.geocodeAddress(texto, 'ar')
-      .then((pos) => {
-        hacerCreate(pos?.lat ?? seleccion.lat, pos?.lon ?? seleccion.lon);
-      })
-      .catch(() => {
-        hacerCreate(seleccion.lat, seleccion.lon);
-      });
+    if ((seleccion.lat == null || seleccion.lon == null) && seleccion.placeId) {
+      this.autoService.resolverLatLonDePlace(seleccion.placeId).then((pos) => {
+        hacerCreate(pos?.lat, pos?.lon);
+      }).catch(() => hacerCreate());
+    } else {
+      hacerCreate(seleccion.lat, seleccion.lon);
+    }
   }
 
   cargarUbicaciones() {
@@ -553,12 +558,13 @@ export class DatosPersonales implements OnInit {
         error: () => this.popupService.show('No se pudo actualizar la ubicacion')
       });
     };
-    // Geocodificar el texto editado para obtener lat/lon precisos de la altura
-    this.autoService.geocodeAddress(text, 'ar')
-      .then((pos) => {
-        realizarUpdate(pos?.lat ?? sel.lat, pos?.lon ?? sel.lon);
-      })
-      .catch(() => realizarUpdate(sel.lat, sel.lon));
+    if ((sel.lat == null || sel.lon == null) && sel.placeId) {
+      this.autoService.resolverLatLonDePlace(sel.placeId).then((pos) => {
+        realizarUpdate(pos?.lat, pos?.lon);
+      }).catch(() => realizarUpdate());
+    } else {
+      realizarUpdate(sel.lat, sel.lon);
+    }
   }
 
   eliminarUbicacion(u: Ubicacion) {
