@@ -14,9 +14,10 @@ import {
 } from '../../../services/panel-admin/configuracion-sistema.service';
 
 import { FormCheckboxComponent, FormButtonComponent } from '../../../components/form/form-components.component';
+import { PermissionService } from '../../../services/permission.service';
 import { DataTableComponent, TableColumn } from '../../../components/data-table/data-table.component';
 
-type SectionKey = 'permissions' | 'events' | 'notifications' | 'recommendations' | 'reports';
+type SectionKey = 'permissions' | 'profile' | 'events' | 'notifications' | 'recommendations' | 'reports';
 
 interface PermissionDefinition {
   id: string;
@@ -60,6 +61,7 @@ interface ReportConfig {
 })
 export class ConfigParametrosPage implements OnInit {
   private readonly configuracionSistemaService = inject(ConfiguracionSistemaService);
+  private readonly perm = inject(PermissionService);
 
   // Limites para la cantidad de imágenes en detalle
   readonly IMAGENES_MIN = 0;
@@ -67,6 +69,7 @@ export class ConfigParametrosPage implements OnInit {
 
   sectionState: Record<SectionKey, boolean> = {
     permissions: true,
+    profile: false,
     events: false,
     notifications: false,
     recommendations: false,
@@ -75,6 +78,7 @@ export class ConfigParametrosPage implements OnInit {
 
   readonly sectionTitles: Record<SectionKey, string> = {
     permissions: 'Configurar permisos',
+    profile: 'Editar información de perfil',
     events: 'Configurar eventos',
     notifications: 'Configurar notificaciones',
     recommendations: 'Configurar recomendaciones',
@@ -82,6 +86,18 @@ export class ConfigParametrosPage implements OnInit {
   };
 
   permissionDefinitions: PermissionDefinition[] = [];
+  readonly PROFILE_PERMISSION_NAMES = [
+    'Perfil - Editar descripcion',
+    'Perfil - Editar redes sociales'
+  ];
+
+  private normalizeName(s: string): string {
+    return (s || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]+/g, '')
+      .trim();
+  }
 
   userTypes: string[] = [];
   selectedUserType: string | null = null;
@@ -139,6 +155,12 @@ export class ConfigParametrosPage implements OnInit {
     assignment[userType] = value;
   }
 
+  onProfilePermissionToggle(permissionName: string, value: boolean): void {
+    const def = this.permissionDefinitions.find(d => d.name === permissionName);
+    if (!def) return;
+    this.onPermissionToggle(def.id, value);
+  }
+
   onNotificationCheckboxChange(event: { column: TableColumn; row: NotificationConfig; value: boolean }): void {
     const key = event?.column?.key;
     const row = event?.row;
@@ -159,10 +181,26 @@ export class ConfigParametrosPage implements OnInit {
       return [];
     }
 
-    return this.permissionDefinitions.map((permission) => ({
-      ...permission,
-      enabled: this.permissionAssignments[permission.id]?.[userType] ?? false
-    }));
+    const excluded = new Set(this.PROFILE_PERMISSION_NAMES.map(n => this.normalizeName(n)));
+    return this.permissionDefinitions
+      .filter(p => !excluded.has(this.normalizeName(p.name)))
+      .map((permission) => ({
+        ...permission,
+        enabled: this.permissionAssignments[permission.id]?.[userType] ?? false
+      }));
+  }
+
+  get selectedProfilePermissions(): { name: string; enabled: boolean }[] {
+    const userType = this.selectedUserType;
+    if (!userType) return [];
+
+    return this.PROFILE_PERMISSION_NAMES
+      .map(name => {
+        const norm = this.normalizeName(name);
+        const def = this.permissionDefinitions.find(d => this.normalizeName(d.name) === norm);
+        const enabled = def ? (this.permissionAssignments[def.id]?.[userType] ?? false) : false;
+        return { name, enabled };
+      });
   }
 
   private loadInitialData(): void {
@@ -254,6 +292,8 @@ export class ConfigParametrosPage implements OnInit {
 
     try {
       await firstValueFrom(this.configuracionSistemaService.guardarConfiguraciones(payload));
+      // Refrescar permisos del usuario actual para reflejar cambios sin F5
+      try { this.perm.loadMine(); } catch {}
 
       await Swal.fire({
         icon: 'success',
