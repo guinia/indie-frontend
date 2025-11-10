@@ -71,6 +71,78 @@
     }
   </section>
 
+  <section class="config-section" [class.open]="isSectionOpen('profile')">
+    <button
+      type="button"
+      class="section-toggle"
+      (click)="toggleSection('profile')"
+      [attr.aria-expanded]="isSectionOpen('profile')">
+      <h2 class="section-title">{{ sectionTitles.profile }}</h2>
+      <span class="toggle-icon" [class.open]="isSectionOpen('profile')" aria-hidden="true"></span>
+    </button>
+    @if (isSectionOpen('profile')) {
+      <div class="section-content">
+        <div class="permissions-layout panel-surface">
+          <div class="user-types-column">
+            <h3 class="subsection-title">Tipos de usuario</h3>
+            @if (loadingUserTypes) {
+              <p class="placeholder-text">Cargando tipos de usuario...</p>
+            } @else {
+              @if (userTypesError) {
+                <p class="placeholder-text">{{ userTypesError }}</p>
+              } @else {
+                @if (!userTypes.length) {
+                  <p class="placeholder-text">No hay tipos de usuario disponibles.</p>
+                } @else {
+                  <div class="user-types-list">
+                    @for (userType of userTypes; track userType) {
+                      <button
+                        type="button"
+                        class="user-type-item"
+                        [class.active]="userType === selectedUserType"
+                        (click)="selectUserType(userType)">
+                        {{ userType }}
+                      </button>
+                    }
+                  </div>
+                }
+              }
+            }
+          </div>
+          <div class="permission-details-column">
+            <h3 class="subsection-title">
+              @if (selectedUserType) {
+                Edición de perfil para {{ selectedUserType }}
+              } @else {
+                Edición de perfil
+              }
+            </h3>
+            @if (selectedUserType) {
+              <div class="permission-list">
+                @for (permission of selectedProfilePermissions; track permission.name) {
+                  <div class="permission-row">
+                    <span class="permission-label">{{ permission.name }}</span>
+                    <app-form-checkbox
+                      label=""
+                      [checked]="permission.enabled"
+                      (checkedChange)="onProfilePermissionToggle(permission.name, $event)">
+                    </app-form-checkbox>
+                  </div>
+                }
+              </div>
+            } @else {
+              @if (userTypesError) {
+                <p class="placeholder-text">{{ userTypesError }}</p>
+              } @else {
+                <p class="placeholder-text">Selecciona un tipo de usuario para ver sus permisos.</p>
+              }
+            }
+          </div>
+        </div>
+      </div>
+    }
+  </section>
+
   <section class="config-section" [class.open]="isSectionOpen('events')">
     <button
       type="button"

@@ -480,13 +480,14 @@ export class DatosPersonales implements OnInit {
         error: () => this.popupService.show('No se pudo agregar la ubicacion')
       });
     };
-    if ((seleccion.lat == null || seleccion.lon == null) && seleccion.placeId) {
-      this.autoService.resolverLatLonDePlace(seleccion.placeId).then((pos) => {
-        hacerCreate(pos?.lat, pos?.lon);
-      }).catch(() => hacerCreate());
-    } else {
-      hacerCreate(seleccion.lat, seleccion.lon);
-    }
+    // Geocodificar SIEMPRE el texto final para respetar altura (4000, etc.)
+    this.autoService.geocodeAddress(texto, 'ar')
+      .then((pos) => {
+        hacerCreate(pos?.lat ?? seleccion.lat, pos?.lon ?? seleccion.lon);
+      })
+      .catch(() => {
+        hacerCreate(seleccion.lat, seleccion.lon);
+      });
   }
 
   cargarUbicaciones() {
@@ -552,13 +553,12 @@ export class DatosPersonales implements OnInit {
         error: () => this.popupService.show('No se pudo actualizar la ubicacion')
       });
     };
-    if ((sel.lat == null || sel.lon == null) && sel.placeId) {
-      this.autoService.resolverLatLonDePlace(sel.placeId).then((pos) => {
-        realizarUpdate(pos?.lat, pos?.lon);
-      }).catch(() => realizarUpdate());
-    } else {
-      realizarUpdate(sel.lat, sel.lon);
-    }
+    // Geocodificar el texto editado para obtener lat/lon precisos de la altura
+    this.autoService.geocodeAddress(text, 'ar')
+      .then((pos) => {
+        realizarUpdate(pos?.lat ?? sel.lat, pos?.lon ?? sel.lon);
+      })
+      .catch(() => realizarUpdate(sel.lat, sel.lon));
   }
 
   eliminarUbicacion(u: Ubicacion) {
