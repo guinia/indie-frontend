@@ -2,9 +2,9 @@
 
 $purple-primary: #9747ff;
 $purple-dark: #0e0517;
-$purple-light: #bb86fc;
+$purple-light: #c567ff;
 $bg-dark: #1a1a1a;
-$bg-card: #2d2d2d;
+$bg-card: #483186;
 $text-light: #ffffff;
 $text-muted: #d0c8dd;
 $danger-color: #ff4757;
@@ -21,6 +21,7 @@ $danger-color: #ff4757;
   display: flex;
   flex-direction: column;
   gap: 2rem;
+  
 
   .sr-only {
     position: absolute;
@@ -40,6 +41,7 @@ $danger-color: #ff4757;
   align-items: center;
   gap: 1.5rem;
   flex-wrap: wrap;
+  
 
   .profile-image {
     width: 140px;
@@ -48,7 +50,7 @@ $danger-color: #ff4757;
     background-color: $bg-card;
     background-size: cover;
     background-position: center;
-    border: 3px solid $purple-primary;
+    border: 3px solid #C567FF;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -66,6 +68,8 @@ $danger-color: #ff4757;
 
     .btn {
       min-width: 150px;
+      background-color: #C567FF;
+      border-color: #C567FF;
     }
 
     .btn-outline {
@@ -133,7 +137,7 @@ $danger-color: #ff4757;
       .mdc-text-field--focused .mdc-notched-outline__trailing { border-color: $purple-primary; }
 
       // fondo y texto para que combine con inputs nativos
-      .mdc-text-field { background-color: #312f3b; color: $text-light; }
+      .mdc-text-field { background-color: #301c4e; color: $text-light; }
       .mdc-text-field__input { color: $text-light; }
 
       // select colors
@@ -153,13 +157,11 @@ $danger-color: #ff4757;
     h2 {
       font-size: 1.35rem;
       font-weight: 600;
-      color: $purple-light;
       margin: 0;
     }
 
     .section-helper {
       font-size: 0.95rem;
-      color: $text-muted;
       margin: 0;
     }
   }
@@ -221,8 +223,8 @@ $danger-color: #ff4757;
 
     .form-control {
       border-radius: 8px;
-      border: 1px solid #444;
-      background-color: #312f3b;
+      border: 1px solid #301c4e;
+      background-color: #301c4e;
       color: $text-light;
       padding: 0.75rem 1rem;
       font-size: 1rem;
@@ -292,7 +294,7 @@ $danger-color: #ff4757;
         top: 50%;
         right: 0.65rem;
         transform: translateY(-50%);
-        background: #312f3b;
+        background: #301c4e;
         border: 1px solid #555;
         color: $text-muted;
         cursor: pointer;
@@ -367,11 +369,13 @@ $danger-color: #ff4757;
     .btn {
       min-width: 160px;
       font-weight: 600;
+      background-color: #C567FF;
+      border-color: #C567FF;
     }
 
     .btn-outline {
       background: transparent;
-      border: 1px solid #555;
+      border: 1px solid #C567FF;
       color: $text-light;
 
       &:hover {
@@ -397,7 +401,6 @@ $danger-color: #ff4757;
 
   p {
     margin: 0;
-    color: $text-muted;
   }
 
   .btn-danger {

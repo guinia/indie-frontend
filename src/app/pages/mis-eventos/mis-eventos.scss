@@ -1,6 +1,6 @@
 @use "sass:color";
-$dark-background: #;
-$purple-light: #9747ff;
+$dark-background: #0e0517;
+$purple-light: #483186;
 $light-text: #ffffff;
 
 .mis-eventos-container {
@@ -8,8 +8,7 @@ $light-text: #ffffff;
   max-width: 1200px;
   margin: 24px auto;
   background: #483186;
-  border-radius: 16px;
-  
+  border-radius: 10px;
   
   .section-header {
     text-align: center;
@@ -37,9 +36,9 @@ $light-text: #ffffff;
     
     button {
       padding: 0.75rem 1.5rem;
-      background-color: color.adjust($dark-background, $lightness: 5%);
+      background-color: #483186;
       color: $light-text;
-      border: 1px solid #2c1e3d;
+      border: 1px solid #c567ff;
       border-radius: 5px;
       font-weight: 600;
       font-size: 0.9rem;
@@ -47,15 +46,15 @@ $light-text: #ffffff;
       cursor: pointer;
       
       &:hover {
-        background-color: color.adjust($dark-background, $lightness: 8%);
+        background-color: #c567ff
       }
       
       &.active {
-        background-color: $purple-light;
-        border-color: $purple-light;
+        background-color: #c567ff;
+        border-color: #c567ff;
         
         &:hover {
-          background-color: color.adjust($purple-light, $lightness: -5%);
+          background-color: #c567ff
         }
       }
     }
@@ -154,7 +153,7 @@ $light-text: #ffffff;
       border-radius: 10px;
       
       p {
-        color: #c0b8cc;
+        color: #ffffff;
         font-size: 1.1rem;
       }
     }

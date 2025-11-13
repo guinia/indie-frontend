@@ -1,5 +1,7 @@
 <div class="datos-personales-container">
-  <header class="profile-header">
+
+  <form [formGroup]="profileForm" (ngSubmit)="saveChanges()" class="profile-form">
+    <header class="profile-header">
     <div class="profile-image" [style.background-image]="profileImageUrl ? 'url(' + profileImageUrl + ')' : ''">
       @if (!profileImageUrl) {
         <span>{{ getUserInitials() }}</span>
@@ -13,10 +15,8 @@
       <input type="file" #fileInput (change)="onImageSelected($event)" accept="image/*" hidden>
     </div>
   </header>
-
-  <form [formGroup]="profileForm" (ngSubmit)="saveChanges()" class="profile-form">
     <section class="form-section">
-      <h2>Informacion basica</h2>
+      <h2>Información básica</h2>
       <div class="section-grid">
         <div class="form-field">
           <label for="nombreUsuario">Nombre de usuario</label>
@@ -128,7 +128,7 @@
               }
             </div>
           } @else {
-            <p class="helper-text">Anade una o mas ubicaciones para que otros puedan encontrarte.</p>
+            <p class="helper-text">Añade una o más ubicaciones para que otros puedan encontrarte.</p>
           }
         </div>
         }
@@ -140,7 +140,7 @@
       <h2>Sobre ti</h2>
       <div class="section-grid">
         <div class="form-field form-field--full">
-          <label for="descripcionUsuario">Descripcion</label>
+          <label for="descripcionUsuario">Descripción</label>
           <textarea
             id="descripcionUsuario"
             rows="5"
@@ -214,7 +214,7 @@
   <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" class="profile-form">
   <section class="form-section">
       <h2>Seguridad</h2>
-      <p class="section-helper">Completa los campos solo si deseas actualizar tu contraseña.</p>
+      <p class="section-helper">Completa los campos sólo si deseas actualizar tu contraseña.</p>
       <div class="section-grid section-grid--three">
         <div class="form-field">
           <label for="currentPassword">Contraseña actual</label>
@@ -246,7 +246,7 @@
         </div>
 
         <div class="form-field">
-          <label for="newPassword">Nueva contrasena</label>
+          <label for="newPassword">Nueva contraseña</label>
           <div class="password-input">
             <span class="password-icon" aria-hidden="true"></span>
             <input
@@ -275,7 +275,7 @@
         </div>
 
         <div class="form-field">
-          <label for="confirmPassword">Confirmar nueva contrasena</label>
+          <label for="confirmPassword">Confirmar nueva contraseña</label>
           <div class="password-input">
             <span class="password-icon" aria-hidden="true"></span>
             <input
@@ -305,14 +305,14 @@
       </div>
     </section>
     <div class="form-actions">
-      <button type="submit" class="btn btn-primary" [disabled]="passwordForm.invalid">Actualizar contrasena</button>
+      <button type="submit" class="btn btn-primary" [disabled]="passwordForm.invalid">Actualizar contraseña</button>
       <button type="button" class="btn btn-outline" (click)="resetForm('Password')">Cancelar</button>
     </div>
     </form>
 
   <section class="delete-account">
     <h2>Eliminar cuenta</h2>
-    <p>Esta accion es irreversible y eliminara todos tus datos y contenido.</p>
+    <p>Esta acción es irreversible y eliminará todos tus datos y contenido.</p>
     <button type="button" class="btn btn-danger" (click)="showDeleteConfirmation()">Eliminar mi cuenta</button>
   </section>
 
@@ -320,7 +320,7 @@
     <div class="modal-backdrop">
       <div class="modal-content">
         <h2>Estas seguro?</h2>
-        <p>Esta accion eliminara permanentemente tu cuenta y todo tu contenido. No podras recuperarla.</p>
+        <p>Esta acción eliminará permanentemente tu cuenta y todo tu contenido. No podrás recuperarla.</p>
         <div class="modal-actions">
           <button class="btn btn-danger" type="button" (click)="deleteAccount()">Si, eliminar mi cuenta</button>
           <button class="btn btn-outline" type="button" (click)="cancelDelete()">Cancelar</button>

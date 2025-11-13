@@ -8,7 +8,7 @@
 /* Sidebar */
 .sidebar {
   width: 220px;
-  background: #111;
+  background: #301c4e;
   padding: 20px;
   display: flex;
   flex-direction: column;
@@ -17,7 +17,6 @@
 .sidebar .logo {
   font-size: 1.5rem;
   margin-bottom: 2rem;
-  color: #bb86fc;
 }
 
 .sidebar ul {
@@ -38,13 +37,13 @@
 
 .sidebar a:hover,
 .sidebar a.active {
-  color: #bb86fc;
+  color: #C567FF;
 }
 
 /* Área principal */
 .main-content {
   flex: 1;
   padding: 20px;
-  background: #222;
+  background: #e2b4ff;
   overflow-y: auto;
 }
