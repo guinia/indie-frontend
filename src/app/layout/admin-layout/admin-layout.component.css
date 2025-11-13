@@ -1,13 +1,13 @@
 
 .admin-layout {
-  background: #1E1624;
+  background: #eee4f6;
   min-height: 100vh;
   font-family: 'poppins', sans-serif;
   color: #ffffff;
 }
 
 .admin-header {
-  background: #261C38;
+  background: #b18cf5;
   padding: 16px 24px;
   border-bottom: 1px solid #3a3d5c;
 }
