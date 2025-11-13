@@ -9,10 +9,10 @@
   }
 
   &__form {
-    border: 1px solid #e5e7eb;
+    border: 1px solid #1e1624;
     border-radius: 12px;
     padding: 0.75rem;
-    background: #fff;
+    background: #1e1624;
     margin-bottom: 1rem;
   }
 
@@ -78,9 +78,9 @@
   grid-template-columns: 40px 1fr;
   gap: 0.75rem;
   padding: 0.75rem;
-  border: 1px solid #e5e7eb;
+  border: 1px solid #1e1624;
   border-radius: 12px;
-  background: #fff;
+  background: #1e1624;
 
   &__avatar {
     width: 40px;
@@ -109,7 +109,7 @@
   }
 
   &__meta {
-    color: #374151;
+    color: #fbeffc;
     font-size: 0.95rem;
   }
 
@@ -118,14 +118,14 @@
   }
 
   &__date {
-    color: #6b7280;
+    color: #fbeffc;
     margin-left: 0.25rem;
     font-size: 0.875rem;
   }
 
   &__text {
     margin: 0.25rem 0 0 0;
-    color: #111827;
+    color: #fbeffc;
     line-height: 1.4;
     white-space: pre-wrap;
     word-break: break-word;
@@ -174,7 +174,7 @@
 }
 
 // Modo oscuro opcional (si tenés tema)
-@media (prefers-color-scheme: dark) {
+/*@media (prefers-color-scheme: white) {
   .comments__form,
   .comment {
     background: #0b0b0c;
@@ -195,7 +195,7 @@
   .comment__meta { color: #d1d5db; }
   .comment__avatar { background: #111827; color: #9ca3af; }
 }
-
+*/
 .comments__list {
   display: flex;
   flex-direction: column;
