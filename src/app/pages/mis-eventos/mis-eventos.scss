@@ -1,12 +1,15 @@
 @use "sass:color";
-$dark-background: #0e0517;
+$dark-background: #;
 $purple-light: #9747ff;
 $light-text: #ffffff;
 
 .mis-eventos-container {
   padding: 2rem;
   max-width: 1200px;
-  margin: 0 auto;
+  margin: 24px auto;
+  background: #483186;
+  border-radius: 16px;
+  
   
   .section-header {
     text-align: center;
