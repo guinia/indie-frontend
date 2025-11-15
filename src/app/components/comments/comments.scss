@@ -21,7 +21,7 @@
     resize: vertical;
     min-height: 80px;
     padding: 0.625rem 0.75rem;
-    border: 1px solid #d1d5db;
+    border: 1px solid #c567ff;
     border-radius: 10px;
     outline: none;
 
@@ -45,7 +45,7 @@
 
     .error {
       color: #b91c1c;
-      font-size: 0.875rem;
+      font-size: 0.99rem;
     }
   }
 
@@ -67,8 +67,9 @@
 
   &__loading,
   &__empty {
-    color: #6b7280;
-    font-size: 0.95rem;
+    color: #ffff;
+    opacity: 80%;
+    font-size: 0.98rem;
   }
 }
 
@@ -155,7 +156,7 @@
 // Botón
 .btn {
   padding: 0.5rem 0.9rem;
-  border: none;
+  border: none ;
   border-radius: 10px;
   background: #483186;
   color: white;
