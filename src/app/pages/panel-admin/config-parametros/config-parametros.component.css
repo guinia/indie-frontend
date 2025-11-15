@@ -1,5 +1,8 @@
 ﻿.config-page {
-  padding: 24px;
+  margin: 24px;
+  background-color: #483186;
+  border-radius: 8px;
+  padding: 0px 24px;
 }
 
 .config-section {
@@ -16,17 +19,12 @@
   padding: 18px 0;
   background: transparent;
   border: none;
-  color: #ffffff;
+  color: #fff;
   display: flex;
   align-items: center;
   justify-content: space-between;
   cursor: pointer;
   gap: 12px;
-}
-
-.section-toggle:hover .section-title,
-.section-toggle:focus-visible .section-title {
-  color: #C567FF;
 }
 
 .section-title {
@@ -38,8 +36,8 @@
 .toggle-icon {
   width: 10px;
   height: 10px;
-  border-right: 2px solid #C567FF;
-  border-bottom: 2px solid #C567FF;
+  border-right: 2px solid #fff;
+  border-bottom: 2px solid #fff;
   transform: rotate(45deg);
   transition: transform 0.2s ease;
 }
@@ -55,7 +53,7 @@
 .subsection-title {
   font-size: 14px;
   font-weight: 600;
-  color: #C567FF;
+  color: #fff;
   text-transform: uppercase;
   letter-spacing: 0.02em;
   margin-bottom: 16px;
@@ -68,10 +66,10 @@
 }
 
 .panel-surface {
-  border: 1px solid #2C2048;
+  border: 2px solid #2C2048;
   border-radius: 10px;
   padding: 20px;
-  background: #261C38;
+  background: #483186;
 }
 
 .permissions-layout {
@@ -94,9 +92,9 @@
 }
 
 .user-type-item {
-  background: #261C38;
+  background: #301c4e;
   color: #e4dcff;
-  border: 1px solid #2C2048;
+  border: 1px solid #301c4e;
   border-radius: 6px;
   padding: 10px 14px;
   text-align: left;
@@ -110,8 +108,8 @@
 }
 
 .user-type-item.active {
-  background: #C567FF;
-  color: #0f0f18;
+  background: #301c4e;
+  color: #fff;
   font-weight: 600;
   border-color: #C567FF;
 }
@@ -130,7 +128,7 @@
   border: 1px solid #2C2048;
   border-radius: 6px;
   padding: 12px 16px;
-  background: #261C38;
+  background: #301c4e;
 }
 
 .permission-label {
@@ -153,7 +151,7 @@
   border: 1px solid #2C2048;
   border-radius: 8px;
   padding: 18px;
-  background: #261C38;
+  background: #301c4e;
 }
 
 .config-item {
@@ -241,7 +239,7 @@
   display: flex;
   justify-content: flex-end;
   padding: 16px 24px;
-  background: #2C2048;
+  background: #301c4e;
 }
 
 .save-section app-form-button ::ng-deep button.btn-primary {

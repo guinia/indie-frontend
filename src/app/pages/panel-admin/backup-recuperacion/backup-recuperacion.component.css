@@ -1,10 +1,10 @@
 .backup-container {
-  width: 100%;
+  background-color: #483186;
+  border-radius: 12px;
+  margin: 24px;
 }
 
 .backup-section {
-  background: #1e1624;
-  border-radius: 12px;
   padding: 24px 24px 0px 24px;
 }
 

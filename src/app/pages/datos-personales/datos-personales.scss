@@ -9,10 +9,6 @@ $text-light: #ffffff;
 $text-muted: #d0c8dd;
 $danger-color: #ff4757;
 
-::ng-deep .form-control::placeholder {
-  color: #ffffff !important;
-}
-
 .datos-personales-container {
   max-width: 960px;
   margin: 0 auto;
@@ -190,6 +186,10 @@ $danger-color: #ff4757;
       color: $text-light;
     }
 
+    ::placeholder {
+      color: #ffffff !important;
+    }
+    
     .input-with-icon {
       position: relative;
       

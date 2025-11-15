@@ -29,7 +29,7 @@ app-pagination {
 }
 
 .add-user-button {
-  background-color: #C567FF;
+  background-color: #483186;
   color: white;
   border: none;
   padding: 10px 20px;
@@ -55,7 +55,7 @@ app-pagination {
 }
 
 .modal-panel {
-  background: #261C38;   /* o el color que uses en la app */
+  background: #483186;   /* o el color que uses en la app */
   border-radius: 12px;
   padding: 24px;
   min-width: 360px;
@@ -72,7 +72,7 @@ app-pagination {
 }
 
 ::ng-deep .form-select {
-  background: #2C2048 !important;
+  background: #301c4e !important;
   border: 0px !important;
 }
 
@@ -89,7 +89,7 @@ app-pagination {
 }
 
 ::ng-deep .form-input {
-  background: #2C2048 !important;
+  background: #301c4e !important;
   border: 0px !important;
 }
 
