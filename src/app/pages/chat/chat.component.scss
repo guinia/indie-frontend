@@ -7,7 +7,8 @@
 .sidebar {
   width: 300px;
   padding: 12px;
-  background: var(--color-background-card);
+  margin: 16px;
+  background: #483186;
   border: 1px solid var(--color-border);
   border-radius: 12px;
   height: 70vh;
@@ -16,7 +17,7 @@
   > button {
     width: 100%;
     margin-bottom: 10px;
-    background: var(--color-primary);
+    background: #c567ff;
     color: #fff;
     border: 0;
     border-radius: 10px;
@@ -24,8 +25,6 @@
     font-weight: 600;
     cursor: pointer;
     transition: background-color .15s ease;
-
-    &:hover { background: var(--color-primary-dark); }
     &:active { transform: translateY(1px); }
   }
 
@@ -62,10 +61,11 @@
   display: flex;
   flex-direction: column;
   height: 70vh;
-  background: var(--color-background-card);
+  background: #483186;
+  margin: 16px 16px 16px 0;
   border: 1px solid var(--color-border);
   border-radius: 12px;
-  padding: 12px;
+  padding: 12px 12px 0px 0px;
   overflow-y: auto;
 }
 
@@ -109,8 +109,8 @@
 .day-separator {
   align-self: center;
   font-size: 0.8rem;
-  color: var(--color-text-muted);
-  background: #201827;
+  color: #fff;
+  background: #301c4e;
   border: 1px solid var(--color-border-light);
   border-radius: 999px;
   padding: 4px 10px;
@@ -166,7 +166,7 @@
 
   &.me {
     .text {
-      background: var(--color-primary);
+      background: #c567ff;
       color: #fff;
       border-color: transparent;
       border-radius: 12px 12px 0 12px;
@@ -188,18 +188,15 @@ form {
   display: flex;
   gap: 8px;
   padding: 8px;
-  border-top: 1px solid var(--color-border-light);
-  border-radius: 8px;
   position: sticky;
   bottom: 0;
-  background: rgba(20, 1, 31, 0.774);
   z-index: 1;
 
   input {
     flex: 1;
-    background: #2a2330;
+    background: #301c4e;
     color: var(--color-text-primary);
-    border: 1px solid var(--color-border);
+    border: 0px solid var(--color-border);
     border-radius: 10px;
     padding: 10px 12px;
     outline: none;
@@ -239,28 +236,24 @@ form {
 // Estilos para el formulario de chat normal
 .chat-form {
   margin-top: auto;
+  background-color: #483186;
   display: flex;
   gap: 8px;
-  padding: 8px;
-  border-top: 1px solid var(--color-border-light);
-  border-radius: 8px;
+  padding: 8px 0px 8px 8px;
   position: sticky;
   bottom: 0;
-  background: rgba(20, 1, 31, 0.774);
   z-index: 1;
 
   .message-input {
     flex: 1;
-    background: #2a2330;
-    color: var(--color-text-primary);
-    border: 1px solid var(--color-border);
+    background: #301c4e;
     border-radius: 10px;
     padding: 10px 12px;
     outline: none;
   }
 
   .send-button {
-    background: var(--color-primary);
+    background: #c567ff;
     color: #fff;
     border: 0;
     border-radius: 10px;

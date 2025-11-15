@@ -6,7 +6,7 @@
 }
 
 thead {
-  background: #2C2048;
+  background: #5232a8;
 }
 
 .table-filters {
@@ -256,7 +256,7 @@ td > * { min-width: 0; }
 }
 
 tbody{
-  background-color: #261C38;
+  background-color: #483186;
 }
 
 .icon-btn { /* botón transparente que “es” el ícono */

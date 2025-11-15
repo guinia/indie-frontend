@@ -1,7 +1,7 @@
 :host {
---pg-btn-bg: #1E1624; 
+--pg-btn-bg: #483186; 
 --pg-btn-bg-hover: #352a42;
---pg-btn-border: #C567FF;
+--pg-btn-border: #483186;
 --pg-btn-text: #eae6f5;
 --pg-disabled: #7a6f8c;
 }
@@ -43,7 +43,7 @@ user-select: none;
 
 /* Hover / active / focus */
 .pagination button:hover{
-border-color: #a855f7;
+border-color: #483186;
 }
 
 .pagination button:active{
@@ -65,5 +65,5 @@ filter: grayscale(.2);
 .pagination button > svg{
 width: 16px;
 height: 16px;
-background-color: #1E1624;
+background-color: #483186;
 }

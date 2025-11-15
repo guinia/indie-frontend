@@ -54,7 +54,7 @@ $error-color: #ef4444;
 // Mixin para panel derecho con formulario
 @mixin right-panel {
   flex: 1;
-  background: $dark-bg;
+  background: #301c4e;
   display: flex;
   flex-direction: column;
   align-items: center;

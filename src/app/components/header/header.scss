@@ -76,11 +76,6 @@ form.d-flex {
   box-shadow: none;
 }
 
-.navbar input.form-control::placeholder,
-.navbar .form-control::placeholder {
-  color: rgba(38,28,56,0.55);
-}
-
 .navbar input.form-control:focus,
 .navbar .form-control:focus {
   outline: none;

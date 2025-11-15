@@ -175,12 +175,8 @@
 }
 
 .btn-secondary {
-  background: #3a3d5c;
+  background: #301c4e;
   color: #ffffff;
-}
-
-.btn-secondary:hover:not(:disabled) {
-  background: #4a4d6c;
 }
 
 .btn-danger {
