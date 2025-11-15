@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { EventDetailModalComponent } from '../../components/event-detail-modal/event-detail-modal';
 import { EventoService } from '../../services/evento.service';
@@ -10,6 +10,7 @@ import { ColaboradoresService } from '../../services/colaboradores.service';
 import { ColaboracionApiService } from '../../core/services/colaboracion-api.service';
 import Swal from 'sweetalert2';
 import { Usuario } from '../../core/models/usuario.model';
+import { NavigationHistoryService } from '../../services/navigation-history.service';
 
 @Component({
   selector: 'app-evento-detalle',
@@ -126,12 +127,14 @@ export class EventoDetalleComponent implements OnInit {
   constructor(
     private route: ActivatedRoute,
     private router: Router,
+    private location: Location,
     private eventoService: EventoService,
     private archivoEventoService: ArchivoEventoService,
     private userService: UserService,
     private interesService: InteresService,
     private colaboradoresService: ColaboradoresService,
-    private colabApi: ColaboracionApiService
+    private colabApi: ColaboracionApiService,
+    private navigationHistory: NavigationHistoryService
   ) {}
 
   ngOnInit(): void {
@@ -445,6 +448,18 @@ export class EventoDetalleComponent implements OnInit {
   }
 
   volverAtras(): void {
+    const previousUrl = this.navigationHistory.getPreviousUrl();
+
+    if (previousUrl && previousUrl !== this.router.url) {
+      this.router.navigateByUrl(previousUrl);
+      return;
+    }
+
+    if (window.history.length > 1) {
+      this.location.back();
+      return;
+    }
+
     this.router.navigate(['/eventos']);
   }
 

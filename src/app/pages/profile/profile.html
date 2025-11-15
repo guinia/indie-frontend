@@ -101,20 +101,6 @@
           }
         </div>
 
-        <div class="social-icons">
-          @if (perfil?.instagramUsuario) {
-            <a [href]="perfil?.instagramUsuario" target="_blank" rel="noopener"><i class="bi bi-instagram"></i></a>
-          }
-          @if (perfil?.youtubeUsuario) {
-            <a [href]="perfil?.youtubeUsuario" target="_blank" rel="noopener"><i class="bi bi-youtube"></i></a>
-          }
-          @if (perfil?.spotifyUsuario) {
-            <a [href]="perfil?.spotifyUsuario" target="_blank" rel="noopener"><i class="bi bi-spotify"></i></a>
-          }
-          @if (perfil?.sitioWeb) {
-            <a [href]="perfil?.sitioWeb" target="_blank" rel="noopener"><i class="bi bi-globe"></i></a>
-          }
-        </div>
       </div>
     </div>
 
@@ -143,9 +129,6 @@
     <div class="meta">
       <h4>Información</h4>
       <ul>
-        @if (tipoUsuarioDisplay) {
-          <li><strong>Tipo:</strong> {{ tipoUsuarioDisplay }}</li>
-        }
         @if (perfil?.emailUsuario) {
           <li><strong>Email:</strong> {{ perfil?.emailUsuario }}</li>
         }
@@ -153,6 +136,50 @@
           <li><strong>Sitio:</strong> <a [href]="perfil?.sitioWeb" target="_blank" rel="noopener">{{ perfil?.sitioWeb }}</a></li>
         }
       </ul>
+      @if (perfil?.instagramUsuario || perfil?.youtubeUsuario || perfil?.spotifyUsuario || perfil?.sitioWeb) {
+        <div class="profile-social-links" aria-label="Redes sociales">
+          @if (perfil?.instagramUsuario) {
+            <a
+              class="social-link instagram"
+              [href]="perfil?.instagramUsuario"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Instagram">
+              <i class="bi bi-instagram"></i>
+            </a>
+          }
+          @if (perfil?.youtubeUsuario) {
+            <a
+              class="social-link youtube"
+              [href]="perfil?.youtubeUsuario"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="YouTube">
+              <i class="bi bi-youtube"></i>
+            </a>
+          }
+          @if (perfil?.spotifyUsuario) {
+            <a
+              class="social-link spotify"
+              [href]="perfil?.spotifyUsuario"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Spotify">
+              <i class="bi bi-spotify"></i>
+            </a>
+          }
+          @if (perfil?.sitioWeb) {
+            <a
+              class="social-link website"
+              [href]="perfil?.sitioWeb"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Sitio web">
+              <i class="bi bi-globe"></i>
+            </a>
+          }
+        </div>
+      }
     </div>
   </section>
 

@@ -235,6 +235,34 @@ $dark-background: #0e0517;
     .meta li { margin: 4px 0; }
     .meta a { color: #cfa8ff; text-decoration: none; }
     .meta a:hover { text-decoration: underline; }
+
+    .profile-social-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+      padding-left: 18px;
+    }
+
+    .profile-social-links .social-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      color: #fbeffc;
+      background: rgba(0, 0, 0, 0.15);
+      transition: transform 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+      text-decoration: none;
+    }
+
+    .profile-social-links .social-link:hover {
+      transform: translateY(-2px);
+      border-color: #c567ff;
+      color: #ffffff;
+    }
   }
 
   .profile-calendar {
