@@ -5,6 +5,8 @@
   max-width: 800px;
   margin: 0 auto;
   padding: 1rem;
+  background-color: #483186;
+  border-radius: 16px; 
 
   .filters-container {
     display: flex;
@@ -55,17 +57,17 @@
         }
 
         &.active {
-          background: $color-primary;
+          background: #c567ff;
           font-weight: 500;
         }
 
         &.mark-all {
           background: transparent;
-          border: 1px solid rgba(255, 255, 255, 0.3);
+          border: 1px solid #c567ff;
           
           &:hover {
-            border-color: $color-primary;
-            color: $color-primary;
+            border-color: #c567ff;
+            color: #c567ff;
           }
         }
       }
@@ -155,7 +157,7 @@
     .switch input { opacity: 0; width: 0; height: 0; }
     .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(255,255,255,0.2); transition: .2s; }
     .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .2s; border-radius: 50%; }
-    input:checked + .slider { background-color: $color-primary; }
+    input:checked + .slider { background-color: #c567ff }
     input:checked + .slider:before { transform: translateX(20px); }
     .slider.round { border-radius: 24px; }
 
@@ -164,7 +166,7 @@
       background: transparent;
       border: 1px solid rgba(255, 255, 255, 0.3);
       color: $color-white;
-      border-radius: 20px;
+      border-radius: 8px;
       padding: 0.45rem 1rem;
       font-size: 0.9rem;
       cursor: pointer;
@@ -176,8 +178,8 @@
       }
 
       &.primary:not([disabled]) {
-        background: $color-primary;
-        border-color: $color-primary;
+        background: #c567ff;
+        border-color: #c567ff;
         color: #fff;
       }
 
@@ -198,7 +200,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      color: $color-white;
+      color: #c567ff;
       opacity: 0.6;
       min-height: 200px;
       text-align: center;

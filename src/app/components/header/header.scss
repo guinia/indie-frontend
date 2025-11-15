@@ -70,8 +70,8 @@ form.d-flex {
 /* Barra de búsqueda: fondo claro especificado por el diseño */
 .navbar input.form-control,
 .navbar .form-control {
-  background-color: #fbeffc;
-  color: #261C38; /* texto oscuro para contraste */
+  background-color: #ffff;
+  color: #301c4e; /* texto oscuro para contraste */
   border: 1px solid rgba(38,28,56,0.08);
   box-shadow: none;
 }
@@ -136,7 +136,7 @@ form.d-flex {
 }
 
 .user-type {
-  color: #fbeffc;
+  color: #ffff;
   background: rgba(108, 63, 157, 0.12);
   border: 1px solid rgba(197,103,255,0.18);
   padding: 8px 12px;
@@ -160,14 +160,14 @@ form.d-flex {
 
   &:hover {
     background: #483186;
-    color: #ffffff;
+    color: #ffff;
     border-color: rgba(197,103,255,0.45);
     box-shadow: 0 0 0 2px rgba(197,103,255,0.15) inset;
   }
 
   &.active {
     background: linear-gradient(90deg, #8d3cff, #c567ff);
-    color: #ffffff;
+    color: #ffff;
     border-color: transparent;
   }
 }
@@ -181,7 +181,7 @@ form.d-flex {
   width: 360px;
   max-height: 60vh;
   overflow: auto;
-  background: #2b2233;
+  background: #301c4e;
   border: 1px solid rgba(197,103,255,0.3);
   border-radius: 10px;
   box-shadow: 0 12px 40px rgba(0,0,0,.35);

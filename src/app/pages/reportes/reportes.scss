@@ -7,23 +7,26 @@
   padding: 1.5rem;
   color: $color-white;
   min-height: 100vh;
+  background-color: #483186;
+  border-radius: 16px;  
 
   // Header section
   .header-section {
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
-    margin-bottom: 2rem;
+    margin-bottom: 2rem;  
 
     h1 {
       margin: 0;
       font-weight: 600;
       font-size: 2rem;
-      background: linear-gradient(135deg, #c567ff 0%, #8a4fff 100%);
+      background: linear-gradient(135deg, #c567ff 0%, #e2b4ff 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;
     }
+
 
     // ============ ESTILOS DE EXPORTACIÓN ============
     .export-section {
@@ -66,13 +69,13 @@
         min-width: 280px;
         
         .card {
-          background: rgba(42, 31, 61, 0.95);
+          background: #301c4e ;
           border: 1px solid rgba(196, 103, 255, 0.2);
           border-radius: 1rem;
           overflow: hidden;
           animation: slideDown 0.3s ease;
           box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-          backdrop-filter: blur(20px);
+          backdrop-filter: blur(20px);  
 
           .card-header {
             background: linear-gradient(135deg, rgba(196, 103, 255, 0.1), rgba(138, 79, 255, 0.1));
@@ -160,8 +163,14 @@
         }
 
         option {
-          background-color: #2a1f3d;
+          background-color: #301c4e;
           color: $color-white;
+          border-bottom: 8px;
+          border: #301c4e;
+
+          &:hover {
+            background-color: #c567ff;
+          }
         }
       }
     }
@@ -311,6 +320,8 @@
 
         &:last-child {
           margin-bottom: 0;
+          font-size: 1.1rem;
+          color: #ffff;
         }
       }
     }
@@ -454,11 +465,11 @@
             }
 
             &.seguidores {
-              background: linear-gradient(to top, #9b4dca, #8a2be2);
+              background: linear-gradient(to top, #c567ff, #8a2be2);
             }
 
             &.interesados {
-              background: linear-gradient(to top, #7e57c2, #673ab7);
+              background: linear-gradient(to top, #c567ff, #8a2be2);
             }
 
             .bar-value {
@@ -498,8 +509,8 @@
     }
 
     .subtitle-info {
-      font-size: 0.85rem;
-      color: rgba(255, 255, 255, 0.7);
+      font-size: 0.9rem;
+      color: #ffff;
       margin-bottom: 1.5rem;
       font-style: italic;
     }
@@ -560,7 +571,7 @@
 
           .evento-descripcion {
             font-size: 0.9rem;
-            opacity: 0.8;
+            color: #ffff; 
             margin-bottom: 0.75rem;
             line-height: 1.4;
             display: -webkit-box;
@@ -577,7 +588,7 @@
 
             span {
               font-size: 0.85rem;
-              opacity: 0.7;
+              color: #ffff;
               display: flex;
               align-items: center;
               gap: 0.5rem;
@@ -863,8 +874,8 @@
       }
 
       &.btn-primary {
-        background: linear-gradient(135deg, $color-primary, $color-secondary);
-        border-color: $color-primary;
+        background: linear-gradient(135deg, #c567ff, #8a2be2);
+        border-color: #c567ff;
         color: $color-white;
         
         i {
@@ -872,8 +883,8 @@
         }
 
         &:hover {
-          background: linear-gradient(135deg, $color-primary-dark, $color-secondary-dark);
-          border-color: $color-primary-dark;
+          background: linear-gradient(135deg, #c567ff, #8a2be2);
+          border-color: #c567ff;
           transform: translateY(-2px);
           box-shadow: 0 8px 25px rgba(156, 39, 176, 0.3);
         }
@@ -907,7 +918,7 @@
     }
 
     h3 {
-      background: linear-gradient(135deg, #c567ff 0%, #8a4fff 100%);
+      background: linear-gradient(135deg, #c567ff 0%, #e2b4ff 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;

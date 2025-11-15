@@ -4,7 +4,7 @@
   max-width: 1200px;
   margin: 0 auto;
   padding: 2.5rem 2rem;
-  color: $color-white;
+  color: #301c4e;
 }
 .page-header { margin-bottom: 1rem; }
 
@@ -12,7 +12,7 @@
   display: flex; gap: 0.75rem; flex-wrap: wrap;
   margin-bottom: 1rem;
   input[type="text"], select, input[type="date"] {
-    background: #1e1529; color: $color-white; border: 1px solid rgba(255,255,255,0.1);
+    background: #301c4e; color: $color-white; border: 1px solid rgba(255,255,255,0.1);
     padding: .5rem .6rem; border-radius: 6px;
   }
   .date-range { display: flex; gap: 0.5rem; align-items: center; }

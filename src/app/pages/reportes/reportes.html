@@ -180,19 +180,6 @@
             </button>
           </div>
         </div>
-        @if (!vistaDetalladaDisponible || !vistaMesesDisponible) {
-          <div class="mt-2">
-            <small class="text-muted">
-              <i class="bi bi-info-circle me-1"></i>
-              @if (!vistaDetalladaDisponible) {
-                <span>Vista detallada no disponible para rangos mayores a 30 días.</span>
-              }
-              @if (!vistaMesesDisponible) {
-                <span class="ms-2">Vista por meses no disponible para períodos menores a una semana o mayores a 12 meses.</span>
-              }
-            </small>
-          </div>
-        }
         <hr class="my-3">
       </div>
       
@@ -379,7 +366,6 @@
         <i class="bi bi-graph-up"></i>
         <h3>No hay datos disponibles</h3>
         <p>No se encontraron métricas para el período seleccionado.</p>
-        <p>Intenta seleccionar un período diferente o espera a tener más actividad en tu perfil.</p>
       </div>
     </div>
   }

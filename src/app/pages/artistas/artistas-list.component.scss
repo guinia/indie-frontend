@@ -4,12 +4,12 @@
   max-width: 1200px;
   margin: 0 auto;
   padding: 2.5rem 2rem;
-  color: $color-white;
+  color: #301c4e;
 }
 .filters { display: flex; gap: .75rem; margin-bottom: 1rem; flex-wrap: wrap; }
-.filters input, .filters select { background: #1e1529; color: $color-white; border: 1px solid rgba(255,255,255,.1); padding: .5rem .6rem; border-radius: 6px; }
+.filters input, .filters select { background: #301c4e; color: $color-white; border: 1px solid rgba(255,255,255,.1); padding: .5rem .6rem; border-radius: 6px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: .9rem; }
-.artist-card { background: #231a33; border-radius: 10px; overflow: hidden; box-shadow: 0 5px 15px rgba(0,0,0,.2); }
+.artist-card { background: #301c4e; border-radius: 10px; overflow: hidden; box-shadow: 0 5px 15px rgba(0,0,0,.2); }
 .artist-img { height: 200px; overflow: hidden; }
 .artist-img img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s ease; display: block; }
 .artist-card:hover .artist-img img { transform: scale(1.05); }

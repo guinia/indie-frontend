@@ -1,6 +1,6 @@
 
 .modal-container {
-  background: #301c4e;
+  background: linear-gradient(135deg, #1a0f2e, #2a1446);
   padding: 1.5rem;
   border-radius: 20px;
   width: 800px;
@@ -80,7 +80,7 @@
 }
 
 .btn-primary {
-  background: #C567FF;
+  background: #a34bff;
   color: #fff;
   border: none;
   padding: 0.6rem 1.5rem;
@@ -89,7 +89,7 @@
   cursor: pointer;
 
   &:hover {
-    background: rgb(216, 99, 255);
+    background: #b066ff;
   }
 }
 
@@ -111,8 +111,8 @@
 }
 
 .btn-dark {
-  background: transparent;
-  border: 1PX solid #aaa;
+  background: #000;
+  border: none;
   color: #fff;
   padding: 0.6rem 1.5rem;
   border-radius: 10px;

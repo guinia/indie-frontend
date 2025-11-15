@@ -114,7 +114,7 @@ $dark-background: #0e0517;
         position: absolute;
         top: 100%;
         left: 0;
-        background: #2d3748;
+        background: #483186;
         border: 1px solid #4a5568;
         border-radius: 6px;
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
@@ -455,7 +455,7 @@ $dark-background: #0e0517;
   .blocked-icon,
   .error-icon {
     font-size: 4rem;
-    color: #ff6b6b;
+    color: #301c4e;
     margin-bottom: 20px;
   }
 
@@ -463,13 +463,14 @@ $dark-background: #0e0517;
     margin: 0 0 15px 0;
     font-size: 2rem;
     font-weight: 600;
+    color: #301c4e;
   }
 
   .blocked-message,
   .error-message {
     margin: 0 0 30px 0;
     font-size: 1.1rem;
-    color: rgba(251, 239, 252, 0.8);
+    color: #301c4e;
     max-width: 500px;
     line-height: 1.5;
   }
@@ -511,7 +512,7 @@ $dark-background: #0e0517;
 }
 .btn-chat{
   margin-left:8px;
-  background:#4b4bff;
+  background: #c567ff;
   color:white;
   border:none;
   border-radius:6px;
