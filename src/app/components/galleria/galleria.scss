@@ -2,7 +2,7 @@
 
 .loading { text-align: center; padding: 1rem; opacity: .8; }
 
-.empty { text-align: center; padding: 1.25rem; background: var(--color-background); border: 1px dashed var(--color-border); border-radius: 8px; }
+.empty { text-align: center; padding: 1.25rem; background: #301c4e; border: 1px dashed var(--color-border); border-radius: 8px; }
 .empty .icon { font-size: 2rem; margin-bottom: .25rem; }
 .empty .actions { margin-top: .5rem; }
 .empty .actions { display: grid; gap: .5rem; justify-content: center; }

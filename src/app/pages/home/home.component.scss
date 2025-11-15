@@ -284,8 +284,10 @@ h1, h2, h3, h4, h5, h6 {
 
 // Upcoming Events Section
 .upcoming-events {
-  background-color: #110619;
-  padding: 4rem 0;
+  background-color: #483186;
+  border-radius: 12px;
+  margin: 42px;
+  padding: 2rem 0;
   contain: paint; // Improve scrolling performance
   
   .section-header {
