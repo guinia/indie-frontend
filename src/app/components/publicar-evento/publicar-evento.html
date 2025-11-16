@@ -11,8 +11,9 @@
       </select>
       <button class="btn-secondary" (click)="abrirModalImagen($event)">
         {{ imagenesMax > 0 ? '+ Agregar/gestionar imágenes' : 'Gestionar imágenes' }}
+        <span class="hint-text" style="margin-left:8px; opacity:0.8;">Límite: {{ imagenesMax }}</span>
       </button>
-      <span class="hint-text" style="margin-left:8px; opacity:0.8;">Límite: {{ imagenesMax }}</span>
+      
       </div>
   </header>
 

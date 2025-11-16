@@ -23,6 +23,7 @@ import { EventoService } from '../../services/evento.service';
 import { ArchivoEventoService } from '../../services/archivo-evento.service';
 import { ColaboradoresService } from '../../services/colaboradores.service';
 import { PermissionService } from '../../services/permission.service';
+import { PermissionApiService } from '../../core/services/permission-api.service';
 
 
 interface ProfileEvent {
@@ -87,6 +88,9 @@ export class ProfileComponent implements OnInit, OnDestroy {
   currentIndex: number = 0;
   visibleCount: number = 3;
 
+  // Permisos del usuario dueño del perfil (target)
+  private permisosPerfilTarget: Set<string> = new Set();
+
   
   private popupSub?: Subscription;
   private visibleSub?: Subscription;
@@ -106,8 +110,59 @@ export class ProfileComponent implements OnInit, OnDestroy {
     private eventoService: EventoService,
     private archivoEventoService: ArchivoEventoService,
     private colaboradoresService: ColaboradoresService,
+    private permApi: PermissionApiService,
     public perm: PermissionService
   ) {}
+
+  private normalizePerm(s: string): string {
+    return (s || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]+/g, '')
+      .trim();
+  }
+
+  private cargarPermisosPerfilTarget(userId: string | null | undefined): void {
+    if (!userId) {
+      this.permisosPerfilTarget = new Set();
+      return;
+    }
+    this.permApi.permissionsOf(userId).subscribe({
+      next: (res) => {
+        const names = (res?.permisos || []).map(p => this.normalizePerm(p));
+        this.permisosPerfilTarget = new Set(names);
+      },
+      error: (err) => {
+        console.warn('No se pudieron cargar los permisos del perfil', err);
+        this.permisosPerfilTarget = new Set();
+      }
+    });
+  }
+
+  private perfilTargetTienePermiso(nombre: string): boolean {
+    const key = this.normalizePerm(nombre);
+    return this.permisosPerfilTarget.has(key);
+  }
+
+  get puedeVerUbicaciones(): boolean {
+    if (!this.perfil?.id) return false;
+    return this.perfilTargetTienePermiso('Geolocalizacion');
+  }
+
+  get puedeVerContenidoDigital(): boolean {
+    if (!this.perfil?.id) return false;
+    return this.perfilTargetTienePermiso('Contenido digital');
+  }
+
+  get puedeVerCalendario(): boolean {
+    if (!this.perfil?.id) return false;
+    return this.perfilTargetTienePermiso('Calendario');
+  }
+
+  get puedeVerComentarios(): boolean {
+    if (!this.perfil?.id) return false;
+    return this.perfilTargetTienePermiso('Seccion de comentarios');
+  }
 
   private resolveTipoUsuario(usuario: Usuario | null | undefined): string {
     if (!usuario) return 'Usuario';
@@ -160,6 +215,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
           if (!usernameParam) {
             this.perfil = usuario;
             this.tipoUsuarioDisplay = this.resolveTipoUsuario(usuario);
+            this.cargarPermisosPerfilTarget(this.perfil.id);
           } else if (this.perfil && this.perfil.id === usuario.id) {
             this.perfil = { ...this.perfil, ...usuario };
             this.tipoUsuarioDisplay = this.resolveTipoUsuario(this.perfil);
@@ -190,6 +246,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
           if (this.perfil.id) this.cargarUbicacionesMapa(this.perfil.id);
           if (this.perfil.username) this.cargarEstadisticas(this.perfil.username);
           if (this.perfil.id) this.loadUpcomingEvents();
+          this.cargarPermisosPerfilTarget(this.perfil.id);
         } else {
           this.perfil = {
             id: 'usuario-demo',
@@ -252,7 +309,8 @@ export class ProfileComponent implements OnInit, OnDestroy {
         this.esPerfilPropio = this.usuarioActual?.id === usuario.id;
         this.tipoUsuarioDisplay = this.resolveTipoUsuario(usuario);
         this.cargandoPerfil = false;
-        
+        this.cargarPermisosPerfilTarget(usuario.id);
+
         // Registrar visualización del perfil si no es el perfil propio
         if (!this.esPerfilPropio && usuario.id) {
           this.registrarVisualizacionPerfil(usuario.id);

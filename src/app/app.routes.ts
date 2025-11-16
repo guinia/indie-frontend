@@ -31,7 +31,7 @@ export const routes: Routes = [
     path: '',
     canActivate: [AuthAlertGuard],
     children: [
-      { path: 'profile', component: ProfileComponent, canActivate: [PermissionGuard], data: { permission: 'Perfil publico' } },
+      { path: 'profile', component: ProfileComponent },
       { path: 'profile/:username', component: ProfileComponent },
       {
         path: 'search-results',

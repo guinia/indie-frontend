@@ -5,6 +5,7 @@ import timeGridPlugin from '@fullcalendar/timegrid';
 import interactionPlugin from '@fullcalendar/interaction';
 import esLocale from '@fullcalendar/core/locales/es';
 import { FullCalendarModule } from '@fullcalendar/angular';
+import { Router } from '@angular/router';
 import { CalendarioService } from '../../services/calendario.service';
 import { EventoService } from '../../services/evento.service';
 import { AuthService } from '../../core/services/auth.service';
@@ -37,6 +38,7 @@ export class Calendar implements OnInit, OnDestroy, OnChanges {
   public targetUserId: string | null = null; // Usuario cuyo calendario se muestra
 
   constructor(
+    private router: Router,
     private calendarioService: CalendarioService,
     private authService: AuthService,
     private eventoService: EventoService
@@ -120,10 +122,28 @@ export class Calendar implements OnInit, OnDestroy, OnChanges {
       dateClick: (info: any) => {
         this.onDateClick(info);
       },
+      eventClick: (info: any) => {
+        this.onEventClick(info);
+      },
       dayCellClassNames: (arg: any) => {
         return this.getDayCellClasses(arg.date);
       }
     };
+  }
+
+  onEventClick(info: any): void {
+    const eventoId = info?.event?.extendedProps?.eventoId || info?.event?.id;
+
+    if (!eventoId) {
+      return;
+    }
+
+    // Evitar que FullCalendar intente abrir URL por defecto
+    if (info.jsEvent) {
+      info.jsEvent.preventDefault();
+    }
+
+    this.router.navigate(['/evento', eventoId]);
   }
 
   private loadCalendario(): void {
