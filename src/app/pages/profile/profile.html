@@ -105,7 +105,7 @@
     </div>
 
     <div class="right-col">
-      @if (perm.has('Geolocalizacion') && ubicacionesTexto.length) {
+      @if (puedeVerUbicaciones && ubicacionesTexto.length) {
         <div class="locations">
           <h4>Ubicaciones</h4>
           <ul>
@@ -225,14 +225,14 @@
     </div>
   </div>
 
-  @if (perm.has('Contenido digital')) {
+  @if (puedeVerContenidoDigital) {
     <div class="profile-carousel">
       <h3 class="titulo-carousel">Contenido Digital</h3>
       <app-galleria [userId]="perfil?.id" [canEdit]="esPerfilPropio"></app-galleria>
     </div>
   }
 
-  @if (perm.has('Calendario')) {
+  @if (puedeVerCalendario) {
   <div class="profile-calendar"style="height: auto;">
     <div class="calendar-header">
       <h3 class="titulo-carousel">Calendario</h3>
@@ -247,7 +247,7 @@
   </div>
   }
 
-    @if (perm.has('Seccion de comentarios')) {
+    @if (puedeVerComentarios) {
       <div class="profile-comments">
         <h3 class="titulo-carousel">Comentarios</h3>
         @if (perfil?.id; as targetId) {
