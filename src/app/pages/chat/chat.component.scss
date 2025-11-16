@@ -65,7 +65,7 @@
   margin: 16px 16px 16px 0;
   border: 1px solid var(--color-border);
   border-radius: 12px;
-  padding: 12px 12px 0px 0px;
+  padding: 12px 12px 0px 12px;
   overflow-y: auto;
 }
 
@@ -155,7 +155,7 @@
   .author { font-weight: 600; }
   .text { 
     line-height: 1.3; 
-    background: #2a2330;
+    background: #301c4e;
     color: var(--color-text-primary);
     border: 1px solid var(--color-border-light);
     border-radius: 12px 12px 12px 0;
@@ -239,7 +239,7 @@ form {
   background-color: #483186;
   display: flex;
   gap: 8px;
-  padding: 8px 0px 8px 8px;
+  padding: 8px 0px 8px 0px;
   position: sticky;
   bottom: 0;
   z-index: 1;

@@ -189,7 +189,6 @@ h1, h2, h3, h4, h5, h6 {
   
 
   .artist-carousel {
-    max-width: 1200px;
     margin: 0 16px;
     padding: 0 3rem; // espacio para flechas de nav
     position: relative;
@@ -305,8 +304,7 @@ h1, h2, h3, h4, h5, h6 {
     // Fixed layout to fit exactly 3 cards + gaps
     --gap: 1.5rem;
     --card-width: 330px; // Ancho fijo para cada tarjeta
-    max-width: calc(3 * var(--card-width) + 2 * var(--gap) + 6rem); // 3 cards + 2 gaps + padding
-    margin: 0 auto;
+    margin: 16px;
     padding: 0 3rem; // space for nav buttons on sides
     
     .carousel-nav {
