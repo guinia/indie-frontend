@@ -155,6 +155,23 @@ export class Notificaciones implements OnInit, OnDestroy {
     });
   }
 
+  /**
+   * Formatea el nombre del tipo de notificación con tildes correctas
+   */
+  formatNotificationType(tipo: string): string {
+    const formattedNames: Record<string, string> = {
+      'Colaboracion aceptada': 'Colaboración aceptada',
+      'Colaboracion rechazada': 'Colaboración rechazada',
+      'Comentario denunciado eliminado': 'Comentario denunciado eliminado',
+      'Denuncia rechazada': 'Denuncia rechazada',
+      'Invitacion a colaborar': 'Invitación a colaborar',
+      'Nuevo comentario': 'Nuevo comentario',
+      'Nuevo interesado en evento': 'Nuevo interesado en evento',
+      'Nuevo seguidor': 'Nuevo seguidor'
+    };
+    return formattedNames[tipo] || tipo;
+  }
+
   isCollaborationInvite(notification: NotificationItem): boolean {
     const normalizedType = this.normalize(notification.tipo || '');
     if (normalizedType.includes('invitacion a colaborar')) {

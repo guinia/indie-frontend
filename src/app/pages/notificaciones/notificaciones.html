@@ -1,24 +1,98 @@
 <div class="notificaciones-container">
-  <div class="filters-container">
-    <h2>Notificaciones @if (getNotificationCount() > 0) {
-      <span class="badge">{{getNotificationCount()}}</span>
-    }</h2>
-    <div class="filters">
-      <button
-        [class.active]="activeFilter === 'all'"
-        (click)="applyFilter('all')">
-        Todas
-      </button>
-      <button
-        [class.active]="activeFilter === 'unread'"
-        (click)="applyFilter('unread')">
-        No leídas
-      </button>
-      <button class="mark-all" (click)="markAllAsRead()">Marcar todas como leídas</button>
-    </div>
-  </div>
+  <div class="two-column-layout">
+    <!-- Columna izquierda: Notificaciones -->
+    <div class="left-column">
+      <div class="filters-container">
+        <h2>Notificaciones @if (getNotificationCount() > 0) {
+          <span class="badge">{{getNotificationCount()}}</span>
+        }</h2>
+        <div class="filters">
+          <button
+            [class.active]="activeFilter === 'all'"
+            (click)="applyFilter('all')">
+            Todas
+          </button>
+          <button
+            [class.active]="activeFilter === 'unread'"
+            (click)="applyFilter('unread')">
+            No leídas
+          </button>
+          <button class="mark-all" (click)="markAllAsRead()">Marcar todas como leídas</button>
+        </div>
+      </div>
 
-  <div class="prefs-panel panel-surface" style="margin-bottom:16px; padding:12px;">
+      @if (loading) {
+        <div class="loading-container">
+          <div class="spinner"></div>
+          <p>Cargando notificaciones...</p>
+        </div>
+      }
+
+      @if (!loading) {
+        <div class="notifications-list">
+          @if (filteredNotifications.length === 0) {
+            <div class="empty-state">
+              <i class="bi bi-bell-slash"></i>
+              <p>No hay notificaciones {{ activeFilter === 'unread' ? 'sin leer' : '' }}</p>
+            </div>
+          }
+          @for (notification of filteredNotifications; track notification.id) {
+            <div
+              class="notification-item"
+              [class.unread]="!notification.read"
+              (click)="open(notification)">
+              
+              <!-- Avatar del usuario emisor -->
+              <div class="notification-avatar">
+                <img 
+                  [src]="getUserAvatar(notification)" 
+                  [alt]="notification.usuarioEmisor?.nombreUsuario || 'Usuario'"
+                  class="user-avatar"
+                  (error)="onAvatarError($event)"
+                />
+              </div>
+              
+              <div class="notification-content">
+                <div class="notification-message">
+                  {{notification.contenidoNotificacion}}
+                </div>
+                <div class="notification-time">{{notification.createdAt | date:'short'}}</div>
+                @if (isCollaborationInvite(notification) && !notification.collabProcessed) {
+                  <div class="collaboration-actions">
+                    <button
+                      type="button"
+                      class="btn-action accept"
+                      (click)="onAcceptInvite($event, notification)">
+                      Aceptar
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-action reject"
+                      (click)="onRejectInvite($event, notification)">
+                      Rechazar
+                    </button>
+                  </div>
+                }
+              </div>
+              
+              @if (!notification.read) {
+                <div class="notification-status">
+                  <span class="status-dot"></span>
+                </div>
+              }
+              
+              <div class="notification-action">
+                <i class="bi bi-chevron-right"></i>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- Columna derecha: Preferencias -->
+    <div class="right-column">
+      <div class="prefs-panel panel-surface">
     <h3 style="margin:0 0 10px 0;">Preferencias de notificaciones</h3>
     @if (prefLoading) {
       <div class="loading-container">
@@ -38,7 +112,7 @@
           @for (p of preferences; track p.tipo) {
             <div class="pref-row grid">
               <div class="col-name pref-info">
-                <span class="pref-name">{{ p.tipo }}</span>
+                <span class="pref-name">{{ formatNotificationType(p.tipo) }}</span>
                 @if (isDisabledByAdmin(p.tipo)) {
                   <span class="chip admin">Admin OFF</span>
                 }
@@ -73,73 +147,7 @@
         </div>
       }
     }
+      </div>
+    </div>
   </div>
-
-  @if (loading) {
-    <div class="loading-container">
-      <div class="spinner"></div>
-      <p>Cargando notificaciones...</p>
-    </div>
-  }
-
-  @if (!loading) {
-    <div class="notifications-list">
-      @if (filteredNotifications.length === 0) {
-        <div class="empty-state">
-          <i class="bi bi-bell-slash"></i>
-          <p>No hay notificaciones {{ activeFilter === 'unread' ? 'sin leer' : '' }}</p>
-        </div>
-      }
-      @for (notification of filteredNotifications; track notification.id) {
-        <div
-          class="notification-item"
-          [class.unread]="!notification.read"
-          (click)="open(notification)">
-          
-          <!-- Avatar del usuario emisor -->
-          <div class="notification-avatar">
-            <img 
-              [src]="getUserAvatar(notification)" 
-              [alt]="notification.usuarioEmisor?.nombreUsuario || 'Usuario'"
-              class="user-avatar"
-              (error)="onAvatarError($event)"
-            />
-          </div>
-          
-          <div class="notification-content">
-            <div class="notification-message">
-              {{notification.contenidoNotificacion}}
-            </div>
-            <div class="notification-time">{{notification.createdAt | date:'short'}}</div>
-            @if (isCollaborationInvite(notification) && !notification.collabProcessed) {
-              <div class="collaboration-actions">
-                <button
-                  type="button"
-                  class="btn-action accept"
-                  (click)="onAcceptInvite($event, notification)">
-                  Aceptar
-                </button>
-                <button
-                  type="button"
-                  class="btn-action reject"
-                  (click)="onRejectInvite($event, notification)">
-                  Rechazar
-                </button>
-              </div>
-            }
-          </div>
-          
-          @if (!notification.read) {
-            <div class="notification-status">
-              <span class="status-dot"></span>
-            </div>
-          }
-          
-          <div class="notification-action">
-            <i class="bi bi-chevron-right"></i>
-          </div>
-        </div>
-      }
-    </div>
-  }
 </div>

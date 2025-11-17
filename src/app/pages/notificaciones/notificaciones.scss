@@ -2,19 +2,33 @@
 
 .notificaciones-container {
   width: 100%;
-  max-width: 800px;
+  max-width: 1400px;
   margin: 0 auto;
   padding: 1rem;
   background-color: #483186;
-  border-radius: 16px; 
+  border-radius: 16px;
+
+  .two-column-layout {
+    display: grid;
+    grid-template-columns: 1fr 400px;
+    gap: 1.5rem;
+    align-items: start;
+  }
+
+  .left-column {
+    min-width: 0; // Permite que el contenido se reduzca correctamente
+  }
+
+  .right-column {
+    position: sticky;
+    top: 1rem;
+  } 
 
   .filters-container {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 1.5rem;
-    flex-wrap: wrap;
+    flex-direction: column;
     gap: 1rem;
+    margin-bottom: 1.5rem;
 
     h2 {
       color: $color-white;
@@ -104,14 +118,47 @@
     border: 1px solid rgba(255,255,255,0.08);
     border-radius: 10px;
     color: $color-white;
+    padding: 12px;
+
+    h3 {
+      margin: 0 0 10px 0;
+    }
 
     .prefs-table { display: flex; flex-direction: column; gap: 6px; }
-    .prefs-header { display: grid; grid-template-columns: 1fr 140px 140px; padding: 6px 4px; opacity: .85; font-size: .9rem; }
-    .prefs-header .col-email, .prefs-header .col-app { text-align: center; }
+    .prefs-header { 
+      display: grid; 
+      grid-template-columns: 1fr 140px 140px; 
+      padding: 6px 4px; 
+      opacity: .85; 
+      font-size: .9rem;
+      
+      .col-name { justify-self: start; width: 100px; }
+      .col-email, .col-app { justify-self: center; text-align: center; }
+    }
 
-    .pref-row.grid { display: grid; grid-template-columns: 1fr 140px 140px; align-items: center; padding: 6px 4px; border-bottom: 1px dashed rgba(255,255,255,0.08); }
+    .pref-row.grid { 
+      display: grid; 
+      grid-template-columns: 1fr 140px 140px; 
+      align-items: center; 
+      padding: 6px 4px; 
+      border-bottom: 1px dashed rgba(255,255,255,0.08);
+      
+      > * {
+        display: flex;
+        align-items: center;
+      }
+      
+      .col-name { 
+        justify-self: start; 
+        width: 100px;
+      }
+      
+      .col-email, .col-app {
+        justify-self: center;
+        justify-content: center;
+      }
+    }
     .pref-row.grid:last-child { border-bottom: none; }
-    .col-email, .col-app { display: flex; justify-content: center; }
     .muted { opacity: .5; }
 
     .pref-info {
@@ -153,13 +200,38 @@
     }
 
     /* simple switch */
-    .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+    .switch { 
+      position: relative; 
+      display: inline-block; 
+      width: 44px; 
+      height: 24px;
+      flex-shrink: 0; // Evita que el switch cambie de tamaño
+    }
     .switch input { opacity: 0; width: 0; height: 0; }
-    .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: rgba(255,255,255,0.2); transition: .2s; }
-    .slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .2s; border-radius: 50%; }
+    .slider { 
+      position: absolute; 
+      cursor: pointer; 
+      top: 0; 
+      left: 0; 
+      right: 0; 
+      bottom: 0; 
+      background-color: rgba(255,255,255,0.2); 
+      transition: .2s;
+      border-radius: 24px;
+    }
+    .slider:before { 
+      position: absolute; 
+      content: ""; 
+      height: 18px; 
+      width: 18px; 
+      left: 3px; 
+      bottom: 3px; 
+      background-color: white; 
+      transition: .2s; 
+      border-radius: 50%; 
+    }
     input:checked + .slider { background-color: #c567ff }
     input:checked + .slider:before { transform: translateX(20px); }
-    .slider.round { border-radius: 24px; }
 
     // Save button styled like top filters
     .save-btn {
@@ -371,14 +443,24 @@
 }
 
 // Responsive styles
+@media (max-width: 1024px) {
+  .notificaciones-container {
+    .two-column-layout {
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+    }
+
+    .right-column {
+      position: static;
+    }
+  }
+}
+
 @media (max-width: 600px) {
   .notificaciones-container {
     padding: 0.5rem;
     
     .filters-container {
-      flex-direction: column;
-      align-items: flex-start;
-      
       .filters {
         width: 100%;
         justify-content: space-between;
