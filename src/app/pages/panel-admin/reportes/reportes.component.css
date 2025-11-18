@@ -64,6 +64,10 @@
   color: #fff;
 }
 
+.text-muted {
+  color: #ffffff !important;
+}
+
 .input-group input {
   background: #301c4e;
   border: 1px solid #301c4e;
@@ -331,11 +335,11 @@
 }
 
 .bar-fill.comentarios {
-  background: linear-gradient(180deg, rgba(255, 164, 81, 0.9), rgba(255, 114, 94, 0.7));
+  background: linear-gradient(180deg, rgba(197, 103, 255, 0.9), rgba(106, 75, 255, 0.6));
 }
 
 .bar-fill.eventos {
-  background: linear-gradient(180deg, rgba(112, 207, 255, 0.95), rgba(69, 151, 255, 0.7));
+  background: linear-gradient(180deg, rgba(197, 103, 255, 0.9), rgba(106, 75, 255, 0.6));
 }
 
 .bar-label {

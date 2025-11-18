@@ -1,6 +1,6 @@
 
 .modal-container {
-  background: linear-gradient(135deg, #1a0f2e, #2a1446);
+  background: #483186;
   padding: 1.5rem;
   border-radius: 20px;
   width: 800px;
@@ -112,8 +112,8 @@
 }
 
 .btn-dark {
-  background: #000;
-  border: none;
+  background-color: transparent;
+  border: 1px solid #9e9e9e;
   color: #fff;
   padding: 0.6rem 1.5rem;
   border-radius: 10px;

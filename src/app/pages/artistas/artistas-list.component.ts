@@ -39,7 +39,6 @@ export class ArtistasListComponent implements OnInit {
           id: u.id,
           name: u.nombreUsuario || u.username || 'Artista',
           username: u.username || '',
-          image: `assets/logo/images/artist${(idx%4)+1}.jpg`,
           followers: undefined
         }));
         // Cargar foto real
@@ -49,7 +48,9 @@ export class ArtistasListComponent implements OnInit {
             next: (blob) => {
               if (!blob || (blob as Blob).size===0) return; const url = URL.createObjectURL(blob);
               this.all[i].image = url;
-            }, error: () => {}
+            }, error: () => {
+              this.all[i].image = `assets/logo/images/artist${(i%4)+1}.jpg`;
+            }
           });
           // Cargar seguidores para ordenamiento
           if (a.username) {

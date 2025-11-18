@@ -38,7 +38,6 @@ export class EstablecimientosListComponent implements OnInit {
           id: u.id,
           name: u.nombreUsuario || u.username || 'Establecimiento',
           username: u.username || '',
-          image: `assets/logo/images/artist${(idx%4)+1}.jpg`,
           followers: undefined
         }));
         this.all.forEach((p, i) => {
