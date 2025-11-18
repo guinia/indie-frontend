@@ -19,7 +19,7 @@
     @for (u of shown; track u.id) {
       <div class="artist-card">
         <div class="artist-img">
-          <img [src]="(u.image || 'assets/logo/images/blank-profile-picture-973460_1280.png')" [alt]="u.name" loading="lazy" />
+          <img [src]="(u.image)" [alt]="u.name" loading="lazy" />
         </div>
         <div class="artist-info">
           <h3>{{ u.name }}</h3>

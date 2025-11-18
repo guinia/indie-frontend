@@ -59,7 +59,7 @@ $white: #ffffff;
       left: 0;
       width: 100%;
       height: 100%;
-      background: linear-gradient(rgba(14, 5, 23, 0.75), rgba(14, 5, 23, 0.85));
+      background: linear-gradient(rgba(57, 3, 111, 0.453), rgba(39, 2, 76, 0.673));
     }
     
     app-image-display {
@@ -238,7 +238,7 @@ $white: #ffffff;
 
 // White inner content container
 .inner-content {
-  background-color: rgba(255, 255, 255, 0.897);
+  background: linear-gradient(rgba(247, 247, 247, 0.947), rgba(240, 240, 240, 0.881));
   border-radius: 8px;
   padding: 1rem;
   margin-top: 0.5rem;
@@ -266,18 +266,20 @@ $white: #ffffff;
     display: flex;
     justify-content: space-between;
     margin-bottom: 1rem;
+    border-bottom: #301c4e9b 1px solid;
+    padding: 4px;
     
     .organizer {
       h4 {
         font-size: 0.85rem;
-        color: #666;
+        color: #301c4e;
         margin-bottom: 0.3rem;
         font-weight: 600;
       }
       
       p {
         font-size: 0.9rem;
-        color: #333;
+        color: #301c4e;
         
         i {
           margin-right: 0.5rem;
@@ -307,7 +309,7 @@ $white: #ffffff;
     
     .label {
       font-size: 0.95rem;
-      color: #555;
+      color: #301c4e;
       margin-top: 0.3rem;
     }
     
@@ -323,12 +325,11 @@ $white: #ffffff;
     margin-bottom: 1.5rem;
     overflow-y: auto;
     padding: 0.75rem;
-    border: 1px solid #0000000e;
-    border-radius: 6px;
+    border-top: 1px solid #301c4e90;
     
     p {
       font-size: 0.9rem;
-      color: #444;
+      color: #301c4e;
       line-height: 1.5;
     }
     
@@ -353,7 +354,7 @@ $white: #ffffff;
     
     .interest-btn {
       background-color: $purple-light;
-      color: white;
+      color: #ffffff;
       border: none;
       padding: 0.6rem 1rem;
       font-weight: 600;
