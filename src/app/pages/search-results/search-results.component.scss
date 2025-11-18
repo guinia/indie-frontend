@@ -16,15 +16,16 @@
   color: #301c4e;
   margin-bottom: 2rem;
   padding-bottom: 1rem;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid;
+  border-color: #483186;
 
   .back-button {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    background: none;
+    background: #483186;
     border: 1px solid #301c4e;
-    color: #301c4e;
+    color: #ffffff;
     padding: 0.5rem 1rem;
     border-radius: 0.5rem;
     cursor: pointer;
@@ -274,12 +275,12 @@
       font-size: 1rem;
       font-weight: 600;
       margin: 0 0 0.25rem 0;
-      color: #301c4e;
+      color: #ffffff;
     }
 
     .card-subtitle {
       font-size: 0.875rem;
-      color: #301c4e;
+      color: #ffffff;
       margin: 0 0 0.25rem 0;
     }
 
@@ -293,7 +294,7 @@
 
   .card-action {
     flex-shrink: 0;
-    color: #301c4e;
+    color: #ffffff;
     font-size: 1.25rem;
     transition: color 0.2s;
   }
@@ -304,13 +305,16 @@
 }
 
 .user-card {
+  
+  background: #483186;
+
   .card-icon {
     background-color: #cfa8ff;
     color: #483186;
   }
 
   .card-type {
-    color: #483186;
+    color: #ffffff;
   }
 
   &:hover {
@@ -319,13 +323,15 @@
 }
 
 .event-card {
+    background: #483186;
+
   .card-icon {
     background-color: #cfa8ff; 
     color: #483186;
   }
 
   .card-type {
-    color: #483186;
+    color: #ffffff;
   }
 
   &:hover {

@@ -10,9 +10,9 @@
 .upload-hint { display: flex; gap: .4rem; flex-wrap: wrap; align-items: center; opacity: .9; }
 .upload-hint.right { margin-left: .75rem; align-self: center; }
 .chip { display: inline-flex; align-items: center; gap: .35rem; padding: .2rem .55rem; border-radius: 999px; border: 1px solid var(--color-border); color: var(--color-text-primary); background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(0,0,0,.04)); font-size: .8rem; }
-.chip.primary { background: var(--color-primary); color: #fff; border-color: transparent; }
+.chip.primary { background: #c567ff; color: #fff; border-color: transparent; }
 
-.btn-primary { display: inline-block; padding: .5rem .9rem; background: var(--color-primary); color: #fff; border-radius: .5rem; cursor: pointer; }
+.btn-primary { display: inline-block; padding: .5rem .9rem; background: #c567ff; color: #fff; border-radius: .5rem; cursor: pointer; }
 
 .bar { position: relative; display: block; }
 .nav { position: absolute; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.2); width: 46px; height: 46px; border-radius: 50%; cursor: pointer; color: #fff; font-size: 22px; display: grid; place-items: center; backdrop-filter: blur(4px); box-shadow: 0 4px 12px rgba(0,0,0,.25); z-index: 2; }
