@@ -10,6 +10,20 @@
   line-height: 1.75;
 }
 
+button.primary {
+  margin-bottom: 20px;
+  padding: 10px 16px;
+  background-color: #7c3aed; /* violet-600 */
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  &:hover {
+    background-color: #401388; /* violet-700 */
+
+  }
+}
+
 /* Títulos */
 .legal h1 {
   margin: 0 0 6px 0;

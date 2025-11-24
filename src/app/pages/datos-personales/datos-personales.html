@@ -19,7 +19,7 @@
       <h2>Información básica</h2>
       <div class="section-grid">
         <div class="form-field">
-          <label for="nombreUsuario">Nombre de usuario</label>
+          <label for="nombreUsuario">Nombre</label>
           <input
             id="nombreUsuario"
             type="text"
@@ -35,8 +35,8 @@
               @if (f['nombreUsuario'].errors?.['minlength']) {
                 <p>Debe tener al menos 3 caracteres.</p>
               }
-              @if (f['nombreUsuario'].errors?.['duplicate']) {
-                <p>Ese nombre de usuario ya está en uso.</p>
+              @if (f['nombreUsuario'].errors?.['maxlength']) {
+                <p>No debe exceder los 20 caracteres.</p>
               }
             </div>
           }
@@ -50,6 +50,9 @@
             formControlName="apellidoUsuario"
             class="form-control"
           />
+                        @if (f['apellidoUsuario'].errors?.['maxlength']) {
+                <p>No debe exceder los 20 caracteres.</p>
+              }
         </div>
 
 
@@ -148,6 +151,9 @@
             class="form-control"
             placeholder="Cuentanos un poco sobre ti..."
           ></textarea>
+          @if (f['descripcionUsuario'].errors?.['maxlength']) {
+                <p>No debe exceder los 500 caracteres.</p>
+              }
         </div>
 
       </div>
@@ -169,7 +175,11 @@
               class="form-control"
               placeholder="https://youtube.com/..."
             />
+            
           </div>
+          @if (f['youtubeUsuario'].errors?.['maxlength']) {
+                <p>No debe exceder los 100 caracteres.</p>
+              }
         </div>
 
         <div class="form-field">
@@ -183,7 +193,11 @@
               class="form-control"
               placeholder="https://open.spotify.com/..."
             />
+            
           </div>
+          @if (f['spotifyUsuario'].errors?.['maxlength']) {
+                <p>No debe exceder los 100 caracteres.</p>
+              }
         </div>
 
         <div class="form-field">
@@ -197,6 +211,12 @@
               class="form-control"
               placeholder="https://instagram.com/..."
             />
+            
+          </div>
+          <div class="invalid-feedback">
+@if (f['instagramUsuario'].errors?.['maxlength']) {
+                <p>No debe exceder los 100 caracteres.</p>
+              }
           </div>
         </div>
       </div>
@@ -319,7 +339,7 @@
   @if (showDeleteModal) {
     <div class="modal-backdrop">
       <div class="modal-content">
-        <h2>Estas seguro?</h2>
+        <h2>¿Estás seguro?</h2>
         <p>Esta acción eliminará permanentemente tu cuenta y todo tu contenido. No podrás recuperarla.</p>
         <div class="modal-actions">
           <button class="btn btn-danger" type="button" (click)="deleteAccount()">Si, eliminar mi cuenta</button>

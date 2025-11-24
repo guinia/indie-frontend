@@ -130,14 +130,14 @@ export class DatosPersonales implements OnInit {
 
   initForm() {
     this.profileForm = this.formBuilder.group({
-      nombreUsuario: ['', [Validators.required, Validators.minLength(3)]],
+      nombreUsuario: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(20)]],
       emailUsuario: ['', [Validators.required, Validators.email]],
       tipoUsuario: ['', [Validators.required]],
-      youtubeUsuario: [''],
-      spotifyUsuario: [''],
-      instagramUsuario: [''],
-      apellidoUsuario: [''],
-      descripcionUsuario: [''],
+      youtubeUsuario: ['', [Validators.maxLength(100)]],
+      spotifyUsuario: ['', [Validators.maxLength(100)]],
+      instagramUsuario: ['', [Validators.maxLength(100)]],
+      apellidoUsuario: ['', [Validators.maxLength(20)]],
+      descripcionUsuario: ['', [Validators.maxLength(500)]],
       ubicacion: [''],
       sitioWeb: ['', Validators.pattern('https?://.+')],
     },

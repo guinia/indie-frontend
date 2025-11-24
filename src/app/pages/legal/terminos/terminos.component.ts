@@ -6,5 +6,9 @@ import { Component } from '@angular/core';
   templateUrl: './terminos.component.html',
   styleUrl: './terminos.component.scss'
 })
-export class TerminosComponent {}
+export class TerminosComponent {
+  goBack(): void {
+    window.history.back();
+  }
+}
 

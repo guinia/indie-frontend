@@ -6,5 +6,9 @@ import { Component } from '@angular/core';
   templateUrl: './privacidad.component.html',
   styleUrl: './privacidad.component.scss'
 })
-export class PrivacidadComponent {}
+export class PrivacidadComponent {
+    goBack(): void {
+    window.history.back();
+  }
+}
 
