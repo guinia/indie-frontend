@@ -85,18 +85,7 @@
         <div class="meta">
           <h4>{{ metas[images[lightboxIndex].id]?.titulo || images[lightboxIndex].name }}</h4>
           <p>{{ metas[images[lightboxIndex].id]?.descripcion || '' }}</p>
-          @if (canEdit && !editing) {
-            <button class="btn-primary" (click)="startEditCurrent()">Editar info</button>
-          }
-          @if (canEdit && editing) {
-            <div class="edit-form">
-              <input type="text" placeholder="Título" [(ngModel)]="editTitulo" />
-              <div class="edit-actions">
-                <button class="btn-primary" (click)="saveEdit()">Guardar</button>
-                <button class="btn" (click)="cancelEdit()">Cancelar</button>
-              </div>
-            </div>
-          }
+
         </div>
         <button class="lb prev" (click)="lbPrev()">‹</button>
         <button class="lb next" (click)="lbNext()">›</button>
