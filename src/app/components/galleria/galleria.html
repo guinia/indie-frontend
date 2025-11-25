@@ -91,7 +91,6 @@
           @if (canEdit && editing) {
             <div class="edit-form">
               <input type="text" placeholder="Título" [(ngModel)]="editTitulo" />
-              <textarea rows="3" placeholder="Descripción" [(ngModel)]="editDescripcion"></textarea>
               <div class="edit-actions">
                 <button class="btn-primary" (click)="saveEdit()">Guardar</button>
                 <button class="btn" (click)="cancelEdit()">Cancelar</button>
